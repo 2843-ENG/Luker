@@ -129,7 +129,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = appVersionCode
-        versionName = appVersionName
+        versionName = "1.0"
 
         if (!isLiteOnlyBuild) {
             externalNativeBuild {

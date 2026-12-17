@@ -331,7 +331,7 @@ describe('isGatedPath', () => {
         const gated = [
             '/api/chats/append', '/api/chats/patch', '/api/chats/rename', '/api/chats/rename-character', '/api/chats/delete',
             '/api/chats/meta', '/api/chats/meta/patch', '/api/chats/group/save', '/api/chats/group/append',
-            '/api/settings/patch', '/api/settings/make-snapshot', '/api/presets/save', '/api/presets/delete',
+            '/api/settings/patch', '/api/presets/save', '/api/presets/delete',
             '/api/themes/save', '/api/themes/delete', '/api/quick-replies/save', '/api/moving-ui/save',
             '/api/worldinfo/edit', '/api/worldinfo/import', '/api/characters/edit', '/api/characters/create',
             '/api/characters/delete', '/api/users/me/settings/save',

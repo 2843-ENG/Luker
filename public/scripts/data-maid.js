@@ -54,10 +54,6 @@ class DataMaidDialog {
                 name: t`Chat Backups`,
                 description: t`Automatically generated chat backups.`,
             },
-            settingsBackups: {
-                name: t`Settings Backups`,
-                description: t`Automatically generated settings backups.`,
-            },
         };
     }
 
@@ -207,7 +203,7 @@ class DataMaidDialog {
             return null;
         }
 
-        const isBackupCategory = prop === 'chatBackups' || prop === 'settingsBackups';
+        const isBackupCategory = prop === 'chatBackups';
         const sortedItems = items.slice().sort(isBackupCategory ? compareDataMaidBackupsNewestFirst : ((a, b) => b.mtime - a.mtime));
         const viewModel = {
             name: name,
@@ -355,9 +351,7 @@ class DataMaidDialog {
                     syncCategoryHeader();
                     return;
                 }
-                const confirmText = prop === 'chatBackups'
-                    ? t`This will keep the latest backup for each character or group chat and permanently delete ${olderItems.length} older backup(s) (${humanFileSize(freedBytes)}). THIS CANNOT BE UNDONE!`
-                    : t`This will keep the latest settings backup and permanently delete ${olderItems.length} older backup(s) (${humanFileSize(freedBytes)}). THIS CANNOT BE UNDONE!`;
+                const confirmText = t`This will keep the latest backup for each character or group chat and permanently delete ${olderItems.length} older backup(s) (${humanFileSize(freedBytes)}). THIS CANNOT BE UNDONE!`;
                 const confirm = await Popup.show.confirm(t`Keep only latest backups?`, confirmText);
                 if (!confirm) {
                     return;

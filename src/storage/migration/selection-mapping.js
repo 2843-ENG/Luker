@@ -39,15 +39,32 @@ export const FS_TREE_CATEGORIES = Object.freeze([
 ]);
 
 /**
+ * Returns whether a relative path inside `backups/` points at a legacy
+ * settings backup file (`settings_<handle>_<timestamp>.json`). Settings
+ * backups are retired: they are never exported into new backup archives and
+ * are discarded when restoring old archives that still contain them.
+ *
+ * @param {string} relPath Relative path inside `backups/` (POSIX or native separators).
+ * @returns {boolean}
+ */
+export function isLegacySettingsBackupPath(relPath) {
+    const normalized = String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    return !normalized.includes('/')
+        && normalized.startsWith('settings_')
+        && normalized.endsWith('.json');
+}
+
+/**
  * Classify a relative path inside a user's `backups/` directory into the
  * backup selection category that owns it.
  *
  *   - top-level `chat_*.jsonl`             → `'chats'`
  *   - top-level `secrets_migration_*.json` → `'secrets'`
- *   - everything else (`settings_*.json`, `_sysprompt/*`, etc.) → `'settings'`
+ *   - top-level `settings_*.json`          → `null` (retired settings backups are discarded)
+ *   - everything else (`_sysprompt/*`, etc.) → `'settings'`
  *
  * @param {string} relPath Relative path inside `backups/` (POSIX or native separators).
- * @returns {'chats'|'secrets'|'settings'}
+ * @returns {'chats'|'secrets'|'settings'|null}
  */
 export function classifyBackupDirEntry(relPath) {
     const normalized = String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
@@ -57,6 +74,9 @@ export function classifyBackupDirEntry(relPath) {
         }
         if (normalized.startsWith('secrets_migration_') && normalized.endsWith('.json')) {
             return 'secrets';
+        }
+        if (isLegacySettingsBackupPath(normalized)) {
+            return null;
         }
     }
     return 'settings';

@@ -788,7 +788,7 @@ describe('crossModeRestore — fs ZIP to sqlite preserves chat backups', () => {
             zipPath,
             { engineKind: 'fs' },
             liveDirs,
-            { chats: true, settings: false },
+            { chats: true, settings: true },
             'merge',
             { dataRoot, currentEngine: sqliteEngine },
         );
@@ -797,6 +797,7 @@ describe('crossModeRestore — fs ZIP to sqlite preserves chat backups', () => {
         const settingsBackupPath = path.join(liveDirs.backups, 'settings_default-user_20260101-120000.json');
         expect(fs.existsSync(chatBackupPath)).toBe(true);
         expect(fs.readFileSync(chatBackupPath, 'utf8')).toBe(chatBackupContent);
+        // Legacy settings backups are discarded even when the settings category is selected.
         expect(fs.existsSync(settingsBackupPath)).toBe(false);
     });
 });

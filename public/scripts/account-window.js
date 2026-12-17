@@ -1,35 +1,30 @@
-// Account window: profile, sync/backup/restore/migration, settings snapshots, storage and reset in one window.
+// Account window: profile, sync/backup/restore/migration, storage and reset in one window.
 import { t } from './i18n.js';
 import { DataPages } from './data-window.js';
 import { createLukerProvider } from './data-window-provider.js';
 import { mountLukerWindow, ic, esc } from './luker-window.js';
 import { POPUP_TYPE, callGenericPopup } from './popup.js';
-import { ensureImageFormatSupported, getBase64Async, humanFileSize } from './utils.js';
+import { ensureImageFormatSupported, getBase64Async } from './utils.js';
 import { mountStorageInspector, createStorageInspector } from './storage-inspector.js';
 import { BrowserProvider, BrowserMutator } from './browser-storage-inspector.js';
 import { AdminPages } from './account-admin.js';
 import {
     accountsEnabled,
     currentUser,
-    fetchSnapshotContent,
-    fetchSnapshots,
     getCurrentUser,
     isAdmin,
     requestChangeAvatar,
     requestChangeName,
     requestChangePassword,
-    requestMakeSnapshot,
     requestResetCode,
     requestResetEverything,
     requestResetSettings,
-    requestRestoreSnapshot,
 } from './user.js';
 
 const accountTitles = () => ({
     profile: t`Profile`,
     rename: t`Change display name`,
     password: t`Change Password`,
-    snapshots: t`Settings snapshots`,
     storage: t`Storage`,
     reset: t`Reset`,
     resetSettings: t`Reset Settings`,
@@ -43,10 +38,9 @@ const accountHelp = () => ({
     ],
     rename: [t`The display name is what others see. The handle used to sign in stays the same.`],
     password: [t`Leave the new password blank to remove the password.`],
-    snapshots: [t`A snapshot records your settings only, not characters or chats.`, t`Restoring a snapshot replaces the current settings and reloads the page.`],
     storage: [t`Server storage shows how much space your data takes on the server.`, t`Browser storage shows what this browser keeps for Luker. Deleting items here only affects this browser.`, t`The data directory is where Luker stores chats, backups, plugins, and extensions on this device.`],
     reset: [t`Reset Settings only restores settings to factory defaults. Reset Everything deletes all your data.`],
-    resetSettings: [t`Don't forget to save a snapshot of your settings before proceeding.`],
+    resetSettings: [t`Make sure you have a backup before proceeding.`],
     resetAll: [t`Account reset code has been posted to the server console.`, t`Make sure you have a backup before proceeding.`],
 });
 
@@ -72,12 +66,10 @@ class AccountWindow extends DataPages {
         this.admin = new AdminPages(this, { reopen: reopenUsers });
         Object.assign(this.stack, {
             profile: [{ view: 'profile' }],
-            snapshots: [{ view: 'snapshots' }],
             storage: [{ view: 'storage' }],
             users: usersStack?.length ? usersStack : [{ view: 'users' }],
             reset: [{ view: 'reset' }],
         });
-        this.snaps = { list: null, loading: false, error: null, busy: false, open: new Set(), content: new Map() };
         this.storageKind = 'server';
         this.inspectors = {};
         this.dataDirectory = null;
@@ -115,7 +107,6 @@ class AccountWindow extends DataPages {
             ...data,
             item('settings', t`Device settings`, 'gear'),
             { sep: true },
-            item('snapshots', t`Settings snapshots`, 'camera'),
             item('storage', t`Storage`, 'pie'),
             ...(isAdmin() ? [item('users', t`User management`, 'users')] : []),
         ];
@@ -169,9 +160,6 @@ class AccountWindow extends DataPages {
 
     headExtra() {
         if (this.isAdminView) return this.admin.headExtra();
-        if (this.top.view === 'snapshots') {
-            return `<button class="dw-btn primary sm${this.snaps.busy ? ' busy' : ''}" data-act="snap-make">${this.snaps.busy ? ic('sync', 'dw-spin') : ic('camera')}${t`Make a Snapshot`}</button>`;
-        }
         if (this.top.view === 'backup' && !this.otherUser && isAdmin()) {
             return `<button class="dw-btn sm" data-act="backup-settings">${ic('gear')}${t`Backup Settings`}</button>`;
         }
@@ -183,7 +171,6 @@ class AccountWindow extends DataPages {
             case 'profile': return this.viewProfile();
             case 'rename': return this.viewRename();
             case 'password': return this.viewPassword();
-            case 'snapshots': return this.viewSnapshots();
             case 'storage': return this.viewStorage();
             case 'reset': return this.viewReset();
             case 'resetSettings': return this.viewResetSettings();
@@ -392,98 +379,6 @@ class AccountWindow extends DataPages {
         }
     }
 
-    // ---------- settings snapshots ----------
-
-    viewSnapshots() {
-        const s = this.snaps;
-        if (!s.list && !s.loading && !s.error) this.loadSnapshots();
-        if (s.error) {
-            return `<div class="dw-banner error">${ic('x')}<span>${esc(s.error)}</span><button class="dw-btn sm" data-act="snap-reload">${t`Retry`}</button></div>`;
-        }
-        if (!s.list) return `<div class="dw-empty"><span class="dw-card-icon">${ic('sync', 'dw-spin')}</span></div>`;
-        if (!s.list.length) {
-            return `<div class="dw-empty"><span class="dw-card-icon">${ic('camera')}</span><b>${t`No snapshots yet`}</b></div>`;
-        }
-        return `<div class="dw-cards">${s.list.map(snap => {
-            const open = s.open.has(snap.name);
-            const content = s.content.get(snap.name);
-            return `
-                <div class="dw-card">
-                    <span class="dw-card-icon">${ic('camera')}</span>
-                    <div class="dw-card-main">
-                        <div class="dw-card-title"><span class="dw-card-name" title="${esc(snap.name)}">${esc(snap.name)}</span></div>
-                        <div class="dw-card-meta"><span>${esc(new Date(snap.date).toLocaleString())}</span><span>${esc(humanFileSize(snap.size))}</span></div>
-                    </div>
-                    <div class="dw-card-act">
-                        <button class="dw-ibtn${open ? ' on' : ''}" data-act="snap-view" data-name="${esc(snap.name)}" title="${t`View`}">${ic('eye')}</button>
-                        <button class="dw-btn" data-act="snap-restore" data-name="${esc(snap.name)}">${ic('restore')}${t`Restore`}</button>
-                    </div>
-                    ${open ? `<pre class="dw-snap-pre">${content === undefined ? esc(t`Loading…`) : esc(content)}</pre>` : ''}
-                </div>`;
-        }).join('')}</div>`;
-    }
-
-    async loadSnapshots() {
-        const s = this.snaps;
-        s.loading = true;
-        s.error = null;
-        try {
-            s.list = (await fetchSnapshots()).sort((a, b) => b.date - a.date);
-        } catch (err) {
-            s.error = err.message || String(err);
-        } finally {
-            s.loading = false;
-            if (this.top.view === 'snapshots') this.rerender();
-        }
-    }
-
-    async makeSnapshot() {
-        const s = this.snaps;
-        if (s.busy) return;
-        s.busy = true;
-        this.rerender();
-        try {
-            await requestMakeSnapshot();
-            this.toast(t`Snapshot created`);
-            s.list = null;
-            s.error = null;
-        } catch (err) {
-            this.toast(err.message || String(err), true);
-        } finally {
-            s.busy = false;
-            if (this.top.view === 'snapshots') this.rerender();
-        }
-    }
-
-    async toggleSnapshot(name) {
-        const s = this.snaps;
-        if (s.open.has(name)) {
-            s.open.delete(name);
-            return this.rerender();
-        }
-        s.open.add(name);
-        this.rerender();
-        if (s.content.has(name)) return;
-        try {
-            s.content.set(name, await fetchSnapshotContent(name));
-        } catch (err) {
-            s.open.delete(name);
-            this.toast(err.message || String(err), true);
-        }
-        if (this.top.view === 'snapshots') this.rerender();
-    }
-
-    async restoreSnapshot(name) {
-        const ok = await this.confirm({ title: t`Restore the settings from "${name}"?`, text: t`The current settings are replaced and the page reloads.`, ok: t`Restore` });
-        if (!ok) return;
-        try {
-            await requestRestoreSnapshot(name);
-            location.reload();
-        } catch (err) {
-            this.toast(err.message || String(err), true);
-        }
-    }
-
     // ---------- storage ----------
 
     viewStorage() {
@@ -544,8 +439,6 @@ class AccountWindow extends DataPages {
         const tp = this.top;
         tp.password ??= '';
         return `
-            <div class="dw-banner warning">${ic('camera')}<span>${t`Don't forget to save a snapshot of your settings before proceeding.`}</span>
-                <button class="dw-btn sm" data-act="tab" data-tab="snapshots">${t`Settings snapshots`}</button></div>
             <label class="dw-field"><span>${t`Password`}</span>${this.pw('top.password', tp.password, '', 'current-password')}</label>
             ${this.errorLine()}
             ${this.foot(`<button class="dw-btn big" data-act="back">${t`Cancel`}</button>
@@ -623,12 +516,6 @@ class AccountWindow extends DataPages {
             case 'password-save': return this.passwordSave();
             case 'avatar-pick': return this.root.querySelector('[data-role="avatar"]')?.click();
             case 'avatar-remove': return this.removeAvatar();
-            case 'snap-make': return this.makeSnapshot();
-            case 'snap-reload':
-                this.snaps.error = null;
-                return this.rerender();
-            case 'snap-view': return this.toggleSnapshot(el.dataset.name);
-            case 'snap-restore': return this.restoreSnapshot(el.dataset.name);
             case 'storage-kind':
                 this.storageKind = el.dataset.kind;
                 return this.rerender();
@@ -661,7 +548,7 @@ function reopenUsers(usersStack) {
 /**
  * Opens the Account window, or brings the open one to the requested page.
  * @param {object} [options]
- * @param {string} [options.tab] Page to show first: profile, sync, backup, restore, migrate, settings, snapshots, storage, users or reset
+ * @param {string} [options.tab] Page to show first: profile, sync, backup, restore, migrate, settings, storage, users or reset
  * @param {string} [options.view] Sub-page to open inside the tab (e.g. 'conflicts')
  * @param {string} [options.handle] User whose data backup/restore/migration acts on (admin panel); another user's handle limits the window to those pages
  * @param {() => void} [options.onDone] Called after a successful restore or migration; reloads the page (or closes a per-user window) by default

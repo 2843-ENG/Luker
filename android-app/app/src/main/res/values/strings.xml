@@ -5,6 +5,8 @@
     <string name="loading_runtime">Starting local Luker service...</string>
     <string name="loading_runtime_progress">Preparing local Luker service… (%1$d%%)</string>
     <string name="loading_webview">Service is ready. Loading interface...</string>
+    <string name="launch_gate_local_running">本地服务已在后台运行: %1$s\n已关闭自动载入界面，可点击下方按钮打开。</string>
+    <string name="launch_gate_open_interface">打开界面</string>
     <string name="loading_failed">Failed to start the service. Please restart the app.</string>
     <string name="loading_failed_with_reason">Failed to start the service: %1$s</string>
     <string name="loading_failed_timeout">Service startup timed out: the local service did not become ready in time.</string>

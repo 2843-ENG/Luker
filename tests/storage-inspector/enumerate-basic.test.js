@@ -185,17 +185,22 @@ describe('enumerateCategory — grouped (images / attachments / presets / backup
         }
     });
 
-    test('backups → suffix globs group and list chat/settings backups', async () => {
+    test('backups → suffix globs group and list chat backups only', async () => {
         const { userRoot, cleanup } = await makeFixtureUser({ backups: true });
         try {
             const res = await enumerateCategory(userRoot, 'backups');
-            expect(res.entries.map(e => e.key).sort()).toEqual(['chat-backups', 'settings-backups']);
+            expect(res.entries.map(e => e.key).sort()).toEqual(['chat-backups']);
             expect(res.entries.every(e => e.childCount === 1 && e.canDrill)).toBe(true);
 
             const chats = await enumerateSubDir(userRoot, 'backups', 'chat-backups');
-            const settings = await enumerateSubDir(userRoot, 'backups', 'settings-backups');
             expect(chats.entries.map(e => e.label)).toEqual(['chat_Seraphina_20260101.jsonl']);
-            expect(settings.entries.map(e => e.label)).toEqual(['settings_20260101.json']);
+            await expect(enumerateSubDir(userRoot, 'backups', 'settings-backups'))
+                .rejects.toMatchObject({ code: 'E_INVALID_PATH' });
+
+            // Legacy settings backups stay on disk but are excluded from the category total.
+            const root = await enumerateRoot(userRoot, FAKE_USER, FAKE_ADMIN_SETTINGS);
+            const backups = root.entries.find(e => e.key === 'backups');
+            expect(backups.sizeBytes).toBe(res.entries[0].sizeBytes);
         } finally {
             await cleanup();
         }

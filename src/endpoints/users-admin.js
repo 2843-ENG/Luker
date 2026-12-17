@@ -14,7 +14,6 @@ import {
     getDirectorySizeBytes,
 } from '../admin-settings.js';
 import { checkForNewContent, CONTENT_TYPES } from './content-manager.js';
-import { flushSettingsBackups } from './settings.js';
 import {
     KEY_PREFIX,
     toKey,
@@ -1398,18 +1397,6 @@ router.post('/storage/migrate', requireAdminMiddleware, async (request, response
                 currentMode: sourceMode,
                 message: 'one or more users failed to migrate; source engine retained, run POST /storage/migrate again to resume',
             });
-        }
-
-        // All users done — drain pending settings autosaves before swapping
-        // storage and closing oldEngine so no queued backup runs against a
-        // closed engine or holds a stale autosave entry.
-        const flushOutcomes = await Promise.allSettled(
-            handles.map(handle => flushSettingsBackups(getUserDirectories(handle).root)),
-        );
-        for (let i = 0; i < flushOutcomes.length; i += 1) {
-            if (flushOutcomes[i].status === 'rejected') {
-                console.error(`Settings autosave flush failed for ${handles[i]} before storage swap:`, flushOutcomes[i].reason);
-            }
         }
 
         await closeDestEngine();

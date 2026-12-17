@@ -985,42 +985,6 @@ export async function requestResetEverything(password, code) {
     await postUserApi('/api/users/reset-step2', { password, code });
 }
 
-/**
- * Lists the settings snapshots.
- * @returns {Promise<Snapshot[]>} Snapshots
- */
-export async function fetchSnapshots() {
-    const response = await postUserApi('/api/settings/get-snapshots');
-    return response.json();
-}
-
-/**
- * Reads the content of a settings snapshot.
- * @param {string} name Snapshot name
- * @returns {Promise<string>} Snapshot content
- */
-export async function fetchSnapshotContent(name) {
-    const response = await postUserApi('/api/settings/load-snapshot', { name });
-    return response.text();
-}
-
-/**
- * Records a snapshot of the current settings.
- * @returns {Promise<void>}
- */
-export async function requestMakeSnapshot() {
-    await postUserApi('/api/settings/make-snapshot');
-}
-
-/**
- * Restores the settings from a snapshot.
- * @param {string} name Snapshot name
- * @returns {Promise<void>}
- */
-export async function requestRestoreSnapshot(name) {
-    await postUserApi('/api/settings/restore-snapshot', { name });
-}
-
 // ---------- admin requests (throw on failure) ----------
 
 /**

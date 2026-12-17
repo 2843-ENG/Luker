@@ -19,7 +19,6 @@ function emptyRawReport(overrides = {}) {
         backgroundThumbnails: [],
         personaThumbnails: [],
         chatBackups: [],
-        settingsBackups: [],
         ...overrides,
     };
 }
@@ -41,7 +40,7 @@ describe('Data Maid backup pruning helpers', () => {
         caseDir = (await currentScopeForResources().directory('case')).path;
     });
 
-    test('DataMaidService.sanitizeReport annotates native chat and settings backups only', async () => {
+    test('DataMaidService.sanitizeReport annotates native chat backups only', async () => {
         const backupsDir = path.join(caseDir, 'backups');
         fs.mkdirSync(backupsDir, { recursive: true });
 
@@ -55,14 +54,10 @@ describe('Data Maid backup pruning helpers', () => {
         const chatNative = makeFile('chat_default_seraphina_20260905-020515.jsonl', 'a', 1000);
         const chatCjk = makeFile('chat_____a1b2c3d4_20260905-020525.jsonl', 'b', 2000);
         const chatCustom = makeFile('chat_manual.jsonl', 'c', 3000);
-        const settingsOwn = makeFile('settings_tester_20260905-020515.json', '{}', 1000);
-        const settingsOther = makeFile('settings_other_20260905-020515.json', '{}', 1000);
-        const settingsCustom = makeFile('settings_tester_manual.json', '{}', 1000);
 
         const service = new DataMaidService('tester', { root: caseDir, backups: backupsDir });
         const sanitized = await service.sanitizeReport(emptyRawReport({
             chatBackups: [chatNative, chatCjk, chatCustom],
-            settingsBackups: [settingsOwn, settingsOther, settingsCustom],
         }));
 
         const byName = list => Object.fromEntries(list.map(item => [item.name, item]));
@@ -73,12 +68,7 @@ describe('Data Maid backup pruning helpers', () => {
         expect(chats['chat_____a1b2c3d4_20260905-020525.jsonl'].backupTimestamp).toBe('20260905-020525');
         expect(chats['chat_manual.jsonl'].backupGroup).toBeUndefined();
         expect(chats['chat_manual.jsonl'].backupTimestamp).toBeUndefined();
-
-        const settings = byName(sanitized.settingsBackups);
-        expect(settings['settings_tester_20260905-020515.json'].backupGroup).toBe('settings');
-        expect(settings['settings_tester_20260905-020515.json'].backupTimestamp).toBe('20260905-020515');
-        expect(settings['settings_other_20260905-020515.json'].backupGroup).toBeUndefined();
-        expect(settings['settings_tester_manual.json'].backupGroup).toBeUndefined();
+        expect(sanitized.settingsBackups).toBeUndefined();
     });
 
     test('selectOlderBackupItems keeps newest per backupGroup, skips ungrouped items, and adapts after manual delete', () => {

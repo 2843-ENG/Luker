@@ -7,7 +7,7 @@
 //   2. Clean-Up (Data Maid): manually deleting the newest backup of a character before
 //      clicking "Keep only latest" preserves the now-newest remaining backup instead of
 //      emptying the group, updates header count/size live, hides the button when clean,
-//      and keeps only the latest settings backup while preserving secrets_migration_*.
+//      and leaves legacy settings backups out of the Data Maid categories.
 //   3. Admin Backup Settings: changing numberOfBackups without saving blocks immediate
 //      cleanup with a form error; after saving, "Clean up old backups" previews and
 //      prunes on-disk chat and settings backups to the saved limit.
@@ -124,7 +124,7 @@ test.describe.serial('#58 — native backup pruning UI', () => {
         await page.locator('#select_chat_cross').click();
         await page.locator('#select_chat_popup').waitFor({ state: 'hidden', timeout: 10_000 });
 
-        // 2. Clean-Up (Data Maid): manual delete of newest before Keep only latest + settings backups.
+        // 2. Clean-Up (Data Maid): manual delete of newest before Keep only latest + chat backups only.
         resetBackupsDir(backupsDir);
         writeTimedBackup(backupsDir, 'chat_alpha_20260905-010000.jsonl', makeChatBackupContent('alpha-1'), 1_700_000_001_000);
         writeTimedBackup(backupsDir, 'chat_alpha_20260905-020000.jsonl', makeChatBackupContent('alpha-2'), 1_700_000_002_000);
@@ -141,9 +141,8 @@ test.describe.serial('#58 — native backup pruning UI', () => {
         await maidDialog.locator('.dataMaidStartButton').click();
 
         const chatCat = maidDialog.locator('.dataMaidCategory', { hasText: 'Chat Backups' }).first();
-        const settingsCat = maidDialog.locator('.dataMaidCategory', { hasText: 'Settings Backups' }).first();
         await chatCat.waitFor({ state: 'visible', timeout: 30_000 });
-        await settingsCat.waitFor({ state: 'visible', timeout: 30_000 });
+        await expect(maidDialog.locator('.dataMaidCategory', { hasText: 'Settings Backups' })).toHaveCount(0);
 
         // Expand Chat Backups and manually delete the newest file (alpha-3).
         await chatCat.locator('.inline-drawer-toggle').click();
@@ -161,16 +160,10 @@ test.describe.serial('#58 — native backup pruning UI', () => {
         await expect(chatCat.locator('.dataMaidCategoryCount')).toHaveText('1');
         await expect(chatCat.locator('.dataMaidKeepLatest')).toBeHidden();
 
-        // Click Keep only latest on Settings Backups (without even expanding it).
-        await settingsCat.locator('.dataMaidKeepLatest').click();
-        await confirmTopPopup(page, '1 older backup(s)');
-
-        await expect(settingsCat.locator('.dataMaidCategoryCount')).toHaveText('1', { timeout: 10_000 });
-        await expect(settingsCat.locator('.dataMaidKeepLatest')).toBeHidden();
-
         expect(fs.readdirSync(backupsDir).sort()).toEqual([
             'chat_alpha_20260905-020000.jsonl',
             'secrets_migration_1700000000000.json',
+            'settings_default-user_20260905-010000.json',
             'settings_default-user_20260905-020000.json',
         ]);
 

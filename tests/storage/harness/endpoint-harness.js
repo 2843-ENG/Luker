@@ -38,7 +38,6 @@ import { initStorage, getStorageEngine } from '../../../src/storage/index.js';
 import { acquireMysqlDatabase, acquirePostgresDatabase, MYSQL_ROOT_URL, PG_ROOT_URL } from '../../harness/database.js';
 import { currentScopeForResources } from '../../harness/storage-scope.js';
 import { flushChatBackups } from '../../../src/chats/backups.js';
-import { flushSettingsBackups } from '../../../src/endpoints/settings.js';
 
 // Mirror src/constants.js USER_DIRECTORY_TEMPLATE — must stay in sync.
 const USER_DIRS = Object.freeze({
@@ -196,8 +195,6 @@ export async function makeEndpointHarness({ scope = currentScopeForResources(), 
         const failures = [];
         for (const dirs of [factory.dirs, ...Object.values(factory.extraDirs)]) {
             try { flushChatBackups(dirs.backups); }
-            catch (error) { failures.push(error); }
-            try { await flushSettingsBackups(dirs.root); }
             catch (error) { failures.push(error); }
         }
         if (failures.length === 1) throw failures[0];

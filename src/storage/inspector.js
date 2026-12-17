@@ -121,7 +121,9 @@ export const CATEGORIES = Object.freeze([
         icon: 'clock-rotate-left',
         colorVar: '--storage-cat-backups',
         includes: [
-            { kind: 'dir', rel: 'backups' },
+            // Legacy `settings_*.json` backups are retired: exclude them from
+            // storage accounting so they don't inflate the Backups category.
+            { kind: 'dir', rel: 'backups', exclude: ['settings_*.json'] },
         ],
     },
     {
@@ -223,7 +225,6 @@ const GROUPED_L2 = Object.freeze({
     ],
     backups: [
         { key: 'chat-backups',     label: 'Chat Backups',     rel: 'backups', globs: ['chat_*.jsonl'] },
-        { key: 'settings-backups', label: 'Settings Backups', rel: 'backups', globs: ['settings_*.json'] },
     ],
 });
 
@@ -297,6 +298,45 @@ async function walkGlob(parentAbs, pattern) {
     return { sizeBytes, matched: files };
 }
 
+function globToRegExp(pattern) {
+    const escaped = String(pattern)
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*')
+        .replace(/\?/g, '.');
+    return new RegExp(`^${escaped}$`);
+}
+
+async function walkDirSizeExcluding(absPath, excludePatterns) {
+    const regexes = excludePatterns.map(globToRegExp);
+    let sizeBytes = 0;
+    const walk = async (dir) => {
+        let entries = [];
+        try {
+            entries = await fsPromises.readdir(dir, { withFileTypes: true });
+        } catch {
+            return;
+        }
+        for (const entry of entries) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                await walk(full);
+            } else if (entry.isFile()) {
+                if (regexes.some(re => re.test(entry.name))) {
+                    continue;
+                }
+                const st = await fsPromises.stat(full).catch(() => null);
+                if (st) sizeBytes += st.size;
+            }
+        }
+    };
+    await walk(absPath);
+    let childCount = 0;
+    try {
+        childCount = (await fsPromises.readdir(absPath)).length;
+    } catch { /* missing dir */ }
+    return { sizeBytes, childCount };
+}
+
 /**
  * 计算 category 顶层总量 (遍历所有 includes 求和)。
  */
@@ -306,7 +346,9 @@ async function computeCategorySize(userRoot, category) {
     for (const inc of category.includes) {
         const abs = path.join(userRoot, inc.rel);
         if (inc.kind === 'dir') {
-            const r = await walkDirSize(abs);
+            const r = inc.exclude?.length
+                ? await walkDirSizeExcluding(abs, inc.exclude)
+                : await walkDirSize(abs);
             sizeBytes += r.sizeBytes;
             childCount += r.childCount;
         } else if (inc.kind === 'file') {
@@ -614,7 +656,7 @@ async function enumerateDirAtPath(userRoot, baseRel, relSegments, categoryKey, s
  * multi-rel (如 UI Elements 覆盖 themes+movingUI+QuickReplies) 展平合并,
  * 每 entry 的 label 前缀带子目录名以消歧。
  * main-settings 的 files + globs 也在此处理。
- * backups 的 chat-backups / settings-backups 用 rel+globs 组合筛选。
+ * backups 的 chat-backups 用 rel+globs 组合筛选。
  */
 export async function enumerateSubDir(userRoot, categoryKey, subKey) {
     const groups = GROUPED_L2[categoryKey];

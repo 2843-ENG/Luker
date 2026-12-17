@@ -3,9 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import mime from 'mime-types';
-import { getSettingsBackupFilePrefix } from './settings.js';
 import { CHAT_BACKUPS_PREFIX } from '../chats/backups.js';
-import { parseChatBackupFileName, parseSettingsBackupFileName } from '../backup-prune.js';
+import { parseChatBackupFileName } from '../backup-prune.js';
 import { isPathUnderParent, tryParse } from '../util.js';
 import { extractLocalMediaPaths, resolveUserImagePath } from '../media-references.js';
 import { SETTINGS_FILE } from '../constants.js';
@@ -24,7 +23,6 @@ const sha256 = str => crypto.createHash('sha256').update(str).digest('hex');
  * @property {string[]} backgroundThumbnails - List of loose background thumbnails
  * @property {string[]} personaThumbnails - List of loose persona thumbnails
  * @property {string[]} chatBackups - List of chat backups
- * @property {string[]} settingsBackups - List of settings backups
  */
 
 /**
@@ -48,7 +46,6 @@ const sha256 = str => crypto.createHash('sha256').update(str).digest('hex');
  * @property {DataMaidSanitizedRecord[]} backgroundThumbnails - List of sanitized loose background thumbnails
  * @property {DataMaidSanitizedRecord[]} personaThumbnails - List of sanitized loose persona thumbnails
  * @property {DataMaidSanitizedRecord[]} chatBackups - List of sanitized chat backups
- * @property {DataMaidSanitizedRecord[]} settingsBackups - List of sanitized settings backups
  */
 
 /**
@@ -124,7 +121,6 @@ export class DataMaidService {
             backgroundThumbnails: await this.#collectBackgroundThumbnails(),
             personaThumbnails: await this.#collectPersonaThumbnails(),
             chatBackups: await this.#collectChatBackups(),
-            settingsBackups: await this.#collectSettingsBackups(),
         };
 
         return report;
@@ -159,7 +155,6 @@ export class DataMaidService {
      * @returns {Promise<DataMaidSanitizedReport>} A sanitized report with sensitive paths removed.
      */
     async sanitizeReport(report) {
-        const parseSettings = fileName => parseSettingsBackupFileName(fileName, this.handle);
         const sanitizedReport = {
             images: await Promise.all(report.images.map(i => this.#sanitizeRecord(i, true))),
             files: await Promise.all(report.files.map(i => this.#sanitizeRecord(i, false))),
@@ -169,7 +164,6 @@ export class DataMaidService {
             backgroundThumbnails: await Promise.all(report.backgroundThumbnails.map(i => this.#sanitizeRecord(i, false))),
             personaThumbnails: await Promise.all(report.personaThumbnails.map(i => this.#sanitizeRecord(i, false))),
             chatBackups: await Promise.all(report.chatBackups.map(i => this.#sanitizeRecord(i, false, parseChatBackupFileName))),
-            settingsBackups: await Promise.all(report.settingsBackups.map(i => this.#sanitizeRecord(i, false, parseSettings))),
         };
 
         return sanitizedReport;
@@ -511,28 +505,6 @@ export class DataMaidService {
             }
         } catch (error) {
             console.error('[Data Maid] Error collecting chat backups:', error);
-        }
-
-        return result;
-    }
-
-    /**
-     * Collects settings backups from the provided directories.
-     * @returns {Promise<string[]>} List of paths to settings backups
-     */
-    async #collectSettingsBackups() {
-        const result = [];
-
-        try {
-            const prefix = getSettingsBackupFilePrefix(this.handle);
-            const backups = await fs.promises.readdir(this.directories.backups, { withFileTypes: true });
-            for (const file of backups) {
-                if (file.isFile() && file.name.startsWith(prefix)) {
-                    result.push(path.join(this.directories.backups, file.name));
-                }
-            }
-        } catch (error) {
-            console.error('[Data Maid] Error collecting settings backups:', error);
         }
 
         return result;

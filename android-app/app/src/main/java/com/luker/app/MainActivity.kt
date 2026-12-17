@@ -111,6 +111,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var loadingProgress: View
     private lateinit var loadingText: TextView
     private lateinit var configureEndpointButton: Button
+    private lateinit var launchGateOverlay: View
+    private lateinit var launchGateText: TextView
+    private lateinit var launchGateOpenButton: View
     private lateinit var fullscreenContainer: FrameLayout
     private var endpointDialog: AlertDialog? = null
     private var endpointFailureDialog: AlertDialog? = null
@@ -313,8 +316,12 @@ class MainActivity : AppCompatActivity() {
         loadingProgress = findViewById(R.id.loadingProgress)
         loadingText = findViewById(R.id.loadingText)
         configureEndpointButton = findViewById(R.id.configureEndpointButton)
+        launchGateOverlay = findViewById(R.id.launchGateOverlay)
+        launchGateText = findViewById(R.id.launchGateText)
+        launchGateOpenButton = findViewById(R.id.launchGateOpenButton)
         fullscreenContainer = findViewById(R.id.fullscreenContainer)
         configureEndpointButton.setOnClickListener { showEndpointDialog() }
+        launchGateOpenButton.setOnClickListener { openInterfaceFromLaunchGate() }
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -2792,6 +2799,7 @@ class MainActivity : AppCompatActivity() {
         endpointFailureDialogUrl = null
         endpointFailureDialogShown = false
         pendingEndpointFailureUrl = null
+        launchGateOverlay.visibility = View.GONE
         val selection = LukerEndpointConfig.load(applicationContext)
         val bootstrapToken = bootstrapSequence.incrementAndGet()
         runtimeFailureDialogShown = false
@@ -2919,7 +2927,7 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (isBootstrapCurrent(bootstrapToken)) {
                         LukerCdpCollector.updateAllowedOrigin(resolveAppOrigin())
-                        webView.loadUrl(LukerRuntimeManager.SERVER_URL)
+                        showLaunchGate(LukerRuntimeManager.SERVER_URL)
                     }
                 }
                 return
@@ -2945,6 +2953,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun isBootstrapCurrent(bootstrapToken: Int): Boolean {
         return bootstrapSequence.get() == bootstrapToken && !isDestroyed && !isFinishing
+    }
+
+    private fun showLaunchGate(serviceUrl: String) {
+        loadingOverlay.visibility = View.GONE
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        launchGateText.text = getString(R.string.launch_gate_local_running, serviceUrl)
+        launchGateOverlay.visibility = View.VISIBLE
+    }
+
+    private fun openInterfaceFromLaunchGate() {
+        if (isFinishing || isDestroyed) {
+            return
+        }
+        launchGateOverlay.visibility = View.GONE
+        loadingOverlay.visibility = View.VISIBLE
+        loadingProgress.visibility = View.VISIBLE
+        loadingText.setText(R.string.loading_webview)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        LukerCdpCollector.updateAllowedOrigin(resolveAppOrigin())
+        webView.loadUrl(LukerRuntimeManager.SERVER_URL)
     }
 
     private fun maybePromptForCustomEndpointOnLaunch(savedInstanceState: Bundle?, launchAction: String?) {

@@ -5,16 +5,14 @@ import express from 'express';
 import _ from 'lodash';
 import bytes from 'bytes';
 
-import { createDrainingThrottle, getConfigValue, generateTimestamp, removeOldBackups } from '../util.js';
-import { getAllUserHandles, getUserDirectories } from '../users.js';
-import { getFileNameValidationFunction } from '../middleware/validateFileName.js';
+import { getConfigValue } from '../util.js';
 import { getSettingsRepo, getPresetRepo, getNamedDocRepo, getWorldInfoRepo } from '../storage/index.js';
 import { applyJsonPatch } from '../storage/repositories/json-patch.js';
 import { ConflictError, NotFoundError, PatchTestFailedError, PatchMissingParentError, StorageReadOnlyError, UnsupportedPatchOpError } from '../storage/errors.js';
 import { buildSettingsFieldStructure, decodeResourcePointer } from '../../public/scripts/util/resource-fields.js';
 import { resolveJsonResourceRepresentation, sendPrivateRepresentation, sendResourceReadError } from '../http-resource-cache.js';
 import { getBuiltinTheme, isBuiltinThemeName, listBuiltinThemeNames, listBuiltinThemes, stripInternalThemeFields } from '../themes/builtin-themes.js';
-import { ensureLegacyThemesMigrated, invalidateLegacyThemeMigration } from '../themes/theme-migration.js';
+import { ensureLegacyThemesMigrated } from '../themes/theme-migration.js';
 
 const ENABLE_EXTENSIONS = !!getConfigValue('extensions.enabled', true, 'boolean');
 const ENABLE_EXTENSIONS_AUTO_UPDATE = !!getConfigValue('extensions.autoUpdate', true, 'boolean');
@@ -38,95 +36,6 @@ export function getRequestCompressionConfig() {
         maxPayloadSize: Number.isFinite(parsedMax) && parsedMax >= 0 ? parsedMax : 8388608,
         timeout: Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 4000,
     };
-}
-
-// 10 minutes
-const AUTOSAVE_INTERVAL = 10 * 60 * 1000;
-
-/**
- * Autosave work belonging to a user data root and its storage repository.
- * @type {Map<string, {run: () => void, flush: () => void, finish: () => Promise<void>}>}
- */
-const AUTOSAVE_FUNCTIONS = new Map();
-
-/**
- * Active flush promises keyed by user data root so concurrent flush callers
- * still wait for retiring backups without re-exposing the retiring throttle.
- * @type {Map<string, Promise<void>>}
- */
-const ACTIVE_FLUSHES = new Map();
-
-/**
- * Triggers autosave for a user every 10 minutes.
- * @param {string} handle User handle
- * @param {object} userDirectories Per-user directory map
- * @returns {void}
- */
-function triggerAutoSave(handle, userDirectories) {
-    let entry = AUTOSAVE_FUNCTIONS.get(userDirectories.root);
-    if (!entry) {
-        const directories = { root: userDirectories.root, backups: userDirectories.backups };
-        const failures = [];
-        let pendingWork = Promise.resolve();
-        const throttle = createDrainingThrottle(() => {
-            pendingWork = pendingWork.then(() => backupUserSettings(handle, directories, true)).catch(error => {
-                failures.push(error);
-                console.error(`Settings autosave failed at ${directories.root}:`, error);
-            });
-        }, AUTOSAVE_INTERVAL);
-        entry = {
-            ...throttle,
-            finish: async () => {
-                await pendingWork;
-                if (failures.length === 1) throw failures[0];
-                if (failures.length > 1) throw new globalThis.AggregateError(failures, `Settings autosaves failed at ${directories.root}`);
-            },
-        };
-        AUTOSAVE_FUNCTIONS.set(directories.root, entry);
-    }
-    entry.run();
-}
-
-/**
- * Cancels the root's autosave timer and joins its admitted and pending writes.
- * @param {string} userRoot User data root being closed
- * @returns {Promise<void>}
- */
-export async function flushSettingsBackups(userRoot) {
-    const entry = AUTOSAVE_FUNCTIONS.get(userRoot);
-    if (!entry) {
-        const activeFlush = ACTIVE_FLUSHES.get(userRoot);
-        if (activeFlush) {
-            await activeFlush;
-        }
-        return;
-    }
-    // Detach before flushing so a concurrent triggerAutoSave creates a fresh
-    // tracked entry rather than re-arming a timer on this retiring instance.
-    AUTOSAVE_FUNCTIONS.delete(userRoot);
-    entry.flush();
-    const previousFlush = ACTIVE_FLUSHES.get(userRoot);
-    const finishPromise = entry.finish();
-    const combined = previousFlush
-        ? Promise.allSettled([previousFlush, finishPromise]).then(() => finishPromise)
-        : finishPromise;
-    ACTIVE_FLUSHES.set(userRoot, combined);
-    try {
-        await combined;
-    } finally {
-        if (ACTIVE_FLUSHES.get(userRoot) === combined) {
-            ACTIVE_FLUSHES.delete(userRoot);
-        }
-    }
-}
-
-/**
- * Gets backup file prefix for user settings.
- * @param {string} handle User handle
- * @returns {string} File prefix
- */
-export function getSettingsBackupFilePrefix(handle) {
-    return `settings_${handle}_`;
 }
 
 function retainSelectedPresetContents(fileContents, fileNames, selectedName) {
@@ -456,81 +365,6 @@ export async function buildSettingsResponse(request, { includePresetContents = t
     };
 }
 
-async function backupSettings() {
-    try {
-        const userHandles = await getAllUserHandles();
-
-        for (const handle of userHandles) {
-            const userDirectories = getUserDirectories(handle);
-            await backupUserSettings(handle, userDirectories, true);
-        }
-    } catch (err) {
-        console.error('Could not backup settings file', err);
-    }
-}
-
-/**
- * Makes a backup of the user's settings doc by reading the LIVE state from
- * SettingsRepo (not the on-disk settings.json — that file is only the FS
- * engine's storage shape and is empty in db modes). Writes the resulting
- * JSON to `<backups>/settings_<handle>_<ts>.json`.
- * @param {string} handle User handle
- * @param {object} userDirectories Per-user directory map (from request.user.directories or getUserDirectories)
- * @param {boolean} preventDuplicates Skip when content matches the latest backup
- * @param {ReturnType<typeof getSettingsRepo>} repo Repository owning this backup
- * @returns {Promise<void>}
- */
-async function backupUserSettings(handle, userDirectories, preventDuplicates, repo = getSettingsRepo()) {
-    if (!fs.existsSync(userDirectories.root)) {
-        return;
-    }
-    fs.mkdirSync(userDirectories.backups, { recursive: true });
-
-    const settingsDoc = await repo.get(handle);
-    if (settingsDoc == null) return;
-    const serialized = JSON.stringify(settingsDoc, null, 4);
-
-    if (preventDuplicates && isDuplicateBackup(userDirectories, handle, serialized)) {
-        return;
-    }
-
-    const backupFile = path.join(userDirectories.backups, `${getSettingsBackupFilePrefix(handle)}${generateTimestamp()}.json`);
-    fs.writeFileSync(backupFile, serialized, 'utf8');
-    removeOldBackups(userDirectories.backups, `settings_${handle}`);
-}
-
-/**
- * Checks whether the latest backup file matches the current Repo snapshot.
- * Reads the previous backup off disk and string-compares against the
- * already-serialized current content.
- */
-function isDuplicateBackup(userDirectories, handle, currentSerialized) {
-    const latestBackup = getLatestBackup(userDirectories, handle);
-    if (!latestBackup) {
-        return false;
-    }
-    try {
-        return fs.readFileSync(latestBackup, 'utf8') === currentSerialized;
-    } catch {
-        return false;
-    }
-}
-
-/**
- * Gets the latest backup file for a user.
- */
-function getLatestBackup(userDirectories, handle) {
-    if (!fs.existsSync(userDirectories.backups)) return null;
-    const backupFiles = fs.readdirSync(userDirectories.backups)
-        .filter(x => x.startsWith(getSettingsBackupFilePrefix(handle)))
-        .map(x => ({ name: x, ctime: fs.statSync(path.join(userDirectories.backups, x)).ctimeMs }));
-    const latestBackup = backupFiles.sort((a, b) => b.ctime - a.ctime)[0]?.name;
-    if (!latestBackup) {
-        return null;
-    }
-    return path.join(userDirectories.backups, latestBackup);
-}
-
 export const router = express.Router();
 
 async function isSettingsLeafPath(handle, segments) {
@@ -654,7 +488,6 @@ router.post('/patch', async function (request, response) {
                 throw err;
             }
         }
-        triggerAutoSave(handle, request.user.directories);
         return response.send({ result: 'ok', applied: operations.length });
     } catch (error) {
         if (error instanceof StorageReadOnlyError) {
@@ -684,7 +517,6 @@ router.post('/save', async function (request, response) {
     try {
         const handle = request.user.profile.handle;
         await getSettingsRepo().save(handle, request.body);
-        triggerAutoSave(handle, request.user.directories);
         response.send({ result: 'ok' });
     } catch (err) {
         if (err instanceof StorageReadOnlyError) {
@@ -720,109 +552,3 @@ router.post('/bootstrap', async (request, response) => {
     }
 });
 
-// Settings snapshots live on disk as `<backups>/settings_<handle>_<ts>.json`
-// regardless of storage mode. They're admin-visible artifacts (rotation,
-// archival tools, manual recovery) so leaving them on the filesystem is
-// intentional. The CONTENTS of those files now come from SettingsRepo, not
-// from a stale on-disk settings.json. See backupUserSettings.
-router.post('/get-snapshots', async (request, response) => {
-    try {
-        const snapshots = fs.readdirSync(request.user.directories.backups);
-        const userFilesPattern = getSettingsBackupFilePrefix(request.user.profile.handle);
-        const userSnapshots = snapshots.filter(x => x.startsWith(userFilesPattern));
-
-        const result = userSnapshots.map(x => {
-            const stat = fs.statSync(path.join(request.user.directories.backups, x));
-            return { date: stat.ctimeMs, name: x, size: stat.size };
-        });
-
-        response.json(result);
-    } catch (error) {
-        console.error(error);
-        response.sendStatus(500);
-    }
-});
-
-router.post('/load-snapshot', getFileNameValidationFunction('name'), async (request, response) => {
-    try {
-        const userFilesPattern = getSettingsBackupFilePrefix(request.user.profile.handle);
-
-        if (!request.body.name || !request.body.name.startsWith(userFilesPattern)) {
-            return response.status(400).send({ error: 'Invalid snapshot name' });
-        }
-
-        const snapshotName = request.body.name;
-        const snapshotPath = path.join(request.user.directories.backups, snapshotName);
-
-        if (!fs.existsSync(snapshotPath)) {
-            return response.sendStatus(404);
-        }
-
-        const content = fs.readFileSync(snapshotPath, 'utf8');
-
-        response.send(content);
-    } catch (error) {
-        console.error(error);
-        response.sendStatus(500);
-    }
-});
-
-router.post('/make-snapshot', async (request, response) => {
-    try {
-        await backupUserSettings(request.user.profile.handle, request.user.directories, false);
-        response.sendStatus(204);
-    } catch (error) {
-        console.error(error);
-        response.sendStatus(500);
-    }
-});
-
-router.post('/restore-snapshot', getFileNameValidationFunction('name'), async (request, response) => {
-    try {
-        const userFilesPattern = getSettingsBackupFilePrefix(request.user.profile.handle);
-
-        if (!request.body.name || !request.body.name.startsWith(userFilesPattern)) {
-            return response.status(400).send({ error: 'Invalid snapshot name' });
-        }
-
-        const snapshotName = request.body.name;
-        const snapshotPath = path.join(request.user.directories.backups, snapshotName);
-
-        if (!fs.existsSync(snapshotPath)) {
-            return response.sendStatus(404);
-        }
-
-        // Load the snapshot from disk and write it through SettingsRepo. The
-        // legacy implementation overwrote `<root>/settings.json` directly,
-        // which is a silent no-op in db modes (the engine reads from a SQL
-        // table, not from disk).
-        const raw = fs.readFileSync(snapshotPath, 'utf8');
-        let parsed;
-        try {
-            parsed = JSON.parse(raw);
-        } catch (parseErr) {
-            console.error('restore-snapshot: snapshot file is not valid JSON', parseErr);
-            return response.status(400).send({ error: 'Snapshot file is corrupt.' });
-        }
-        await getSettingsRepo().save(request.user.profile.handle, parsed);
-        invalidateLegacyThemeMigration(request.user.profile.handle);
-
-        response.sendStatus(204);
-    } catch (error) {
-        if (error instanceof StorageReadOnlyError) {
-            return response.status(503).send({ error: 'storage_read_only', message: error.message });
-        }
-        if (error instanceof ConflictError) {
-            return response.status(409).send({ code: error.code, details: error.details, error: error.message });
-        }
-        console.error(error);
-        response.sendStatus(500);
-    }
-});
-
-/**
- * Initializes the settings endpoint
- */
-export async function init() {
-    await backupSettings();
-}

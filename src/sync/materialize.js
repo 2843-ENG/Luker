@@ -65,7 +65,6 @@ const NAMED_DOC_BUCKET_BY_CATEGORY = Object.freeze({
     'themes': 'themes',
     'movingUI': 'movingUI',
     'quickreplies': 'quickReplies',
-    'global-states': 'globalStates',
 });
 
 const PRESET_EXT = '.json';

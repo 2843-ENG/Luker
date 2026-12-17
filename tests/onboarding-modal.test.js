@@ -34,7 +34,7 @@ describe('ensureOnboardingModalStyles & resolveOnboardingTheme', () => {
         expect(document.getElementById('luker-lens-shared-onboarding-modal-css')).not.toBeNull();
     });
 
-    test('resolves theme from document dataset when workbench prefs are unset', () => {
+    test('resolves theme from document dataset when lens theme prefs are unset', () => {
         document.documentElement.dataset.theme = 'light';
         expect(resolveOnboardingTheme()).toBe('light');
         document.documentElement.dataset.theme = 'dark';

@@ -296,13 +296,13 @@ describe('requestToolCallsWithRetry — logLabel', () => {
         expect(warnSpy.mock.calls[0][0]).toBe('[memory_graph:extract] Multi tool call request failed. Retrying (1/1)...');
     });
 
-    test('the default prefix stays orchestrator', async () => {
+    test('the default prefix is the shared tool-calling module name', async () => {
         const context = makeQueuedContext([
             { assistantText: '', toolCalls: [] },
             { assistantText: '', toolCalls: [{ name: 'noop', args: {} }] },
         ]);
         await requestToolCallsWithRetry(context, { rpmLimit: 0, toolCallRetryMax: 1 }, { tools });
-        expect(warnSpy.mock.calls[0][0]).toBe('[orchestrator] Multi tool call request failed. Retrying (1/1)...');
+        expect(warnSpy.mock.calls[0][0]).toBe('[iter-tool-calling] Multi tool call request failed. Retrying (1/1)...');
     });
 });
 

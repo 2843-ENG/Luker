@@ -81,7 +81,7 @@ getCharaFilename(
 ): string | null
 ```
 
-回傳角色的頭像檔案名稱**不含副檔名**。`chid` 省略時退回到當前角色。當僅持有 avatar key 字串時（例如來自角色狀態條目），可傳 `manualAvatarKey`。無法解析出 avatar 時回傳 `null`。
+回傳角色的頭像檔案名稱**不含副檔名**。`chid` 省略時退回到當前角色。當僅持有 avatar key 字串時（例如來自角色卡條目），可傳 `manualAvatarKey`。無法解析出 avatar 時回傳 `null`。
 
 ```js
 const ctx = Luker.getContext();
@@ -224,7 +224,7 @@ await ctx.updateCharacterData(ctx.characterId, { 'extensions.world': 'my_book' }
 
 跟現有的 `saveCharacterDebounced` / 表單路徑互補 —— 彈窗打開時仍走表單（那時表單是 source of truth）。`updateCharacterData` 是面向 AI 工具、slash command、以及其他可能在編輯器關閉時執行的程式化呼叫方的資料驅動替代路徑。
 
-寫入 in-memory 後會觸發 [`event_types.CHARACTER_FIELDS_UPDATED`](#character_fields_updated-event)，攜帶 `{ charId, keys }`，讓 view（開啟的彈窗、CardApp UI）從權威 data sync。
+寫入 in-memory 後會觸發 [`event_types.CHARACTER_FIELDS_UPDATED`](#character_fields_updated-event)，攜帶 `{ charId, keys }`，讓開啟的檢視從權威 data sync。
 
 | 選項 | 預設 | 含義 |
 |---|---|---|
@@ -253,7 +253,7 @@ persistCharacterDataDebounced(charId: number | string): void
 
 ### `character_fields_updated` event
 
-`updateCharacterData` mutate `characters[charId].data` 之後、持久化完成之前觸發。監聽器接收 `{ charId, keys }`，`keys` 是 patch 裡的 dot-path 陣列。用它來 sync view（彈窗表單、CardApp 面板）而無需輪詢。
+`updateCharacterData` mutate `characters[charId].data` 之後、持久化完成之前觸發。監聽器接收 `{ charId, keys }`，`keys` 是 patch 裡的 dot-path 陣列。用它來 sync view（彈窗表單、編輯面板）而無需輪詢。
 
 ```js
 const ctx = Luker.getContext();
@@ -311,43 +311,6 @@ importFromExternalUrl(
 - 否則 → 顯示「未知類型」toast
 
 `preserveFileName` 在分派步驟覆寫回應檔名。
-
-## 角色狀態
-
-對於應該跟隨角色跨聊天保留、但**不應**修改角色卡 JSON 的資料，使用角色狀態。這與擴充欄位（[`writeExtensionField`](#writeextensionfield)，持久化在角色卡內部）是不同的東西。
-
-### getCharacterState
-
-```ts
-getCharacterState(avatar: string, namespace: string): Promise<any | null>
-```
-
-讀取指定 avatar 與命名空間下的狀態。沒有資料時回傳 `null`。
-
-### setCharacterState
-
-```ts
-setCharacterState(avatar: string, namespace: string, data: any): Promise<void>
-```
-
-寫入角色狀態。傳 `data: null` 可刪除該命名空間的狀態。
-
-```js
-const ctx = Luker.getContext();
-const character = ctx.characters[ctx.characterId];
-
-await ctx.setCharacterState(character.avatar, 'my-plugin', {
-    initialized: true,
-    counter: 1,
-});
-
-const state = await ctx.getCharacterState(character.avatar, 'my-plugin');
-```
-
-::: tip 角色狀態 vs 擴充欄位
-- 擴充欄位（`writeExtensionField` → `data.extensions.<key>`）是角色卡的一部分。隨卡匯出，任何擁有該角色卡的人均能看到。
-- 角色狀態（`get/setCharacterState`）是與卡放在一起的另一個檔案。**不會**隨卡匯出。
-:::
 
 ## Proxy 語義 {#proxy-semantics}
 

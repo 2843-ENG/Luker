@@ -338,7 +338,7 @@ describe('connection-manager extension API surface and rollback guards', () => {
         await init();
     });
 
-    test('registers full workbench connection API surface on connection-manager extension API', () => {
+    test('registers full connection API surface on connection-manager extension API', () => {
         expect(registeredExtensionApi).toBeTruthy();
         expect(Object.keys(registeredExtensionApi).sort()).toEqual([
             'createQuickProfile',

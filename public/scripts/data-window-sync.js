@@ -48,11 +48,11 @@ import {
 
 /** Groups of the category picker; categories in none of them go to "Other". */
 const CATEGORY_GROUPS = [
-    [() => t`Characters & chats`, ['characters', 'chats', 'worlds', 'card-apps', 'skills']],
+    [() => t`Characters & chats`, ['characters', 'chats', 'worlds']],
     [() => t`Presets`, ['openai-presets', 'novelai-presets', 'koboldai-presets', 'textgen-presets', 'instruct', 'context', 'sysprompt', 'reasoning']],
     [() => t`Appearance`, ['themes', 'movingUI', 'quickreplies', 'backgrounds', 'avatars']],
     [() => t`Files`, ['assets', 'user-files', 'comfy-workflows', 'user-images', 'image-metadata', 'vectors', 'stats']],
-    [() => t`System`, ['settings', 'global-states', 'extensions', 'secrets']],
+    [() => t`System`, ['settings', 'extensions', 'secrets']],
 ];
 
 /**
@@ -69,8 +69,6 @@ const PATH_CATEGORIES = [
     ['groups/', 'chats'],
     ['group chats/', 'chats'],
     ['worlds/', 'worlds'],
-    ['card-apps/', 'card-apps'],
-    ['skills/', 'skills'],
     ['OpenAI Settings/', 'openai-presets'],
     ['NovelAI Settings/', 'novelai-presets'],
     ['KoboldAI Settings/', 'koboldai-presets'],
@@ -87,7 +85,6 @@ const PATH_CATEGORIES = [
     ['User Avatars/', 'avatars'],
     ['vectors/', 'vectors'],
     ['extensions/', 'extensions'],
-    ['states/', 'global-states'],
     ['image-metadata.json', 'image-metadata'],
     ['stats.json', 'stats'],
     ['settings.json', 'settings'],

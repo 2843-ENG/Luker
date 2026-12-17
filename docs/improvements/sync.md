@@ -101,7 +101,7 @@ Choose categories when adding a backend and change them with **Edit**. The categ
 
 | Selection | Categories |
 | --- | --- |
-| Enabled by default | **Characters**, **Chats**, **Worlds**, **Card Apps**, **Skills** |
+| Enabled by default | **Characters**, **Chats**, **Worlds** |
 | Enabled by default | **Openai Presets**, **Novelai Presets**, **Koboldai Presets**, **Textgen Presets**, **Instruct**, **Context**, **Sysprompt**, **Reasoning** |
 | Enabled by default | **Themes**, **MovingUI**, **Quickreplies**, **Assets**, **Backgrounds**, **Avatars**, **User Files**, **Comfy Workflows** |
 | Enabled by default | **User Images**, **Image Metadata**, **Vectors**, **Stats**, **Settings** |

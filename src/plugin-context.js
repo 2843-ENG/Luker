@@ -13,7 +13,6 @@ import {
     bulkMergeCharacterAttributes,
     createCharacter,
     deleteCharacter,
-    deleteCharacterState,
     duplicateCharacter,
     editCharacter,
     editCharacterAttribute,
@@ -24,16 +23,12 @@ import {
     getCharacterRuntimeMeta,
     getCharacterSnapshot,
     getCharactersSnapshot,
-    getCharacterState,
-    getCharacterStateBatch,
     importCharacter,
     listCharacterChats,
     mergeCharacterAttributes,
     patchCharacter,
-    patchCharacterState,
     renameCharacter,
     resolveUniqueCharacterName,
-    setCharacterState,
     writeCharacterCard,
 } from './characters/service.js';
 import {
@@ -46,17 +41,13 @@ import {
 import {
     appendMessages,
     deleteChat,
-    deleteChatState,
     exportChat,
     getChat,
-    getChatState,
-    getChatStateBatch,
     getChatSummary,
     getRecentChats,
     importCharacterChats,
     importGroupChat,
     mergeChats,
-    patchChatState,
     patchMessages,
     patchMetadata,
     renameCharacterChats,
@@ -64,7 +55,6 @@ import {
     resolveChatTarget,
     saveChat,
     searchChats,
-    setChatState,
     splitChat,
     updateMetadata,
 } from './chats/service.js';
@@ -72,8 +62,6 @@ import { SECRET_KEYS, SECRETS_FILE, SecretManager } from './endpoints/secrets.js
 import { HAS_WASM, IS_MOBILE_RUNTIME } from './runtime-capabilities.js';
 import { serverDirectory } from './server-directory.js';
 import { EVENT_NAMES, serverEvents } from './server-events.js';
-import { invalidateSkillMemoryIndex } from './server-startup.js';
-import { createSkillRepository } from './skills/repository.js';
 import {
     ConflictError,
     InvalidArgumentError,
@@ -129,19 +117,13 @@ const PRESET_READ_METHODS = [
     'get',
     'read',
     'exists',
-    'getState',
     'list',
     'listWithDocs',
-    'listStateNamespaces',
 ];
 const PRESET_WRITE_METHODS = [
     'save',
     'delete',
     'patch',
-    'setState',
-    'deleteState',
-    'deleteAllStates',
-    'renameStates',
 ];
 
 const SETTINGS_READ_METHODS = ['get', 'read', 'getField', 'getFieldType'];
@@ -149,31 +131,6 @@ const SETTINGS_WRITE_METHODS = ['save', 'patch'];
 
 const NAMED_DOC_READ_METHODS = ['get', 'read', 'list', 'listWithDocs'];
 const NAMED_DOC_WRITE_METHODS = ['save', 'delete', 'patch'];
-
-const SKILL_READ_METHODS = [
-    'list',
-    'get',
-    'previewInstall',
-    'readFile',
-    'listFiles',
-    'listFileStats',
-    'search',
-];
-const SKILL_WRITE_METHODS = [
-    'install',
-    'delete',
-    'rename',
-    'moveScope',
-    'writeFile',
-    'editFile',
-    'deleteFile',
-    'renameFile',
-    'deleteScope',
-    'renameScope',
-    'copyScope',
-];
-
-const GLOBAL_STATE_BUCKET = 'globalStates';
 
 const FROZEN_SECRET_KEYS = Object.freeze({ ...SECRET_KEYS });
 
@@ -213,8 +170,6 @@ const CHATS_API = Object.freeze({
     searchChats,
     getRecentChats,
     exportChat,
-    getChatState,
-    getChatStateBatch,
     saveChat,
     appendMessages,
     patchMessages,
@@ -227,9 +182,6 @@ const CHATS_API = Object.freeze({
     deleteChat,
     importCharacterChats,
     importGroupChat,
-    patchChatState,
-    setChatState,
-    deleteChatState,
     errors: CHAT_ERRORS,
 });
 
@@ -242,8 +194,6 @@ const CHARACTERS_API = Object.freeze({
     getCharacterRuntimeMeta,
     getCharacterSnapshot,
     listCharacterChats,
-    getCharacterState,
-    getCharacterStateBatch,
     exportCharacter,
     createCharacter,
     renameCharacter,
@@ -256,9 +206,6 @@ const CHARACTERS_API = Object.freeze({
     deleteCharacter,
     duplicateCharacter,
     importCharacter,
-    setCharacterState,
-    patchCharacterState,
-    deleteCharacterState,
     errors: CHARACTER_ERRORS,
 });
 
@@ -333,65 +280,6 @@ function createRepoFacade({ getRepo, readMethods, writeMethods, extra = {} }) {
     }
 
     return Object.freeze(facade);
-}
-
-function resolvePluginStateKey(pluginId, subKey) {
-    if (subKey === undefined || subKey === null || subKey === '') {
-        return assertSafeRepoName(`plugin.${pluginId}`, { field: 'namespace' });
-    }
-    if (typeof subKey !== 'string') {
-        throw new InvalidArgumentError('subKey must be a string');
-    }
-    const trimmed = subKey.trim();
-    if (!trimmed) {
-        throw new InvalidArgumentError('subKey must not be empty');
-    }
-    if (trimmed.startsWith('.') || trimmed.includes('..') || /[/\\\0]/.test(trimmed)) {
-        throw new InvalidArgumentError('subKey contains forbidden path characters');
-    }
-    const safeSubKey = assertSafeRepoName(trimmed, { field: 'subKey' });
-    return assertSafeRepoName(`plugin.${pluginId}.${safeSubKey}`, { field: 'namespace' });
-}
-
-function createPluginStateFacade(pluginId, namedDocs) {
-    const baseKey = `plugin.${pluginId}`;
-    const prefix = `${baseKey}.`;
-
-    return Object.freeze({
-        async get(ownerOrHandle, subKey) {
-            const key = resolvePluginStateKey(pluginId, subKey);
-            return namedDocs.get(ownerOrHandle, GLOBAL_STATE_BUCKET, key);
-        },
-        async save(ownerOrHandle, doc, subKey) {
-            if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
-                throw new InvalidArgumentError('pluginState.save: doc must be a non-null plain object');
-            }
-            const key = resolvePluginStateKey(pluginId, subKey);
-            return namedDocs.save(ownerOrHandle, GLOBAL_STATE_BUCKET, key, doc);
-        },
-        async patch(ownerOrHandle, operations, subKey) {
-            const key = resolvePluginStateKey(pluginId, subKey);
-            return namedDocs.patch(ownerOrHandle, GLOBAL_STATE_BUCKET, key, operations);
-        },
-        async delete(ownerOrHandle, subKey) {
-            const key = resolvePluginStateKey(pluginId, subKey);
-            return namedDocs.delete(ownerOrHandle, GLOBAL_STATE_BUCKET, key);
-        },
-        async listKeys(ownerOrHandle) {
-            const entries = await namedDocs.list(ownerOrHandle, GLOBAL_STATE_BUCKET);
-            const keys = [];
-            for (const entry of entries) {
-                const name = entry?.key?.name;
-                if (typeof name !== 'string') continue;
-                if (name === baseKey) {
-                    keys.push('');
-                } else if (name.startsWith(prefix)) {
-                    keys.push(name.slice(prefix.length));
-                }
-            }
-            return keys.sort((a, b) => a.localeCompare(b));
-        },
-    });
 }
 
 function buildEmptySecretStateMap() {
@@ -575,7 +463,6 @@ export function createPluginContext({ host, pluginInfo, pluginDir = null, regist
         writeMethods: NAMED_DOC_WRITE_METHODS,
         extra: { BUCKET_TO_DIR },
     });
-    const pluginState = createPluginStateFacade(pluginId, namedDocs);
 
     const storage = Object.freeze({
         isInitialized() {
@@ -592,7 +479,6 @@ export function createPluginContext({ host, pluginInfo, pluginDir = null, regist
         presets,
         settings,
         namedDocs,
-        pluginState,
         errors: STORAGE_ERRORS,
     });
 
@@ -628,28 +514,6 @@ export function createPluginContext({ host, pluginInfo, pluginDir = null, regist
         },
     });
 
-    const skills = Object.freeze({
-        forOwner(owner) {
-            const { userRoot, handle } = assertOwnerRoot(owner, 'skills.forOwner');
-            const repo = createSkillRepository(userRoot);
-            const wrapped = {};
-
-            for (const method of SKILL_READ_METHODS) {
-                wrapped[method] = (...args) => repo[method](...args);
-            }
-
-            for (const method of SKILL_WRITE_METHODS) {
-                wrapped[method] = async (...args) => {
-                    const result = await runGatedWrite({ userRoot, handle }, () => repo[method](...args));
-                    invalidateSkillMemoryIndex(handle);
-                    return result;
-                };
-            }
-
-            return Object.freeze(wrapped);
-        },
-    });
-
     const sync = Object.freeze({
         runGatedWrite(owner, fn, options) {
             const { userRoot, handle } = assertOwnerRoot(owner, 'sync.runGatedWrite');
@@ -671,7 +535,6 @@ export function createPluginContext({ host, pluginInfo, pluginDir = null, regist
         characters: CHARACTERS_API,
         storage,
         secrets,
-        skills,
         sync,
     });
 }

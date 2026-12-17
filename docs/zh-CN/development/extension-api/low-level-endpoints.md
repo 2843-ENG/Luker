@@ -23,14 +23,6 @@
 | POST | `/api/chats/group/get` | 获取群组聊天列表 |
 | POST | `/api/chats/group/delete` | 删除群组聊天 |
 
-## 聊天状态
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/chats/state/get` | 批量读取状态 |
-| POST | `/api/chats/state/patch` | 增量更新状态 |
-| POST | `/api/chats/state/delete` | 删除状态 |
-
 ## 设置
 
 | 方法 | 路径 | 说明 |
@@ -94,4 +86,4 @@
 }
 ```
 
-`secret_id` 字段允许在请求级别覆盖使用的 API 密钥，适用于多 Agent 编排等需要不同密钥的场景。
+`secret_id` 字段允许在请求级别覆盖使用的 API 密钥，适用于需要按请求使用不同密钥的场景。

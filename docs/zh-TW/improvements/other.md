@@ -40,16 +40,6 @@ Luker 支援動態載入多種 API 的模型列表，取代寫死的靜態列表
 
 Luker 新增了 Hook Order 擴充，允許使用者自訂擴充的鉤子執行順序。當多個擴充監聽同一事件時，可以透過優先順序設定控制執行順序，支援第三方擴充 ID 和訊息事件。
 
-## 角色狀態 API
-
-Luker 為擴充提供了角色級別的持久化狀態儲存能力：
-
-- `getCharacterState(avatar, namespace)` —— 取得指定角色在指定命名空間下的狀態資料
-- `setCharacterState(avatar, namespace, data)` —— 設定角色狀態資料
-- `registerExtensionApi(name, api)` —— 註冊命名 API，供其他擴充查詢和呼叫
-
-這些 API 透過全域上下文物件暴露，支援擴充間的鬆耦合通訊。預設同樣支援狀態儲存，帶生命週期鉤子。
-
 ## 啟動效能最佳化
 
 Luker 對啟動流程進行了多項效能最佳化，包括並行化資源載入、預載入最近聊天快照、懶載入聊天索引等。

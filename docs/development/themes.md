@@ -137,5 +137,5 @@ Theme documents are managed through the following authenticated server routes (f
 - `POST /api/themes/delete` — deletes a user theme document.
 
 ::: tip Related pages
-[Themes](/features/themes) · [Card Developer Guide](/development/card-developers) · [Frontend Plugin Development](/development/frontend-plugin)
+[Themes](/features/themes) · [Frontend Plugin Development](/development/frontend-plugin)
 :::

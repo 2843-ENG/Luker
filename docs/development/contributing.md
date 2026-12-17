@@ -43,7 +43,7 @@ Recommended branch naming conventions:
 
 | Prefix | Purpose | Example |
 |------|------|------|
-| `feat/` | New feature | `feat/memory-graph-export` |
+| `feat/` | New feature | `feat/incremental-conflict-handling` |
 | `fix/` | Bug fix | `fix/chat-sync-race-condition` |
 | `docs/` | Documentation improvement | `docs/extension-api-examples` |
 | `refactor/` | Code refactoring | `refactor/preset-manager` |
@@ -77,9 +77,9 @@ Luker follows the [Conventional Commits](https://www.conventionalcommits.org/) s
 **Examples:**
 
 ```
-feat(memory-graph): add hierarchical compression for event nodes
+feat(sync): add incremental conflict resolution
 
-fix(search-tools): handle empty query in web search
+fix(chat): handle empty message on branch switch
 
 docs(extension-api): add examples for registerExtensionApi
 ```
@@ -199,4 +199,3 @@ Please respect all contributors and users. Maintain a friendly and professional 
 
 - [Frontend Plugin Development](/development/frontend-plugin) — Getting started with third-party plugin development
 - [Extension API Reference](/development/extension-api/) — Complete API documentation
-- [Character Card Development](/development/card-developers) — Character Card extension features

@@ -15,7 +15,6 @@ import { SECRET_KEYS, SECRETS_FILE } from '../src/endpoints/secrets.js';
 import { createHostDescriptor, createPluginContext, SERVER_PLUGIN_API_VERSION } from '../src/plugin-context.js';
 import { serverDirectory } from '../src/server-directory.js';
 import { EVENT_NAMES, serverEvents } from '../src/server-events.js';
-import { setupPrivateEndpoints } from '../src/server-startup.js';
 import { getStorageEngine, initStorage, isStorageInitialized, setReadOnly } from '../src/storage/index.js';
 import { BUCKET_TO_DIR } from '../src/storage/repositories/named-doc-repo.js';
 import { PRESET_FOLDER_BY_API_ID } from '../src/storage/repositories/preset-repo.js';
@@ -28,8 +27,6 @@ const EXPECTED_CHAT_METHODS = [
     'searchChats',
     'getRecentChats',
     'exportChat',
-    'getChatState',
-    'getChatStateBatch',
     'saveChat',
     'appendMessages',
     'patchMessages',
@@ -42,9 +39,6 @@ const EXPECTED_CHAT_METHODS = [
     'deleteChat',
     'importCharacterChats',
     'importGroupChat',
-    'patchChatState',
-    'setChatState',
-    'deleteChatState',
 ];
 
 const EXPECTED_CHAT_ERRORS = [
@@ -64,8 +58,6 @@ const EXPECTED_CHARACTER_METHODS = [
     'getCharacterRuntimeMeta',
     'getCharacterSnapshot',
     'listCharacterChats',
-    'getCharacterState',
-    'getCharacterStateBatch',
     'exportCharacter',
     'createCharacter',
     'renameCharacter',
@@ -78,9 +70,6 @@ const EXPECTED_CHARACTER_METHODS = [
     'deleteCharacter',
     'duplicateCharacter',
     'importCharacter',
-    'setCharacterState',
-    'patchCharacterState',
-    'deleteCharacterState',
 ];
 
 const EXPECTED_CHARACTER_ERRORS = [
@@ -110,17 +99,6 @@ function buildUserDirectories(userRoot) {
         directories[key] = path.join(userRoot, relPath);
     }
     return directories;
-}
-
-function makeSkillPayload(name, body = 'Sample skill body') {
-    return {
-        files: [
-            {
-                path: 'SKILL.md',
-                content: `---\nname: ${name}\ndescription: Test skill ${name}\n---\n${body}\n`,
-            },
-        ],
-    };
 }
 
 afterAll(() => {
@@ -191,11 +169,9 @@ describe('createHostDescriptor & createPluginContext without storage or DATA_ROO
                 context.storage.settings,
                 context.storage.namedDocs,
                 context.storage.namedDocs.BUCKET_TO_DIR,
-                context.storage.pluginState,
                 context.storage.errors,
                 context.secrets,
                 context.secrets.SECRET_KEYS,
-                context.skills,
                 context.sync,
             ]) {
                 expect(Object.isFrozen(frozenObj)).toBe(true);
@@ -419,7 +395,7 @@ describe('plugin, onExit, config, events, and users namespaces', () => {
 describe.each([
     { name: 'fs', mode: 'fs' },
     { name: 'sqlite', mode: 'sqlite' },
-])('chats, characters, storage, secrets, skills, and sync on $name engine', ({ mode }) => {
+])('chats, characters, storage, secrets, and sync on $name engine', ({ mode }) => {
     const handle = 'default-user';
     let tmpRoot;
     let directories;
@@ -508,13 +484,6 @@ describe.each([
         const charRead = await context.characters.getCharacter(owner, 'Lyra.png');
         expect(charRead.name).toBe('Lyra');
 
-        await context.characters.setCharacterState(owner, {
-            avatarUrl: 'Lyra.png',
-            namespace: 'demo_state',
-            data: { counter: 7 },
-        });
-        expect(await context.characters.getCharacterState(owner, 'Lyra.png', 'demo_state')).toEqual({ counter: 7 });
-
         const target = { charDir: 'Lyra', name: 'opening-scene' };
         const chatHeader = { user_name: 'User', character_name: 'Lyra', chat_metadata: {} };
         const firstMes = { name: 'Lyra', is_user: false, is_system: false, send_date: '2026-11-29T00:00:00.000Z', mes: 'Welcome.' };
@@ -527,12 +496,7 @@ describe.each([
         expect(loadedChat.body).toHaveLength(1);
         expect(loadedChat.body[0].mes).toBe('Welcome.');
 
-        await context.chats.setChatState(owner, target, {
-            namespace: 'demo_chat_state',
-            data: { turn: 1 },
-        });
-        expect(await context.chats.getChatState(owner, target, 'demo_chat_state')).toEqual({ turn: 1 });
-        expect(dirtyEvents.length).toBeGreaterThanOrEqual(4);
+        expect(dirtyEvents.length).toBeGreaterThanOrEqual(1);
 
         const bulkRename = await context.chats.renameCharacterChats(owner, {
             avatarUrl: 'Lyra.png',
@@ -589,7 +553,7 @@ describe.each([
         expect(await context.storage.groups.listWithChatStats(handle)).toHaveLength(1);
         expect(dirtyEvents).toHaveLength(3);
 
-        // Presets + preset states (8 write calls -> +8 dirty events)
+        // Presets (3 write calls -> +3 dirty events)
         const dirtyBeforePresets = dirtyEvents.length;
         await context.storage.presets.save(handle, 'openai', 'DefaultPlus', { temp: 0.7 });
         expect(await context.storage.presets.exists(owner, 'openai', 'DefaultPlus')).toBe(true);
@@ -599,16 +563,8 @@ describe.each([
         expect(await context.storage.presets.listWithDocs(handle, 'openai')).toEqual([{ name: 'DefaultPlus', doc: { temp: 0.7 } }]);
         await context.storage.presets.patch(owner, 'openai', 'DefaultPlus', [{ op: 'replace', path: '/temp', value: 0.9 }]);
         expect((await context.storage.presets.get(handle, 'openai', 'DefaultPlus')).temp).toBe(0.9);
-        await context.storage.presets.setState(owner, 'openai', 'DefaultPlus', 'ns-1', { step: 2 });
-        expect(await context.storage.presets.getState(handle, 'openai', 'DefaultPlus', 'ns-1')).toEqual({ step: 2 });
-        expect(await context.storage.presets.listStateNamespaces(owner, 'openai', 'DefaultPlus')).toEqual(['ns-1']);
-        await context.storage.presets.renameStates(owner, 'openai', 'DefaultPlus', 'RenamedPreset');
-        expect(await context.storage.presets.getState(owner, 'openai', 'RenamedPreset', 'ns-1')).toEqual({ step: 2 });
-        await context.storage.presets.deleteState(owner, 'openai', 'RenamedPreset', 'ns-1');
-        await context.storage.presets.setState(owner, 'openai', 'RenamedPreset', 'ns-2', { step: 3 });
-        expect(await context.storage.presets.deleteAllStates(owner, 'openai', 'RenamedPreset')).toBe(1);
         await context.storage.presets.delete(owner, 'openai', 'DefaultPlus');
-        expect(dirtyEvents.length).toBe(dirtyBeforePresets + 8);
+        expect(dirtyEvents.length).toBe(dirtyBeforePresets + 3);
 
         // Settings (2 write methods -> +2 dirty events)
         const dirtyBeforeSettings = dirtyEvents.length;
@@ -679,59 +635,6 @@ describe.each([
         }
     });
 
-    test('storage.pluginState isolates namespaces by plugin ID, validates subKeys and docs, and triggers dirtyListener', async () => {
-        const { InvalidArgumentError, StorageReadOnlyError } = context.storage.errors;
-        const otherContext = createPluginContext({
-            host,
-            pluginInfo: { id: 'demo2', name: 'Demo 2', description: 'Second plugin' },
-        });
-
-        await context.storage.pluginState.save(owner, { count: 1 });
-        await context.storage.pluginState.save(owner, { mode: 'fast' }, 'prefs');
-        await context.storage.pluginState.save(owner, { v: 1 }, 'v1.sub');
-        await otherContext.storage.pluginState.save(owner, { count: 99 });
-        await otherContext.storage.pluginState.save(owner, { other: true }, 'prefs');
-
-        expect(await context.storage.pluginState.get(handle)).toEqual({ count: 1 });
-        expect(await context.storage.pluginState.get(owner, 'prefs')).toEqual({ mode: 'fast' });
-        expect(await context.storage.pluginState.get(owner, 'v1.sub')).toEqual({ v: 1 });
-        expect(await otherContext.storage.pluginState.get(owner)).toEqual({ count: 99 });
-        expect(await otherContext.storage.pluginState.get(owner, 'prefs')).toEqual({ other: true });
-
-        expect(await context.storage.pluginState.listKeys(owner)).toEqual(['', 'prefs', 'v1.sub']);
-        expect(await otherContext.storage.pluginState.listKeys(owner)).toEqual(['', 'prefs']);
-
-        // Confirm physical storage key uses plugin.<id> / plugin.<id>.<subKey>
-        expect(await context.storage.namedDocs.get(owner, 'globalStates', 'plugin.demo')).toEqual({ count: 1 });
-        expect(await context.storage.namedDocs.get(owner, 'globalStates', 'plugin.demo.prefs')).toEqual({ mode: 'fast' });
-        expect(await context.storage.namedDocs.get(owner, 'globalStates', 'plugin.demo.v1.sub')).toEqual({ v: 1 });
-
-        await context.storage.pluginState.patch(owner, [{ op: 'replace', path: '/count', value: 2 }]);
-        expect(await context.storage.pluginState.get(owner)).toEqual({ count: 2 });
-
-        const dirtyCountBeforeDelete = dirtyEvents.length;
-        expect(dirtyCountBeforeDelete).toBeGreaterThanOrEqual(6);
-        expect(await context.storage.pluginState.delete(owner, 'prefs')).toBe(true);
-        expect(dirtyEvents.length).toBe(dirtyCountBeforeDelete + 1);
-        expect(await context.storage.pluginState.listKeys(owner)).toEqual(['', 'v1.sub']);
-
-        for (const badSubKey of ['../x', 'a/b', 'a\\b', '.hidden', 'a..b', 'a\0b', 'foo.json', '   ', 123, 'x'.repeat(130)]) {
-            await expect(context.storage.pluginState.get(owner, /** @type {any} */ (badSubKey))).rejects.toBeInstanceOf(InvalidArgumentError);
-            await expect(context.storage.pluginState.save(owner, { a: 1 }, /** @type {any} */ (badSubKey))).rejects.toBeInstanceOf(InvalidArgumentError);
-            await expect(context.storage.pluginState.patch(owner, [{ op: 'add', path: '/a', value: 1 }], /** @type {any} */ (badSubKey))).rejects.toBeInstanceOf(InvalidArgumentError);
-            await expect(context.storage.pluginState.delete(owner, /** @type {any} */ (badSubKey))).rejects.toBeInstanceOf(InvalidArgumentError);
-        }
-
-        for (const badDoc of [null, undefined, 'string', 42, true, ['array']]) {
-            await expect(context.storage.pluginState.save(owner, /** @type {any} */ (badDoc))).rejects.toBeInstanceOf(InvalidArgumentError);
-        }
-
-        setReadOnly(true);
-        await expect(context.storage.pluginState.save(owner, { blocked: true })).rejects.toBeInstanceOf(StorageReadOnlyError);
-        await expect(context.storage.pluginState.patch(owner, [{ op: 'add', path: '/blocked', value: true }])).rejects.toBeInstanceOf(StorageReadOnlyError);
-        await expect(context.storage.pluginState.delete(owner)).rejects.toBeInstanceOf(StorageReadOnlyError);
-    });
-
     test('secrets exposes async methods, validates owner root, avoids creating file on getState, and gates writes', async () => {
         expect(context.secrets.SECRET_KEYS).toEqual(SECRET_KEYS);
         expect(Object.isFrozen(context.secrets.SECRET_KEYS)).toBe(true);
@@ -794,83 +697,19 @@ describe.each([
         expect(await context.secrets.read(owner, 'custom_plugin_token')).toBe('');
     });
 
-    test('skills.forOwner gates all writes, refreshes skill memory index, and sync.runGatedWrite forwards options', async () => {
+    test('sync.runGatedWrite validates owners and write functions and forwards options', async () => {
         for (const badOwner of [null, undefined, {}, { handle }, { handle, directories: {} }, { handle, directories: { root: '' } }]) {
-            expect(() => context.skills.forOwner(/** @type {any} */ (badOwner))).toThrow(TypeError);
             expect(() => context.sync.runGatedWrite(/** @type {any} */ (badOwner), async () => {})).toThrow(TypeError);
         }
         expect(() => context.sync.runGatedWrite(owner, /** @type {any} */ ('not-a-fn'))).toThrow(TypeError);
 
-        // Register a live skill memoryIndex under a mode-unique handle so writes verify invalidation cleanly.
-        const skillHandle = `skill-idx-${mode}`;
-        const skillOwner = { handle: skillHandle, directories };
-        const app = express();
-        app.use((req, _res, next) => {
-            req.user = { profile: { handle: skillHandle }, directories };
-            next();
-        });
-        setupPrivateEndpoints(app);
-        await request(app).get('/api/skills?scope=all').expect(200);
-        await new Promise(resolve => setTimeout(resolve, 30));
-
-        const skillRepo = context.skills.forOwner(skillOwner);
-        expect(Object.isFrozen(skillRepo)).toBe(true);
-
-        const readdirSpy = jest.spyOn(fs.promises, 'readdir');
-        const globalScope = { kind: 'global' };
-
-        // Read methods do not trigger dirtyListener.
-        expect(await skillRepo.list({ scope: 'all' })).toEqual([]);
-        const preview = await skillRepo.previewInstall({ scope: globalScope, payload: makeSkillPayload('alpha-skill') });
-        expect(preview.conflict).toBe('new');
-        expect(dirtyEvents).toHaveLength(0);
-
-        // Write methods trigger dirtyListener and invalidateSkillMemoryIndex.
-        const installResult = await skillRepo.install({ scope: globalScope, payload: makeSkillPayload('alpha-skill') });
-        expect(installResult).toEqual({ action: 'installed', name: 'alpha-skill' });
-        expect(dirtyEvents).toHaveLength(1);
-        await new Promise(resolve => setTimeout(resolve, 30));
-        expect(readdirSpy).toHaveBeenCalledWith(path.join(directories.root, 'skills', 'global'));
-
-        // More read methods (no dirty)
-        expect((await skillRepo.get('alpha-skill', globalScope)).name).toBe('alpha-skill');
-        expect((await skillRepo.readFile({ scope: globalScope, name: 'alpha-skill' })).content).toContain('Sample skill body');
-        expect(await skillRepo.listFiles({ scope: globalScope, name: 'alpha-skill' })).toHaveLength(1);
-        expect(await skillRepo.listFileStats({ scope: globalScope, name: 'alpha-skill' })).toHaveLength(1);
-        expect((await skillRepo.search({ scope: globalScope, name: 'alpha-skill', query: 'Sample' })).hits).toHaveLength(1);
-        expect(dirtyEvents).toHaveLength(1);
-
-        // Additional write methods trigger dirtyListener (settle index walk between mutations)
-        await skillRepo.writeFile({ scope: globalScope, name: 'alpha-skill', path: 'notes.txt', content: 'v1' });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.editFile({ scope: globalScope, name: 'alpha-skill', path: 'notes.txt', oldString: 'v1', newString: 'v2' });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.renameFile({ scope: globalScope, name: 'alpha-skill', fromPath: 'notes.txt', toPath: 'notes2.txt' });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.deleteFile({ scope: globalScope, name: 'alpha-skill', path: 'notes2.txt' });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.rename({ scope: globalScope, fromName: 'alpha-skill', toName: 'beta-skill' });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        const presetScope = { kind: 'preset', name: 'DemoPreset' };
-        await skillRepo.moveScope({ name: 'beta-skill', fromScope: globalScope, toScope: presetScope });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.copyScope(presetScope, { kind: 'preset', name: 'CopiedPreset' });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.renameScope({ kind: 'preset', name: 'CopiedPreset' }, 'RenamedPreset');
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.delete('beta-skill', { kind: 'preset', name: 'RenamedPreset' });
-        await new Promise(resolve => setTimeout(resolve, 20));
-        await skillRepo.deleteScope(presetScope);
-        await new Promise(resolve => setTimeout(resolve, 30));
-        expect(dirtyEvents).toHaveLength(11);
-
         // sync.runGatedWrite forwards dirty option
         const syncResult = await context.sync.runGatedWrite(owner, async () => 'gated-ok');
         expect(syncResult).toBe('gated-ok');
-        expect(dirtyEvents).toHaveLength(12);
+        expect(dirtyEvents).toHaveLength(1);
 
         const quietResult = await context.sync.runGatedWrite(owner, async () => 'quiet-ok', { dirty: false });
         expect(quietResult).toBe('quiet-ok');
-        expect(dirtyEvents).toHaveLength(12);
+        expect(dirtyEvents).toHaveLength(1);
     });
 });

@@ -8,7 +8,7 @@ import { readCommitFiles, readBlobBytes } from '../../../src/sync/pipeline/git-t
 import { writeMergeCommit } from '../../../src/sync/pipeline/merge.js';
 import { listObjectsChildrenFirst } from '../../../src/sync/objects.js';
 import { startHttpFixture } from '../../sync/_lib/network-fixtures.js';
-import { restoreChatCorpus, editCorpusChat, readChat, readChatData, COMPANIONS, closeChatPopups as closeAllPopups } from './s3-chat.js';
+import { restoreChatCorpus, editCorpusChat, readChat, readChatData, closeChatPopups as closeAllPopups } from './s3-chat.js';
 import { createReadyWorldBook, selectReadyWorldBook, reloadS3Page, registryOf } from './sync-s3.js';
 import { entryOf, pathsOf, remoteHead, publishedHead } from './s3-races.js';
 import { addWorldEntry } from './ui-worldinfo.js';
@@ -54,7 +54,7 @@ export async function inheritedEpoch(fixture, browser, testInfo, kind) {
     const c = await fixture.device(browser, 'inherited-c', { LUKER_SYNC_PAUSEPOINT: point, LUKER_SYNC_PAUSE_DIR: roots[1] });
     for (const [d, label] of [[a, 'Original A'], [b, 'Original B'], [c, 'Inheritor C']]) await setSyncDeviceLabel(d.page, label);
     for (const [index, d] of [a, b].entries()) {
-        await restoreChatCorpus(d, testInfo, { companions: { iter_studio: COMPANIONS.iter_studio }, artifactPrefix: `${index}-` });
+        await restoreChatCorpus(d, testInfo, { artifactPrefix: `${index}-` });
         await closeAllPopups(d.page); await createReadyWorldBook(d.page, 'Inherited Grove');
     }
     const options = await fixture.options(['worlds', 'characters', 'chats']);
@@ -226,7 +226,6 @@ export async function inheritedEpoch(fixture, browser, testInfo, kind) {
         const expectedNotices = {};
         for (const rel of chats) {
             expect(bytes(rel)).toBe((await readBlobBytes({ gitdir: pathsOf(a).gitDir, oid: sides[0].get(rel).oid })).toString());
-            expect(JSON.parse(bytes(rel.replace('.jsonl', '.luker-state.iter_studio.json')))).toEqual(COMPANIONS.iter_studio);
             const base = rel.slice(rel.lastIndexOf('/') + 1, -6), branch = `${base} - Sync conflict ${labels[parents[1]]} ${stamp}`;
             const fork = `${rel.slice(0, rel.lastIndexOf('/') + 1)}${branch}.jsonl`;
             expectedNotices[fork] = { kind: 'fork', chat: rel, device: labels[parents[1]], createdAt: date.toISOString(), target: rel.startsWith('group chats/')
@@ -235,7 +234,6 @@ export async function inheritedEpoch(fixture, browser, testInfo, kind) {
             const hex = createHash('sha256').update(`${sides[1].get(rel).oid}\0${branch}`).digest('hex');
             from[0].chat_metadata = { ...from[0].chat_metadata, main_chat: base, integrity: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}` };
             expect(bytes(fork).trim().split('\n').map(JSON.parse)).toEqual(from);
-            expect(JSON.parse(bytes(fork.replace('.jsonl', '.luker-state.iter_studio.json')))).toEqual(COMPANIONS.iter_studio);
         }
         expect(JSON.parse(bytes('.luker-sync/notices.json'))).toEqual({ entries: expectedNotices });
         expect(JSON.parse(bytes('groups/g1.json')).chats).toEqual(['gc1', Object.values(expectedNotices).find(notice => notice.target.kind === 'group').target.name]);

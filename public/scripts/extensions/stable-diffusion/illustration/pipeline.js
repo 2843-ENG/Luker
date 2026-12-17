@@ -305,9 +305,7 @@ export function createIllustrationPipeline({ context, imageService, settings, ho
                     throw abortError();
                 }
 
-                const hasGlobalArchive = typeof context?.getGlobalState === 'function'
-                    && typeof context?.updateGlobalState === 'function';
-                const profileStore = hasGlobalArchive ? createCharacterProfileStore(context) : null;
+                const profileStore = createCharacterProfileStore(context);
 
                 const activityJob = typeof hooks.beginActivityJob === 'function'
                     ? hooks.beginActivityJob({

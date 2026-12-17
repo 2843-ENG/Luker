@@ -98,7 +98,7 @@ export function createBus(opts = {}) {
     // Rollback writes `decodeBackward(current, inverse)`. An entry whose
     // kind opts out (`inverseAvailable: false`) or whose inverse is empty
     // has nothing to undo; writing would re-run a replaying target such
-    // as skill-registry.
+    // as other registry targets.
     function isReversibleEntry(entry) {
         const handler = kinds.get(entry?.kind);
         if (handler && handler.inverseAvailable === false) return false;

@@ -13,11 +13,8 @@ import { buildCharacterSourceView } from '../character-resource-view.js';
 import { assertWorldNotBound, validateBindingPrecondition } from '../character-world-ownership.js';
 import { deleteRecentChatIndexEntriesUnderDirectory, invalidateRecentChatIndex } from '../chats/recent-index.js';
 import { DEFAULT_AVATAR_PATH } from '../constants.js';
-import { deleteCardAppFiles, extractCardAppFiles, packCardAppFiles } from '../endpoints/card-app.js';
 import { invalidateThumbnail } from '../endpoints/thumbnails.js';
 import { forbiddenRegExp } from '../middleware/validateFileName.js';
-import { packEmbedPayload } from '../skills/embed.js';
-import { createSkillRepository } from '../skills/repository.js';
 import { ConflictError } from '../storage/errors.js';
 import { getFileVersion } from '../storage/file-version.js';
 import {
@@ -60,16 +57,6 @@ import {
 } from './importers.js';
 import { resolveCharacterOutputFileName, withCharacterFileLocks } from './locks.js';
 import {
-    deleteAllCharacterStateSidecars,
-    deleteCharacterStateSidecar,
-    normalizeCharacterStateNamespace,
-    patchCharacterStateSidecar,
-    readAllCharacterStateSidecars,
-    readCharacterStateSidecar,
-    renameAllCharacterStateSidecars,
-    writeCharacterStateSidecar,
-} from './state.js';
-import {
     applyCharacterMergeUpdate,
     assembleRuntimeCharacter,
     charaFormatData,
@@ -77,7 +64,6 @@ import {
     getStoredCharaCardV2,
     isValidCharacterStem,
     normalizeCharacterCardForStorageWithParsed,
-    removeBundledSkillsFromExport,
     resolveCharacterEditFieldPath,
     toShallow,
     toStoredV2Character,
@@ -273,31 +259,7 @@ async function syncCharacterBookFromWorldInfo(char, handle, worldInfoName) {
     }
 }
 
-async function applyCharacterSkillsToExport(char, characterFile, userRoot, includeSkills) {
-    removeBundledSkillsFromExport(char);
-    if (!includeSkills) {
-        return { ok: true };
-    }
-    if (typeof userRoot !== 'string' || !userRoot) {
-        return { ok: false, reason: 'skills_pack_failed', error: 'User root directory is unavailable.' };
-    }
-    try {
-        const repository = createSkillRepository(userRoot);
-        const scope = { kind: 'character', characterFile };
-        const list = await repository.list({ scope });
-        const names = list.map(entry => entry.name);
-        if (names.length === 0) {
-            return { ok: true };
-        }
-        const payload = await packEmbedPayload({ repository, scope, names });
-        _.set(char, 'data.extensions.luker.embedded_skills_source', payload);
-        return { ok: true };
-    } catch (err) {
-        return { ok: false, reason: 'skills_pack_failed', error: String(err?.message || err) };
-    }
-}
-
-async function prepareExportCharacterCard(owner, avatarUrl, rawJsonText, includeSkills) {
+async function prepareExportCharacterCard(owner, avatarUrl, rawJsonText) {
     const handle = resolveHandle(owner);
     let parsed;
     try {
@@ -323,13 +285,6 @@ async function prepareExportCharacterCard(owner, avatarUrl, rawJsonText, include
     recordWarning(await syncCharacterBookFromWorldInfo(jsonObject, handle, _.get(jsonObject, 'data.extensions.world')));
     unsetPrivateFields(jsonObject);
 
-    const exportCharId = avatarUrl.replace(/\.png$/i, '');
-    if (typeof owner.directories?.cardApps === 'string' && owner.directories.cardApps) {
-        packCardAppFiles(jsonObject, exportCharId, owner.directories.cardApps);
-    }
-
-    recordWarning(await applyCharacterSkillsToExport(jsonObject, avatarUrl, owner.directories?.root, includeSkills));
-
     return {
         card: toStoredV2Character(jsonObject),
         warnings,
@@ -338,7 +293,7 @@ async function prepareExportCharacterCard(owner, avatarUrl, rawJsonText, include
 
 /**
  * Resolves a unique internal character filename stem that does not collide with
- * existing PNG cards, on-disk chat/card-app directories, or repository chats.
+ * existing PNG cards, on-disk chat directories, or repository chats.
  * @param {object} owner Character owner `{ handle, directories }`
  * @param {string} baseName Preferred base filename stem
  * @param {object} [options]
@@ -348,7 +303,6 @@ async function prepareExportCharacterCard(owner, avatarUrl, rawJsonText, include
 export async function resolveUniqueCharacterName(owner, baseName, options = {}) {
     const charactersDir = requireCharactersDirectory(owner);
     const chatsDir = owner?.directories?.chats;
-    const cardAppsDir = owner?.directories?.cardApps;
     const handle = typeof owner?.handle === 'string' ? owner.handle.trim() : '';
     const checkChatRepo = Boolean(handle) && isStorageInitialized();
     const excludedName = typeof options?.excludeInternalName === 'string' ? options.excludeInternalName : '';
@@ -364,9 +318,6 @@ export async function resolveUniqueCharacterName(owner, baseName, options = {}) 
             return true;
         }
         if (typeof chatsDir === 'string' && chatsDir && fs.existsSync(path.join(chatsDir, name))) {
-            return true;
-        }
-        if (typeof cardAppsDir === 'string' && cardAppsDir && fs.existsSync(path.join(cardAppsDir, name))) {
             return true;
         }
         if (checkChatRepo) {
@@ -644,10 +595,10 @@ export async function getCharacterRuntimeMeta(owner, avatar) {
 }
 
 /**
- * Reads the base64-encoded PNG card and all state sidecars for snapshot sync.
+ * Reads the base64-encoded PNG card for snapshot sync.
  * @param {object} owner Character owner `{ handle, directories }`
  * @param {string} avatarUrl Character PNG filename
- * @returns {Promise<{ avatar_url: string, card: string, states: Array<{ namespace: string, data: object }> }>}
+ * @returns {Promise<{ avatar_url: string, card: string }>}
  */
 export async function getCharacterSnapshot(owner, avatarUrl) {
     const characterPath = resolveCharacterPath(owner, avatarUrl);
@@ -656,8 +607,7 @@ export async function getCharacterSnapshot(owner, avatarUrl) {
     }
 
     const card = fs.readFileSync(characterPath).toString('base64');
-    const states = readAllCharacterStateSidecars(characterPath);
-    return { avatar_url: avatarUrl, card, states };
+    return { avatar_url: avatarUrl, card };
 }
 
 /**
@@ -716,61 +666,15 @@ export async function listCharacterChats(owner, avatarUrl, { simple = false, met
 }
 
 /**
- * Reads a single character state sidecar JSON object.
- * @param {object} owner Character owner `{ handle, directories }`
- * @param {string} avatarUrl Character PNG filename
- * @param {unknown} namespace State namespace
- * @returns {Promise<object | null>}
- */
-export async function getCharacterState(owner, avatarUrl, namespace) {
-    const characterPath = resolveCharacterPath(owner, avatarUrl);
-    const safeNamespace = normalizeCharacterStateNamespace(namespace);
-    if (!safeNamespace) {
-        throw new CharacterValidationError('Invalid character state namespace.');
-    }
-    return readCharacterStateSidecar(characterPath, safeNamespace);
-}
-
-/**
- * Reads multiple character state sidecar JSON objects keyed by normalized namespace.
- * @param {object} owner Character owner `{ handle, directories }`
- * @param {string} avatarUrl Character PNG filename
- * @param {unknown[]} namespaces State namespaces
- * @returns {Promise<Record<string, object | null>>}
- */
-export async function getCharacterStateBatch(owner, avatarUrl, namespaces) {
-    const characterPath = resolveCharacterPath(owner, avatarUrl);
-    const rawNamespaces = Array.isArray(namespaces) ? namespaces : [];
-    const seen = new Set();
-    const normalized = [];
-    for (const ns of rawNamespaces) {
-        const n = normalizeCharacterStateNamespace(ns);
-        if (!n || seen.has(n)) continue;
-        seen.add(n);
-        normalized.push(n);
-    }
-    if (normalized.length === 0) {
-        throw new CharacterValidationError('Expected namespaces to be a non-empty array of strings.');
-    }
-
-    const data = {};
-    for (const ns of normalized) {
-        data[ns] = readCharacterStateSidecar(characterPath, ns);
-    }
-    return data;
-}
-
-/**
  * Exports a character card as PNG or JSON without mutating the on-disk card,
- * synchronizing bound world info, CardApp files, and optionally character-scope skills.
+ * synchronizing bound world info.
  * @param {object} owner Character owner `{ handle, directories }`
  * @param {string} avatarUrl Character PNG filename
  * @param {object} options Export options
  * @param {'png'|'json'} options.format Target export format
- * @param {boolean} [options.includeSkills=false] Include installed character-scope skills
  * @returns {Promise<{ format: 'png'|'json', contentType: string, fileName: string, buffer?: Buffer, json?: string, warnings: Array<{ reason: string, name?: string, error?: string }> }>}
  */
-export async function exportCharacter(owner, avatarUrl, { format, includeSkills = false } = {}) {
+export async function exportCharacter(owner, avatarUrl, { format } = {}) {
     if (format !== 'png' && format !== 'json') {
         throw new CharacterValidationError('Unsupported export format.');
     }
@@ -783,7 +687,7 @@ export async function exportCharacter(owner, avatarUrl, { format, includeSkills 
     if (format === 'png') {
         const rawBuffer = await fsPromises.readFile(filePath);
         const rawData = read(rawBuffer);
-        const { card, warnings } = await prepareExportCharacterCard(owner, avatarUrl, rawData, Boolean(includeSkills));
+        const { card, warnings } = await prepareExportCharacterCard(owner, avatarUrl, rawData);
         const { buffer } = writeWithMetadata(rawBuffer, JSON.stringify(card), { parsedData: card });
         const contentType = mime.lookup(filePath) || 'image/png';
         return {
@@ -804,7 +708,7 @@ export async function exportCharacter(owner, avatarUrl, { format, includeSkills 
     if (rawJson === undefined) {
         throw new CharacterValidationError('Failed to read character card.');
     }
-    const { card, warnings } = await prepareExportCharacterCard(owner, avatarUrl, rawJson, Boolean(includeSkills));
+    const { card, warnings } = await prepareExportCharacterCard(owner, avatarUrl, rawJson);
     return {
         format: 'json',
         contentType: 'application/json; charset=utf-8',
@@ -868,7 +772,7 @@ export async function createCharacter(owner, { body, avatarFilePath, crop, syncG
 }
 
 /**
- * Renames a character card, migrating chats, card-app files, state sidecars,
+ * Renames a character card, migrating chats,
  * thumbnails, and read caches while preserving same-stem extension casing.
  * @param {object} owner Character owner `{ handle, directories }`
  * @param {object} options
@@ -914,17 +818,6 @@ export async function renameCharacter(owner, { avatarUrl, newName, syncGate = tr
                 _.set(oldData, 'data.name', sanitizedNewName);
                 const newData = JSON.stringify(oldData);
 
-                const cardAppsDir = owner.directories?.cardApps;
-                const oldCardAppsPath = typeof cardAppsDir === 'string' && cardAppsDir
-                    ? path.join(cardAppsDir, oldInternalName)
-                    : '';
-                const newCardAppsPath = typeof cardAppsDir === 'string' && cardAppsDir
-                    ? path.join(cardAppsDir, newInternalName)
-                    : '';
-                if (!sameInternalName && oldCardAppsPath && fs.existsSync(oldCardAppsPath) && fs.existsSync(newCardAppsPath)) {
-                    throw new Error(`CardApp directory already exists: ${newCardAppsPath}`);
-                }
-
                 await writeCharacterCard(owner, {
                     inputFile: oldAvatarPath,
                     data: newData,
@@ -944,13 +837,6 @@ export async function renameCharacter(owner, { avatarUrl, newName, syncGate = tr
                             fs.rmSync(oldChatsPath, { recursive: true, force: true });
                         }
                     }
-
-                    if (oldCardAppsPath && newCardAppsPath && fs.existsSync(oldCardAppsPath) && !fs.existsSync(newCardAppsPath)) {
-                        fs.cpSync(oldCardAppsPath, newCardAppsPath, { recursive: true, filter: () => true });
-                        fs.rmSync(oldCardAppsPath, { recursive: true, force: true });
-                    }
-
-                    renameAllCharacterStateSidecars(oldAvatarPath, newAvatarPath);
 
                     await withWorldReferenceWrite(getStorageEngine(), handle, async () => {
                         fs.unlinkSync(oldAvatarPath);
@@ -1413,7 +1299,7 @@ export async function bulkMergeCharacterAttributes(owner, { avatars, data, filte
 }
 
 /**
- * Deletes a character card, its state sidecars, thumbnail, read caches, CardApp files,
+ * Deletes a character card, its thumbnail, read caches,
  * and optionally its chats and unshared name-keyed asset directories.
  * @param {object} owner Character owner `{ handle, directories }`
  * @param {object} options
@@ -1446,7 +1332,6 @@ export async function deleteCharacter(owner, { avatarUrl, deleteChats = false, s
                     // Resolve the name-keyed asset folder before unlinking the card.
                     const ownedFolderName = await readCharacterFolderName(avatarPath);
 
-                    deleteAllCharacterStateSidecars(avatarPath);
                     fs.unlinkSync(avatarPath);
                     if (typeof owner.directories?.thumbnailsAvatar === 'string' && owner.directories.thumbnailsAvatar) {
                         invalidateThumbnail(owner.directories, 'avatar', avatarUrl);
@@ -1490,10 +1375,6 @@ export async function deleteCharacter(owner, { avatarUrl, deleteChats = false, s
                         } else {
                             await invalidateRecentChatIndex(owner);
                         }
-                    }
-
-                    if (typeof owner.directories?.cardApps === 'string' && owner.directories.cardApps) {
-                        deleteCardAppFiles(dirName, owner.directories.cardApps);
                     }
 
                     return { ok: true };
@@ -1572,7 +1453,7 @@ export async function duplicateCharacter(owner, { avatarUrl, syncGate = true } =
 
 /**
  * Imports a character card from an external file without deleting `filePath`,
- * extracting embedded CardApp files and preserving the active chat pointer when replacing.
+ * preserving the active chat pointer when replacing.
  * @param {object} owner Character owner `{ handle, directories }`
  * @param {object} options
  * @param {string} options.filePath Source file path (left intact on disk)
@@ -1640,27 +1521,6 @@ export async function importCharacter(owner, { filePath, format, preservedName, 
                 }
 
                 await withCharacterFileLocks([charFilePath], async () => {
-                    if (typeof owner.directories?.cardApps === 'string' && owner.directories.cardApps) {
-                        try {
-                            const rawData = await readCharacterData(charFilePath);
-                            if (rawData) {
-                                const charData = JSON.parse(rawData);
-                                if (extractCardAppFiles(charData, charId, owner.directories.cardApps)) {
-                                    await writeCharacterCard(owner, {
-                                        inputFile: charFilePath,
-                                        data: JSON.stringify(charData),
-                                        outputFile: charId,
-                                        requireExistingOutput: true,
-                                        syncGate: false,
-                                    });
-                                }
-                            }
-                        } catch (cardAppErr) {
-                            if (cardAppErr instanceof ConflictError) throw cardAppErr;
-                            console.warn('[card-app] Failed to extract CardApp files during import:', cardAppErr);
-                        }
-                    }
-
                     if (preservedFileName && safePreservedChat) {
                         try {
                             const rawData = await readCharacterData(charFilePath);
@@ -1685,95 +1545,5 @@ export async function importCharacter(owner, { filePath, format, preservedName, 
                 return { fileName };
             }),
         ),
-    );
-}
-
-/**
- * Writes a character state sidecar object for an existing character.
- * @param {object} owner Character owner `{ handle, directories }`
- * @param {object} options
- * @param {string} options.avatarUrl Character PNG filename
- * @param {unknown} options.namespace State namespace
- * @param {object} options.data State JSON object
- * @param {boolean} [options.syncGate=true] Whether to wrap with sync write gate
- * @returns {Promise<{ ok: true }>}
- */
-export async function setCharacterState(owner, { avatarUrl, namespace, data, syncGate = true } = {}) {
-    const characterPath = resolveCharacterPath(owner, avatarUrl);
-    const safeNamespace = normalizeCharacterStateNamespace(namespace);
-    if (!safeNamespace) {
-        throw new CharacterValidationError('Invalid character state namespace.');
-    }
-    if (!_.isObjectLike(data) || Array.isArray(data)) {
-        throw new CharacterValidationError('Character state must be a JSON object.');
-    }
-
-    return await withOptionalSyncGate(owner, syncGate, () =>
-        withCharacterFileLocks([characterPath], async () => {
-            if (!fs.existsSync(characterPath)) {
-                throw new CharacterNotFoundError('Character not found.');
-            }
-            writeCharacterStateSidecar(characterPath, safeNamespace, data);
-            return { ok: true };
-        }),
-    );
-}
-
-/**
- * Applies RFC 6902 JSON Patch operations to a character state sidecar, seeding `{}` if absent.
- * @param {object} owner Character owner `{ handle, directories }`
- * @param {object} options
- * @param {string} options.avatarUrl Character PNG filename
- * @param {unknown} options.namespace State namespace
- * @param {object[]} options.operations JSON Patch operations
- * @param {boolean} [options.syncGate=true] Whether to wrap with sync write gate
- * @returns {Promise<{ ok: true, applied: number, created: boolean }>}
- */
-export async function patchCharacterState(owner, { avatarUrl, namespace, operations, syncGate = true } = {}) {
-    const characterPath = resolveCharacterPath(owner, avatarUrl);
-    const safeNamespace = normalizeCharacterStateNamespace(namespace);
-    if (!safeNamespace) {
-        throw new CharacterValidationError('Invalid character state namespace.');
-    }
-    if (!Array.isArray(operations) || operations.length === 0) {
-        throw new CharacterValidationError('Expected a non-empty array of JSON Patch operations.');
-    }
-
-    return await withOptionalSyncGate(owner, syncGate, () =>
-        withCharacterFileLocks([characterPath], async () => {
-            if (!fs.existsSync(characterPath)) {
-                throw new CharacterNotFoundError('Character not found.');
-            }
-            const result = patchCharacterStateSidecar(characterPath, safeNamespace, operations);
-            return {
-                ok: true,
-                applied: result.applied,
-                created: result.created,
-            };
-        }),
-    );
-}
-
-/**
- * Deletes a character state sidecar file if present.
- * @param {object} owner Character owner `{ handle, directories }`
- * @param {object} options
- * @param {string} options.avatarUrl Character PNG filename
- * @param {unknown} options.namespace State namespace
- * @param {boolean} [options.syncGate=true] Whether to wrap with sync write gate
- * @returns {Promise<{ ok: true, deleted: boolean }>}
- */
-export async function deleteCharacterState(owner, { avatarUrl, namespace, syncGate = true } = {}) {
-    const characterPath = resolveCharacterPath(owner, avatarUrl);
-    const safeNamespace = normalizeCharacterStateNamespace(namespace);
-    if (!safeNamespace) {
-        throw new CharacterValidationError('Invalid character state namespace.');
-    }
-
-    return await withOptionalSyncGate(owner, syncGate, () =>
-        withCharacterFileLocks([characterPath], async () => {
-            const deleted = deleteCharacterStateSidecar(characterPath, safeNamespace);
-            return { ok: true, deleted };
-        }),
     );
 }

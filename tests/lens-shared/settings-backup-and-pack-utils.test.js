@@ -295,7 +295,7 @@ describe('lens-shared/model settings-backup, pack-utils, and preset-refs', () =>
 
         expect(isPortableCustomPresetRef('')).toBe(false);
         expect(isPortableCustomPresetRef('luker:current-preset')).toBe(false);
-        expect(isPortableCustomPresetRef('luker:builtin:agent-director')).toBe(false);
+        expect(isPortableCustomPresetRef('luker:builtin:plugin-only')).toBe(false);
         expect(isPortableCustomPresetRef('Community Director')).toBe(true);
 
         const collector = createPresetRefCollector();

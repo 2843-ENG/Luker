@@ -30,54 +30,11 @@ describe('scripts/check-plugin-imports.js', () => {
         fs.rmSync(tmpRoot, { recursive: true, force: true });
     });
 
-    test('removed plugins are not plugin dirs; LUKER_PLATFORM_DIRS includes lens-shared and run-panel', () => {
-        expect(LUKER_PLUGIN_DIRS.has('workbench')).toBe(false);
-        expect(LUKER_PLUGIN_DIRS.has('orchestrator')).toBe(false);
-        expect(LUKER_PLUGIN_DIRS.has('search-tools')).toBe(false);
-        expect(LUKER_PLUGIN_DIRS.has('character-editor-assistant')).toBe(false);
-        expect(LUKER_PLUGIN_DIRS.has('completion-preset-assistant')).toBe(false);
-        expect(LUKER_PLUGIN_DIRS.has('card-app')).toBe(true);
+    test('no plugin dirs remain; LUKER_PLATFORM_DIRS includes lens-shared and run-panel', () => {
+        expect(LUKER_PLUGIN_DIRS.size).toBe(0);
+        expect(LUKER_PLATFORM_DIRS.has('skills')).toBe(false);
         expect(LUKER_PLATFORM_DIRS.has('lens-shared')).toBe(true);
         expect(LUKER_PLATFORM_DIRS.has('run-panel')).toBe(true);
-    });
-
-    test('allows plugins to import platform modules while flagging core and peer plugin imports', () => {
-        writeFile(tmpRoot, 'public/scripts/lens-shared/shared-api.js', 'export const ok = true;\n');
-        writeFile(tmpRoot, 'public/scripts/lens-shared/util.js', 'export const h = () => {};\n');
-        writeFile(tmpRoot, 'public/scripts/run-panel/store.js', 'export const s = 1;\n');
-        writeFile(tmpRoot, 'public/scripts/openai.js', 'export const x = 1;\n');
-
-        writeFile(
-            tmpRoot,
-            'public/scripts/extensions/card-app/main.js',
-            [
-                'import { ok } from \'../../lens-shared/shared-api.js\';',
-                'import { h } from \'../../lens-shared/util.js\';',
-                'import { s } from \'/scripts/run-panel/store.js\';',
-                'import { x } from \'../../openai.js\';',
-                'import { registerRegexProvider } from \'../regex/engine.js\';',
-            ].join('\n'),
-        );
-
-        const { coreViolations, pluginViolations } = findPluginViolations(tmpRoot);
-
-        expect(coreViolations.get('card-app')).toEqual([
-            {
-                file: 'public/scripts/extensions/card-app/main.js',
-                line: 4,
-                spec: '../../openai.js',
-                target: 'public/scripts/openai.js',
-            },
-        ]);
-        expect(pluginViolations.get('card-app')).toEqual([
-            {
-                file: 'public/scripts/extensions/card-app/main.js',
-                line: 5,
-                spec: '../regex/engine.js',
-                target: 'public/scripts/extensions/regex/engine.js',
-                peer: 'regex',
-            },
-        ]);
     });
 
     test('recursively flags any extension import from lens-shared and run-panel', () => {
@@ -96,19 +53,13 @@ describe('scripts/check-plugin-imports.js', () => {
             'public/script.js',
             [
                 'import { getRegexedString } from \'./scripts/extensions/regex/engine.js\';',
-                'import { bad } from \'./scripts/extensions/card-app/main.js\';',
+                'import { setup } from \'./scripts/extensions/assets/main.js\';',
             ].join('\n'),
         );
 
         const hits = findReverseViolations(tmpRoot);
 
         expect(hits).toEqual([
-            {
-                file: 'public/script.js',
-                line: 2,
-                spec: './scripts/extensions/card-app/main.js',
-                target: 'public/scripts/extensions/card-app/main.js',
-            },
             {
                 file: 'public/scripts/lens-shared/nested/bad.js',
                 line: 1,

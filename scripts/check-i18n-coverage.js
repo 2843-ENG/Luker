@@ -14,7 +14,7 @@
  * table first and falls back to the global map. Rules:
  *
  *   1. Keys rendered by the shared platform layer (`iteration-library/`,
- *      `lib/`, `run-panel/`, `skills/`) live in both JSON files.
+ *      `lib/`, `run-panel/`) live in both JSON files.
  *   2. Luker plugins never use `addLocaleData`, never read the core
  *      `translate` / `t` from the Luker context, and never emit
  *      `data-i18n` (the global observer translates it from the global map).
@@ -64,8 +64,8 @@ const acorn = require('acorn');
 
 const DEFAULT_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const LOCALES = ['zh-cn', 'zh-tw'];
-export const SHARED_DIRS = ['iteration-library', 'lens-shared', 'lib', 'run-panel', 'skills'];
-export const LUKER_PLUGINS = ['card-app'];
+export const SHARED_DIRS = ['iteration-library', 'lens-shared', 'lib', 'run-panel'];
+export const LUKER_PLUGINS = [];
 const TRANSLATOR_NAMES = new Set(['t', 'i18n', 'translate', 'tr', 'tf', 'i18nFormat', 'tFormat', 'translator']);
 const SCOPED_FACTORIES = new Set(['createPluginI18n', 'createScopedI18n']);
 const CORE_TRANSLATOR_PROPS = new Set(['translate', 't']);
@@ -849,7 +849,7 @@ function main() {
     }
     console.error(`\n${violations.length} i18n violation(s) found.`);
     console.error('Fix:');
-    console.error('  - shared-missing: keys rendered by iteration-library/, lib/, run-panel/ or skills/ need entries in public/locales/zh-cn.json and zh-tw.json.');
+    console.error('  - shared-missing: keys rendered by iteration-library/, lib/, or run-panel/ need entries in public/locales/zh-cn.json and zh-tw.json.');
     console.error('  - plugin-missing: keys rendered by a Luker plugin need entries in its createPluginI18n table (or public/locales/*.json).');
     console.error('  - interpolated-call: pass a static format string with \'${0}\' placeholders to i18nFormat/tFormat, or use tagged t`...`.');
     console.error('  - json-parity: keep public/locales/zh-cn.json and zh-tw.json key sets aligned.');

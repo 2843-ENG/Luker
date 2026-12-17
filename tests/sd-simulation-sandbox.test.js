@@ -196,7 +196,7 @@ describe('captureIllustrationInput', () => {
         ]);
     });
 
-    test('captures chat-scoped snapshot, memory recall, single-card avatar, and recent history', async () => {
+    test('captures chat-scoped snapshot, single-card avatar, and recent history', async () => {
         const captureCalls = [];
         const chat = [
             { name: 'User', is_user: true, mes: 'Open the chart.' },
@@ -208,14 +208,6 @@ describe('captureIllustrationInput', () => {
             characterId: 0,
             groupId: null,
             characters: [{ name: 'Seraphina', avatar: 'seraphina.png' }],
-            getExtensionApi(name) {
-                if (name !== 'memory-graph') return null;
-                return {
-                    async getLastRecallProjection() {
-                        return { blocks: { corePacket: 'Core memory', focusPacket: 'Focus detail' } };
-                    },
-                };
-            },
             imageGeneration: {
                 async getAvailableLoras() { return { names: [], includeWeight: false }; },
                 async getCapabilities() { return { source: 'google', supportsCharacterReference: true }; },
@@ -243,7 +235,7 @@ describe('captureIllustrationInput', () => {
         expect(snapshot.characterName).toBe('Seraphina');
         expect(snapshot.context).toContain('Open the chart.');
         expect(snapshot.current).toBe('She unrolled the brass map across the deck.');
-        expect(snapshot.memoryRecall).toBe('Core memory\n\nFocus detail');
+        expect(snapshot.memoryRecall).toBe('');
         expect(snapshot.cardAvatar).toBe('seraphina.png');
         expect(snapshot.promptContext.scope).toBe('chat');
         expect(snapshot.explorationPromptContext.scope).toBe('preset');

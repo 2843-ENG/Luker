@@ -6,7 +6,6 @@
 
 import {
     BUILTIN_PRESET_IDS,
-    BUILTIN_PRESET_REFS,
     copyBuiltinPresetToLibrary as copyBuiltinPresetToLibraryCore,
 } from '../lib/builtin-presets.js';
 import { escapeHtml } from '../lib/html-escape.js';
@@ -17,28 +16,6 @@ const i18n = (text) => defaultContext()?.translate?.(text) ?? String(text ?? '')
 const i18nFormat = (key, ...values) => i18n(key).replace(/\$\{(\d+)\}/g, (_, idx) => String(values[Number(idx)] ?? ''));
 
 export const PRESET_EXAMPLES = BUILTIN_PRESET_IDS;
-
-/**
- * Resolve the built-in preset id matching an orchestration/plugin mode.
- * @param {string} [mode]
- * @returns {'agent-director' | 'plugin-only'}
- */
-export function builtinIdForMode(mode = '') {
-    return String(mode || '').trim() === 'director'
-        ? BUILTIN_PRESET_IDS.agentDirector
-        : BUILTIN_PRESET_IDS.pluginOnly;
-}
-
-/**
- * Resolve the built-in preset ref matching an orchestration/plugin mode.
- * @param {string} [mode]
- * @returns {'luker:builtin:agent-director' | 'luker:builtin:plugin-only'}
- */
-export function builtinRefForMode(mode = '') {
-    return String(mode || '').trim() === 'director'
-        ? BUILTIN_PRESET_REFS.agentDirector
-        : BUILTIN_PRESET_REFS.pluginOnly;
-}
 
 export async function confirmPresetOverwrite(name, context = defaultContext()) {
     const ctx = context ?? defaultContext();

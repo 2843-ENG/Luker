@@ -113,7 +113,6 @@ import {
     drainPendingReplayPersistedRecovery,
 } from '../script.js';
 import { createGroupGenerationController } from './lib/group-generation-controller.js';
-import { settleChatChanged } from './floor-state.js';
 import { printTagList, createTagMapFromList, applyTagsOnCharacterSelect, tag_map, applyTagsOnGroupSelect, printTagFilters, tag_filter_type } from './tags.js';
 import { FILTER_TYPES, FilterHelper } from './filters.js';
 import { isExternalMediaAllowed } from './chats.js';
@@ -432,7 +431,6 @@ export async function getGroupChat(groupId, reload = false) {
             select_group_chats(groupId, true);
         }
 
-        await settleChatChanged();
         if (!ownsChat()) return;
         await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
         if (initialized && ownsChat()) await eventSource.emit(event_types.GROUP_CHAT_CREATED);

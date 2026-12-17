@@ -3,7 +3,7 @@
 // Before this feature the replace flow imported the new PNG verbatim:
 // every binding stored in `data.extensions.*` died with the old card.
 // This test drives the real More-menu replace gesture with a card that
-// carries a binding in all five registered categories, replaces it with a
+// carries a binding in every remaining registered category, replaces it with a
 // binding-free card, and asserts every binding was silently inherited —
 // on disk, after a server restart + reload, and in the preset selector
 // (the card-bound "ghost" option must be live again).
@@ -42,16 +42,6 @@ const OLD_BINDINGS = {
             title: '',
         }],
     },
-    orchestrator: {
-        presetLibraries: { spec: { default: { name: 'Tidewatch Plan' } } },
-        activePresetIds: { spec: 'default' },
-        override: { mode: 'spec' },
-    },
-    memory_graph: {
-        schemaOverride: [{ id: 'tide', label: 'Tide', tableColumns: ['title'] }],
-        advancedOverride: { recallTopN: 7 },
-    },
-    card_app: { enabled: true, entry: 'index.js' },
 };
 
 function writeReplacementPng(outPath) {
@@ -104,7 +94,7 @@ test.describe('#31 — replace keeps every local binding', () => {
         await mock?.stop();
     });
 
-    test('all five binding categories survive a replace with a binding-free card', async ({ resources, page }) => {
+    test('every registered binding category survives a replace with a binding-free card', async ({ resources, page }) => {
         const server = await startServer({ scope: resources, batchKey: 'character', scenarioId: 'binding-preserve' });
         {
             markOnboarded({ dataRoot: server.dataRoot });
@@ -116,12 +106,6 @@ test.describe('#31 — replace keeps every local binding', () => {
                 avatarFile: OLD_AVATAR,
                 overrides: { extensions: OLD_BINDINGS },
             });
-            // A valid CardApp entry so activation succeeds instead of showing
-            // the error container while the test drives the UI.
-            const cardAppDir = resolve(server.dataRoot, 'default-user/card-apps/ash-binding-preserve');
-            mkdirSync(cardAppDir, { recursive: true });
-            writeFileSync(resolve(cardAppDir, 'index.js'), 'export function init() {}\n');
-
             await awaitMainUI(page, server.baseURL);
             await clickCharacterCard(page, OLD_NAME);
             await dismissAnyPopup(page);
@@ -141,14 +125,11 @@ test.describe('#31 — replace keeps every local binding', () => {
                     return [
                         ext.luker?.chat_completion_preset?.defaultPresetName || '',
                         ext.luker?.dedicated_personas?.[0]?.avatar || '',
-                        ext.orchestrator?.override?.mode || '',
-                        ext.memory_graph?.schemaOverride?.[0]?.id || '',
-                        ext.card_app?.enabled === true ? 'on' : '',
                     ].join('|');
                 } catch {
                     return 'pending';
                 }
-            }, { timeout: 30_000 }).toBe(`${BOUND_PRESET}|${PERSONA_AVATAR}|spec|tide|on`);
+            }, { timeout: 30_000 }).toBe(`${BOUND_PRESET}|${PERSONA_AVATAR}`);
 
             // The silent path shows no binding dialog. The CEA world-book
             // popup still fires on every replace — dismiss it.
@@ -161,13 +142,6 @@ test.describe('#31 — replace keeps every local binding', () => {
             expect(disk.luker?.chat_completion_preset?.presets?.[0]?.name).toBe(BOUND_PRESET);
             expect(disk.luker?.chat_completion_preset?.defaultPresetName).toBe(BOUND_PRESET);
             expect(disk.luker?.dedicated_personas?.[0]?.avatar).toBe(PERSONA_AVATAR);
-            expect(disk.orchestrator?.override?.mode).toBe('spec');
-            expect(disk.orchestrator?.activePresetIds?.spec).toBe('default');
-            expect(Array.isArray(disk.memory_graph?.schemaOverride)).toBe(true);
-            expect(disk.memory_graph?.schemaOverride?.[0]?.id).toBe('tide');
-            expect(disk.memory_graph?.advancedOverride).toBeTruthy();
-            expect(disk.card_app?.enabled).toBe(true);
-            expect(disk.card_app?.entry).toBe('index.js');
 
             // Survives a server restart + page reload, and the card-bound
             // preset ghost option is live again.

@@ -3,7 +3,7 @@
 
 /**
  * Shared `ctx` introspection + Luker-docs lookup executors used by every
- * iter-studio (CardApp Studio AI chat, orchestrator iter-studio, etc.).
+ * iter-studio.
  *
  * Each export is a pure async executor; callers pick their own tool name
  * + JSON-Schema definition and dispatch through their own runner. Lifting

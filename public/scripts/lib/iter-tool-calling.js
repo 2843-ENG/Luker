@@ -30,7 +30,7 @@
 
 // RPM windows live in a module-private Map keyed by bucket name. Callers
 // that omit `rpmBucket` share the 'default' window: two iteration-studio
-// popups open at once (e.g. CardApp Studio + another iteration
+// popups open at once (e.g. two iteration
 // popup) queue against the same window, matching the user-facing concept
 // of "I have one backend rate limit," not per-popup quota. Other extensions'
 // recall / extraction runtime passes its own bucket so it keeps the

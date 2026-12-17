@@ -71,12 +71,12 @@ You can import character cards in the following ways:
 When exporting, you can choose PNG or JSON format. PNG format embeds the character data into the portrait image, making it convenient to share.
 
 ::: info
-Exported character cards include all core field data. If the character card has bound Luker extension data (such as bound presets, CardApp enablement), that data is exported as well.
+Exported character cards include all core field data. If the character card has bound Luker extension data (such as bound presets and default personas), that data is exported as well.
 :::
 
 ### Replacing a Character Card
 
-Use **Replace / Update** in the character management menu to swap a card for a newer version while keeping chats, assets, and group memberships. Card content comes from the new file, but local bindings — bound chat completion presets, dedicated personas, and CardApp enablement — are kept from the replaced card. When the new card ships its own version of a binding, Luker asks which one to keep.
+Use **Replace / Update** in the character management menu to swap a card for a newer version while keeping chats, assets, and group memberships. Card content comes from the new file, but local bindings — bound chat completion presets and dedicated personas — are kept from the replaced card. When the new card ships its own version of a binding, Luker asks which one to keep.
 
 After the card is replaced, if a world-book decision is available, a dialog asks what to do: choose **Import new book** to save the new card's embedded world book as a standalone file and bind it, or **Keep old book** to re-bind the previously bound book.
 

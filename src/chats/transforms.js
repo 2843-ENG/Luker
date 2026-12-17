@@ -394,31 +394,6 @@ export function buildIdempotentMessagePatchOperations(currentMessages, operation
     return rewritten;
 }
 
-/**
- * Normalizes a chat state namespace key.
- * @param {unknown} namespace
- * @returns {string}
- */
-export function normalizeChatStateNamespace(namespace) {
-    const raw = String(namespace || '').trim().toLowerCase();
-    if (!raw) {
-        return '';
-    }
-    return raw.replace(/[^a-z0-9._-]/g, '_').slice(0, 96);
-}
-
-/**
- * Applies RFC6902 patch operations to a chat state object.
- * @param {object} state Current state object.
- * @param {object[]} operations Patch operations.
- * @returns {{ applied: number, state: object }}
- */
-export function applyChatStatePatch(state, operations) {
-    const root = _.isObjectLike(state) && !Array.isArray(state) ? state : {};
-    const patchResult = applyJsonPatch(root, operations, true, false);
-    return { applied: operations.length, state: patchResult.newDocument };
-}
-
 function buildDerivedChatHeader(sourceHeader, nowIso) {
     const baseHeader = structuredClone(sourceHeader || {});
     const meta = baseHeader.chat_metadata && typeof baseHeader.chat_metadata === 'object'

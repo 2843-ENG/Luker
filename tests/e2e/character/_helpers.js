@@ -132,9 +132,8 @@ export async function clickCharacterCard(page, nameOrSpec, { timeoutMs = 10_000 
  * no popup is on screen.
  *
  * Use this BEFORE any gesture that targets a non-popup element after a
- * flow that may surface a transient confirm (character import →
- * orchestrator customTools review; character open → embed-skills
- * dialog; etc.). Cancel is preferred so we don't accidentally accept
+ * flow that may surface a transient confirm (e.g. character import
+ * warnings). Cancel is preferred so we don't accidentally accept
  * destructive operations.
  */
 export async function dismissAnyPopup(page, { maxRounds = 3, perRoundTimeoutMs = 1500 } = {}) {

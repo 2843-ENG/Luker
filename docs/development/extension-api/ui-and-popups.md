@@ -330,7 +330,7 @@ const { renderLukerTabs } = SillyTavern.getContext();
 | `scope` | `string` | Panel scope key; distinct scopes get independent persisted selections |
 | `tabs` | `Array<{key,label,contentHtml}>` | Tab definitions in display order |
 | `defaultTab` | `string?` | Initial tab key when no persisted state exists |
-| `moduleName` | `string` | `extension_settings` bucket key (e.g. `'memory_graph'`) |
+| `moduleName` | `string` | `extension_settings` bucket key (e.g. `'stable_diffusion'`) |
 
 ```js
 const ctx = Luker.getContext();

@@ -1,10 +1,6 @@
 export default {
     'sim.title.cea': '模擬回顧 — 角色卡',
     'sim.title.cpa': '模擬回顧 — 預設',
-    'sim.title.orch_spec': '模擬回顧 — 編排（spec 模式）',
-    'sim.title.orch_agenda': '模擬回顧 — 編排（agenda 模式）',
-    'sim.title.orch_loop': '模擬回顧 — 編排（loop 模式）',
-    'sim.title.orch_director': '模擬回顧 — 編排（director 模式）',
     'sim.title.sd_illustration': '模擬回顧 — AI 插圖',
     'sim.title.sd_exploration': '模擬回顧 — 角色建檔 Agent',
     'sim.section.reasoning': '推理',

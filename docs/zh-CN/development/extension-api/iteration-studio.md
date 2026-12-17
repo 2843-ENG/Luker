@@ -1,8 +1,8 @@
 # 迭代工具库（Iteration Library）
 
-`context.iterationLibrary` 为 AI 驱动的迭代式编辑界面提供共享基础设施：LLM 工具调用 runner、消息与 diff 渲染、全屏对比浮层、用于审阅修改提案的 ProposalBus，以及与具体插件解耦的世界书、技能、预设和上下文检索工具集。
+`context.iterationLibrary` 为 AI 驱动的迭代式编辑界面提供共享基础设施：LLM 工具调用 runner、消息与 diff 渲染、全屏对比浮层、用于审阅修改提案的 ProposalBus，以及与具体插件解耦的世界书、预设和上下文检索工具集。
 
-如需将可迭代编辑的目标直接接入 Luker 统一的**工作台 → AI 迭代**标签页，请通过 `getExtensionApi('workbench').registerIterateTarget` 注册 `IterateTarget`。插件自行管理独立弹窗或全屏开发环境如 CardApp Studio 时，直接调用 `context.iterationLibrary`。
+插件自行管理独立弹窗或全屏开发环境时，直接调用 `context.iterationLibrary`。
 
 ## 接入方式
 
@@ -37,7 +37,7 @@ ESM 入口另外导出 `createRenderScheduler`。导入 `/scripts/iteration-libr
 
 ## Edits
 
-`applyEdits(edits, live)`、`inverseEdit(edit)`、`registerOp(name, handler)`、`BUILT_IN_OPS` 与 `showConflictResolution(conflicts, opts)` 即 [Edits 库](./edits-lib.md) 的函数，在此重新导出，工作台通过同一对象即可取得全部能力。
+`applyEdits(edits, live)`、`inverseEdit(edit)`、`registerOp(name, handler)`、`BUILT_IN_OPS` 与 `showConflictResolution(conflicts, opts)` 即 [Edits 库](./edits-lib.md) 的函数，在此重新导出，插件通过同一对象即可取得全部能力。
 
 ## render
 
@@ -122,12 +122,12 @@ ESM 入口另外导出 `createRenderScheduler`。导入 `/scripts/iteration-libr
 | `includeAssistantText` | `false` | 解析为下文所述的对象形式 |
 | `allowNoToolCalls` | `false` | 接受只有文本、没有匹配工具调用的回复 |
 | `allowEmptyResponse` | `false` | 接受任何没有匹配工具调用的回复，无论是否带有文本 |
-| `substituteMacros` | `false` | 替换任务消息中的宏；编辑含宏源文本的工作台保持关闭 |
+| `substituteMacros` | `false` | 替换任务消息中的宏；编辑含宏源文本的迭代界面保持关闭 |
 | `toolChoice` | `'auto'` | 发送给服务商的工具选择 |
 | `requiredFunctionName` | `''` | 要求服务商调用的函数 |
 | `reservedToolCallIds` | `null` | 会话已占用的工具调用 id 集合。设置后，返回调用的 id 若已被占用、已出现在 `taskMessages` 中或在同一回复内重复，则替换为新 id。 |
 | `rpmBucket` | `'default'` | RPM 计数窗口；传入相同键的调用方共用同一窗口 |
-| `logLabel` | `'orchestrator'` | 重试警告的前缀 |
+| `logLabel` | `'tool-turn'` | 重试警告的前缀 |
 | `isControlCall` | `null` | `(call) => boolean`；匹配的调用交给 `onControlCall` |
 | `onToolCall` | `null` | `(call)`，按顺序逐个接收非控制调用 |
 | `onControlCall` | `null` | `(call)`，逐个接收控制调用 |
@@ -141,7 +141,7 @@ Promise 解析为 `{ name, args, id, raw }` 数组；传入 `includeAssistantTex
 
 ### 持久化工具调用消息
 
-工作台会话以 OpenAI 格式的 `tool_calls` 与 `tool_results` 存储 assistant 轮次，后续轮次据此回放聊天补全历史。
+会话以 OpenAI 格式的 `tool_calls` 与 `tool_results` 存储 assistant 轮次，后续轮次据此回放聊天补全历史。
 
 | 成员 | 行为 |
 | --- | --- |
@@ -229,7 +229,7 @@ Layer 1 模块 `/scripts/lib/iter-tool-calling.js` 另外导出：
 
 ## tools
 
-各工具命名空间提供工具名、可拼入工作台工具目录的 OpenAI 风格定义、判定函数与执行器。执行器接收 runner 调用 `{ id, name, args }`，解析为 `{ ok: true, result }` 或 `{ ok: false, error }`。`runCharacterPresetReadTool` 的全部失败结果、`runLorebookReadTool` 执行期间抛出的失败结果，以及世界书写入与技能执行器因参数或目标出错的失败结果，另带状态错误码 `reason` 与简短的 `hint`，错误码如 `VALIDATION_ARGS`、`CONFLICT`。
+各工具命名空间提供工具名、可拼入工具目录的 OpenAI 风格定义、判定函数与执行器。执行器接收 runner 调用 `{ id, name, args }`，解析为 `{ ok: true, result }` 或 `{ ok: false, error }`。`runCharacterPresetReadTool` 的全部失败结果、`runLorebookReadTool` 执行期间抛出的失败结果，以及世界书写入执行器因参数或目标出错的失败结果，另带状态错误码 `reason` 与简短的 `hint`，错误码如 `VALIDATION_ARGS`、`CONFLICT`。
 
 ### `tools.lorebookReads`
 
@@ -249,7 +249,7 @@ Layer 1 模块 `/scripts/lib/iter-tool-calling.js` 另外导出：
 | `isLorebookWriteTool(name)` | 判定函数 |
 | `runLorebookWriteTool(call, { context })` | 计算提案 `{ book_name, uid, kind, before, after, ... }`，不写入；`before` 与 `after` 为完整条目 |
 
-工作台以 `lorebookWrite` kind 与目标 `{ type: LOREBOOK_ENTRY_TARGET_TYPE, name: book_name, uid }` 将结果提交到 ProposalBus，由世界书条目目标写入已批准的条目。
+迭代界面以 `lorebookWrite` kind 与目标 `{ type: LOREBOOK_ENTRY_TARGET_TYPE, name: book_name, uid }` 将结果提交到 ProposalBus，由世界书条目目标写入已批准的条目。
 
 ### `tools.characterPresetsReads`
 
@@ -259,19 +259,6 @@ Layer 1 模块 `/scripts/lib/iter-tool-calling.js` 另外导出：
 | `CHARACTER_PRESET_READ_TOOL_DEFS` | 工具定义 |
 | `isCharacterPresetReadTool(name)` | 判定函数 |
 | `runCharacterPresetReadTool(call, { context, avatar = '' })` | 列出或读取角色卡内嵌的预设；`avatar` 默认为当前角色 |
-
-### `tools.skillIterStudio`
-
-| 成员 | 行为 |
-| --- | --- |
-| `SKILL_ITER_STUDIO_TOOL_NAMES`、`SKILL_ITER_STUDIO_TOOL_DEFS` | 技能清点、编写、策略与迁移工具 |
-| `isSkillIterStudioTool(name)` | 判定函数 |
-| `runSkillIterStudioTool(call, mutationCtx = {})` | 解析为 `{ ok: true, result }`；修改工作 profile 时解析为 `{ ok: true, result, pendingEdit }`；编写提案时解析为 `{ ok: true, result, pendingSkillEdit }`；失败时解析为 `{ ok: false, error }`。`mutationCtx.getWorkingProfile()` 返回策略类与拼接类工具修改的 profile；`mutationCtx.defaultScope` 为调用省略 `scope` 时使用的技能作用域，未设置时使用全局作用域。 |
-| `commitApprovedSkillProposal(op)` | 将已批准的编写操作 `{ name, args }` 重新应用到磁盘上的技能。失败时抛出错误。校验失败抛出 `SkillProposalError`；`SKILL.md` 缺失，或技能在提案后于磁盘上发生变化导致服务端拒绝写入时，抛出 `reason` 为 `CONFLICT` 的 `SkillProposalError`。技能 API 的其他错误原样抛出。 |
-| `SkillProposalError` | 带 `reason` 与 `hint` 的错误 |
-| `applyFrontmatterPatch(content, patch)` | 返回写入补丁键后的 SKILL.md 内容；值为 `null` 时删除该键 |
-| `buildSkillVisibilityChange(beforeProfile, afterProfile, { kind, agentId, list })` | 描述策略修改如何改变某个模式或 agent 的可见与禁用技能 |
-| `ensureSkillRegistryTarget()` | 注册 ProposalBus 目标 `skill-registry`，重复调用不重复注册。目标地址为 `{ type: 'skill-registry', name, path, _op }`；批准时通过 `commitApprovedSkillProposal` 重新执行 `_op` 完成写入。 |
 
 ### `tools.ctxAndDocsDiscovery`
 
@@ -286,25 +273,24 @@ Layer 1 模块 `/scripts/lib/iter-tool-calling.js` 另外导出：
 
 ## proposalBus
 
-ProposalBus 保存工作台 AI 提出的修改，直至用户批准、拒绝或回滚。条目存储其改动的正向与逆向 JSON 补丁，读写经由目标处理器完成；写入前，bus 核对改动涉及的路径仍为预期值，不一致时条目进入 `conflict` 状态。
+ProposalBus 保存 AI 提出的修改，直至用户批准、拒绝或回滚。条目存储其改动的正向与逆向 JSON 补丁，读写经由目标处理器完成；写入前，bus 核对改动涉及的路径仍为预期值，不一致时条目进入 `conflict` 状态。
 
 ### 工厂与 kind 描述符
 
 | 成员 | 行为 |
 | --- | --- |
 | `createProposalBus({ i18n, onChange, onCommitted } = {})` | 挂载弹窗时创建专属 bus。变更后调用 `onChange()`；正向写入成功后调用 `onCommitted(entry)`。 |
-| `profileEdit`、`lorebookWrite`、`skillAuthor`、`presetClone`、`customToolAuthor` | kind 描述符 `{ kind, targetType }`，取值见下表 |
-| `createProfileEditHandler()`、`createLorebookWriteHandler()`、`createSkillAuthorHandler()`、`createPresetCloneHandler()`、`createCustomToolAuthorHandler()` | 返回对应描述符 |
+| `profileEdit`、`lorebookWrite`、`presetClone`、`customToolAuthor` | kind 描述符 `{ kind, targetType }`，取值见下表 |
+| `createProfileEditHandler()`、`createLorebookWriteHandler()`、`createPresetCloneHandler()`、`createCustomToolAuthorHandler()` | 返回对应描述符 |
 
 | 描述符 | `kind` | `targetType` | 回滚 |
 | --- | --- | --- | --- |
 | `profileEdit` | `profile-edit` | `profile` | 支持 |
 | `lorebookWrite` | `lorebook-write` | `orch-lorebook` | 支持 |
-| `skillAuthor` | `skill-author` | `skill-registry` | 不支持 |
 | `presetClone` | `preset-clone` | `preset` | 不支持 |
 | `customToolAuthor` | `custom-tool-author` | `orch-custom-tool` | 不支持 |
 
-工作台通过 `bus.registerKind(kind, handler)` 注册各 kind，重复注册同一 kind 时抛出错误。处理器在描述符基础上补充卡片渲染函数 `icon(entry)`、`label(entry)`、`target(entry)` 与 `renderDiffCard(entry, { escapeHtml, formatTime, i18n })`，供 `renderCardsForMessage` 调用。处理器带 `inverseAvailable: false` 时，该 kind 已提交的条目不可逆：`rollback` 拒绝回滚，批量回滚方法跳过这些条目。
+迭代界面通过 `bus.registerKind(kind, handler)` 注册各 kind，重复注册同一 kind 时抛出错误。处理器在描述符基础上补充卡片渲染函数 `icon(entry)`、`label(entry)`、`target(entry)` 与 `renderDiffCard(entry, { escapeHtml, formatTime, i18n })`，供 `renderCardsForMessage` 调用。处理器带 `inverseAvailable: false` 时，该 kind 已提交的条目不可逆：`rollback` 拒绝回滚，批量回滚方法跳过这些条目。
 
 ### 目标
 
@@ -358,10 +344,9 @@ Layer 1 模块 `/scripts/iteration-library/proposal-bus/targets/lorebook-entry.j
 
 ## 参考消费方
 
-- **工作台迭代目标** —— `public/scripts/extensions/workbench/targets/`、`orchestrator/lens/iterate-target.js` 与 `memory-graph/lens/iterate-targets.js` 复用 `proposalBus`、`tools` 与 `runner` 辅助能力，同时由工作台统一托管窗口、目标切换和改动记录。
-- **CardApp Studio** —— `public/scripts/extensions/character-editor-assistant/studio/` 自行管理独立全屏开发环境，并调用 `iterationLibrary` 处理工具重试、世界书与检索工具、差异渲染及 `edits-lib` 应用与回滚。
+- **Stable Diffusion 探索与模拟**（`public/scripts/extensions/stable-diffusion/`）—— 复用世界书读取工具与模拟回顾辅助能力。
+- **正则 AI 修复**（`public/scripts/extensions/regex/redos-ai-fixer.js`）—— 使用共享的文本差异渲染辅助。
 
 ## 相关页面
 
-- 工作台 API —— 向工作台注册 AI 迭代目标
 - [Edits 库](/zh-CN/development/extension-api/edits-lib) —— 基于 op 的补丁引擎与冲突解决

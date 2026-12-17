@@ -715,7 +715,6 @@ export const backendIdOf = server => Object.keys(JSON.parse(fs.readFileSync(path
  */
 const RUN_GATED_WRITE_ROUTES = [
     /^\/api\/vector\/insert\/?$/,
-    /^\/api\/skills\/import-from-url\/?$/,
     /^\/api\/extensions\/(install|update)\/?$/,
     /^\/api\/assets\/download\/?$/,
     /^\/api\/stats\/update\/?$/,
@@ -727,22 +726,20 @@ const mayMarkDirty = (method, pathname) => (WRITE_METHODS.has(method) && matchGa
 
 /**
  * Record every response of `page` that can set the dirty mark of its user:
- * a 2xx write to a gated route the gate marks dirty, a request route that
- * marks dirty through `runGatedWrite`, and the first `/api/skills` request
- * of the server process, whose bundled-skill populate marks dirty. Such
- * requests still in flight and the time the last one was sent are kept
- * too, so a save sent before an edit but answered after it is seen.
+ * a 2xx write to a gated route the gate marks dirty, or a request route
+ * that marks dirty through `runGatedWrite`. Such requests still in flight
+ * and the time the last one was sent are kept too, so a save sent before
+ * an edit but answered after it is seen.
  */
 export function recordDirtyWrites(page) {
     const writes = [];
     writes.inFlight = new Set();
     writes.lastSentAt = 0;
-    let skillsSeen = false;
     const pathOf = request => new URL(request.url()).pathname;
     page.on('request', request => {
         const pathname = pathOf(request);
         if (!pathname.startsWith('/api/')) return;
-        if (mayMarkDirty(request.method(), pathname) || pathname.startsWith('/api/skills')) {
+        if (mayMarkDirty(request.method(), pathname)) {
             writes.inFlight.add(request);
             writes.lastSentAt = Date.now();
         }
@@ -755,9 +752,7 @@ export function recordDirtyWrites(page) {
         if (!pathname.startsWith('/api/')) return;
         const method = response.request().method();
         const ok = response.status() >= 200 && response.status() < 300;
-        const firstSkills = pathname.startsWith('/api/skills') && !skillsSeen;
-        if (pathname.startsWith('/api/skills')) skillsSeen = true;
-        if (ok && (mayMarkDirty(method, pathname) || firstSkills)) writes.push({ path: pathname, method, at: Date.now() });
+        if (ok && mayMarkDirty(method, pathname)) writes.push({ path: pathname, method, at: Date.now() });
     });
     return writes;
 }

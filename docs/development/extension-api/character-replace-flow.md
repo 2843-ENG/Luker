@@ -21,7 +21,7 @@ These steps run inside `emitCharacterReplacedEvent` before `CHARACTER_REPLACED` 
 
 ## Part 1 — Card binding preservation
 
-Without protection, every local binding stored in `data.extensions.*` — bound chat completion presets, dedicated personas, orchestration card presets, Memory Graph overrides, CardApp enablement — would be lost with the old card. The slot registry protects them. For every registered slot the engine compares the previous card with the incoming one:
+Without protection, every local binding stored in `data.extensions.*` — bound chat completion presets and dedicated personas — would be lost with the old card. The slot registry protects them. For every registered slot the engine compares the previous card with the incoming one:
 
 - **Local only** — the previous card had the binding and the new card does not. The engine writes the local value back silently.
 - **Conflict** — both cards define the binding and the values differ. A popup lists every conflicting category and lets the user keep the local value or accept the new card's value, per category.

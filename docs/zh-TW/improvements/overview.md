@@ -13,14 +13,13 @@ Luker 在 SillyTavern 的基礎上改造了資料儲存、預設組織、生成�
 | 功能 | [角色卡綁定預設與人設](/zh-TW/improvements/card-bound-presets) | 角色卡攜帶作者推薦的生成設定 |
 | 功能 | [請求檢查器](/zh-TW/improvements/request-inspector) | 查看每次請求的輸入、輸出與 Token 用量 |
 | 功能 | [預設關聯世界書](/zh-TW/improvements/preset-world-info) | 切換預設時自動啟用對應世界書 |
-| 功能 | [Skills](/zh-TW/features/skills/) | 把長提示詞拆成依需要讀取的知識包 |
 | 基礎設施 | [統一生成層](/zh-TW/improvements/generation-layer) | 不同後端共享同一套請求處理 |
 | 基礎設施 | [效能最佳化](/zh-TW/improvements/performance) | 更快的啟動、載入與日常操作 |
 | 基礎設施 | [WebSocket 代理](/zh-TW/improvements/ws-proxy) | 不穩定網路中保持生成不中斷 |
 | 基礎設施 | [驗證與配額](/zh-TW/improvements/auth-and-quota) | 多人共享執行個體時的登入與容量管理 |
 | 基礎設施 | [其他改進](/zh-TW/improvements/other) | 連線管理、分組、動態模型清單等 |
 
-CardApp、TTS NPC 對白歸屬、函式呼叫執行環境等屬於 Luker 的獨有功能，見獨有功能。
+TTS NPC 對白歸屬、圖像生成、聊天合併與拆分等屬於 Luker 的獨有功能，見獨有功能。
 
 ## 架構改進
 
@@ -70,12 +69,6 @@ Luker 提供統一的函式呼叫執行環境：原生支援時使用模型自�
 
 詳見[請求檢查器](/zh-TW/improvements/request-inspector)。
 
-### Skills
-
-編排器裡的系統提示詞會隨著規則增多而膨脹。Skills 把可重複使用的寫作規則、評審方法和工作流拆成獨立知識包，Agent 需要時依名稱讀取。
-
-Skill 可以隨角色卡或預設一起分發，接收方不需要另外安裝。Director 的預設設定已經使用該機制。概念見 [Skills 概覽](/zh-TW/features/skills/)，寫法見[創作 Skill](/zh-TW/features/skills/authoring)。
-
 ## 基礎設施
 
 ### 統一生成層
@@ -92,4 +85,4 @@ Skill 可以隨角色卡或預設一起分發，接收方不需要另外安裝�
 
 ### 其他改進
 
-API 連線設定、WebSocket 代理、HTTP 代理、預設與提示詞分組、復原提示、動態模型清單、擴充鉤子排序、角色與預設狀態、啟動效能等改動，彙總在[其他改進](/zh-TW/improvements/other)。
+API 連線設定、WebSocket 代理、HTTP 代理、預設與提示詞分組、復原提示、動態模型清單、擴充鉤子排序、啟動效能等改動，彙總在[其他改進](/zh-TW/improvements/other)。

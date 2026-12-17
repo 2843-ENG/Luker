@@ -47,18 +47,8 @@ When a card-bound preset is the active preset in the selector, edits made throug
 If you want an edit to become a standalone local preset instead, use **Save preset as**, which registers the body in the global list under a new name.
 
 ::: tip Prompt Manager iterates on card-bound bodies transparently
-Prompt Manager, the Chat Completion Preset Assistant (CPA), and any AI iteration flow that lands on `Update current preset` all route through the same dispatch. Iterating a card-bound preset writes back to the card slot without a separate "commit to card" step.
+Prompt Manager and any AI iteration flow that lands on `Update current preset` route through the same dispatch. Iterating a card-bound preset writes back to the card slot without a separate "commit to card" step.
 :::
-
-## Orchestrator agent presets read from the card first
-
-Multi-agent orchestrator profiles reference the chat completion preset each agent runs on **by name**. When a character with a card-bound set is loaded, agent name resolution walks card slots first, then local presets, then falls back to the global default. This means an orchestrator profile exported with a card ships end-to-end runnable: the recipient does not need to import a matching preset separately.
-
-**Save To Character Override** under **Workbench → Orchestration → Setup** inspects the referenced preset names before persisting. If any agent references a preset that is not yet on the card, Luker prompts:
-
-- **Embed all** — write each referenced preset's local body into the card so the orchestrator profile stays self-contained after export.
-- **Save names only** — persist the orchestrator profile but leave the presets un-embedded. Recipients without matching local presets will fall back to the runtime default.
-- **Cancel** — abort the save entirely.
 
 ## Character cards carrying default personas
 
@@ -71,7 +61,7 @@ Bound personas travel with the card on export, and recipients can use the same p
 
 ## Import and export round-trip
 
-Bound presets, default personas, and orchestrator overrides are all part of the character card data. Standard character export (PNG or JSON) carries them along; standard import restores them. There is no separate file to distribute alongside the card.
+Bound presets and default personas are part of the character card data. Standard character export (PNG or JSON) carries them along; standard import restores them. There is no separate file to distribute alongside the card.
 
 ## Dependencies
 
@@ -80,5 +70,4 @@ The card-bound preset feature depends on [Preset Decoupling](/improvements/prese
 ## Related
 
 - [Preset Decoupling](/improvements/preset-decoupling) — the field classifier that keeps API credentials out of cards.
-- Orchestration Presets — how orchestrator profiles reference preset names and how Save To Character Override embeds them.
 - [Improvements Overview](/improvements/overview) — the wider improvement set.

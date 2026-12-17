@@ -137,5 +137,5 @@ Luker 在 `<head>` 中維護固定的樣式表載入順序：
 - `POST /api/themes/delete` —— 刪除使用者主題文件。
 
 ::: tip 相關頁面
-[主題系統](/zh-TW/features/themes) · [角色卡開發者指南](/zh-TW/development/card-developers) · [前端外掛開發](/zh-TW/development/frontend-plugin)
+[主題系統](/zh-TW/features/themes) · [前端外掛開發](/zh-TW/development/frontend-plugin)
 :::

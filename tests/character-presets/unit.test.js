@@ -171,26 +171,26 @@ test('resolveByName reads raw global preset store and never leaks another charac
 
 test('sibling luker.* fields survive add/update/remove/setDefault writes', async () => {
     const c = ctx.characters[0];
-    c.data.extensions.luker = { embedded_skills_source: 'sentinel-value' };
+    c.data.extensions.luker = { custom_sibling_field: 'sentinel-value' };
 
     await addCharacterBoundPreset(c, 'Foo', { temperature: 0.5 });
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
 
     await addCharacterBoundPreset(c, 'Bar', { temperature: 0.7 });
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
 
     await updateCharacterBoundPreset(c, 'Foo', { temperature: 0.8 });
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
 
     await setCharacterBoundDefault(c, 'Bar');
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
 
     await removeCharacterBoundPreset(c, 'Foo');
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
 
     // Even the final "clear entirely" write path (last preset removed) must preserve siblings.
     await removeCharacterBoundPreset(c, 'Bar');
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
     expect(c.data.extensions.luker.chat_completion_preset).toBeNull();
 });
 
@@ -259,12 +259,12 @@ test('clearAll on empty state writes null', async () => {
 
 test('clearAll preserves sibling luker.* fields', async () => {
     const c = ctx.characters[0];
-    c.data.extensions.luker = { embedded_skills_source: 'sentinel-value' };
+    c.data.extensions.luker = { custom_sibling_field: 'sentinel-value' };
     await addCharacterBoundPreset(c, 'Foo', { temperature: 0.5 });
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
     await clearAllCharacterBoundPresets(c);
     expect(c.data.extensions.luker.chat_completion_preset).toBeNull();
-    expect(c.data.extensions.luker.embedded_skills_source).toBe('sentinel-value');
+    expect(c.data.extensions.luker.custom_sibling_field).toBe('sentinel-value');
 });
 
 test('clearAll from populated state (2 presets + default) empties everything', async () => {
@@ -287,7 +287,7 @@ test('readCharacterBoundStateRaw is pure and does not schedule the migration flu
 
 test('writeCharacterBoundStateById overlays the luker namespace and preserves siblings', async () => {
     const c = ctx.characters[0];
-    c.data.extensions.luker = { embedded_skills_source: ['keep-me'] };
+    c.data.extensions.luker = { custom_sibling_field: ['keep-me'] };
     await writeCharacterBoundStateById(0, {
         presets: [{ name: 'P', preset: { temperature: 1 } }],
         defaultPresetName: 'P',
@@ -295,7 +295,7 @@ test('writeCharacterBoundStateById overlays the luker namespace and preserves si
     const call = ctx.writeExtensionField.mock.calls.at(-1);
     expect(call[0]).toBe(0);
     expect(call[1]).toBe('luker');
-    expect(c.data.extensions.luker.embedded_skills_source).toEqual(['keep-me']);
+    expect(c.data.extensions.luker.custom_sibling_field).toEqual(['keep-me']);
     expect(c.data.extensions.luker.chat_completion_preset).toEqual({
         presets: [{ name: 'P', preset: { temperature: 1 } }],
         defaultPresetName: 'P',

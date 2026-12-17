@@ -4,7 +4,7 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals';
 import { USER_DIRECTORY_TEMPLATE } from '../src/constants.js';
-import { getNamedDocRepo, initStorage } from '../src/storage/index.js';
+import { getSettingsRepo, initStorage } from '../src/storage/index.js';
 import {
     assertTransientMediaMutation,
     assertTransientMediaRead,
@@ -100,8 +100,16 @@ describe('transient sessions with relative dataRoot', () => {
         const promotedPath = promoted.images[0].imagePath;
         expect(promotedPath).toMatch(new RegExp(`^/user/images/_references/${promoted.promotionId}-0\\.png$`));
 
-        await getNamedDocRepo().save(HANDLE, 'globalStates', NAMESPACE, {
-            profiles: [{ id: 'char_1', referenceImages: [{ imagePath: promotedPath }] }],
+        await getSettingsRepo().save(HANDLE, {
+            extension_settings: {
+                sd: {
+                    localState: {
+                        [NAMESPACE]: {
+                            profiles: [{ id: 'char_1', referenceImages: [{ imagePath: promotedPath }] }],
+                        },
+                    },
+                },
+            },
         });
 
         const settled = await completeTransientPromotion(session, promoted.promotionId);

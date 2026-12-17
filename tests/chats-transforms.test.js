@@ -36,8 +36,6 @@ import {
     stripLukerGenerationIdFromMessage,
     sanitizeOperationsAgainstLukerGenerationId,
     buildIdempotentMessagePatchOperations,
-    normalizeChatStateNamespace,
-    applyChatStatePatch,
     buildMergedBodyAndHeader,
     buildSplitSegments,
     resolveAvailableTargetName,
@@ -287,7 +285,7 @@ describe('src/chats/transforms.js', () => {
         });
     });
 
-    describe('header, integrity, sort time, state, merge and split transforms', () => {
+    describe('header, integrity, sort time, merge and split transforms', () => {
         test('header and integrity helpers preserve metadata without mutating input', () => {
             const header = createChatHeader({ note: 'n' });
             expect(header).toEqual({
@@ -330,13 +328,6 @@ describe('src/chats/transforms.js', () => {
             expect(normalizeRecentChatSortTime('January 2, 2026 3:05pm')).toBe(new Date('2026-01-02T15:05:00').getTime());
             expect(normalizeRecentChatSortTime(null, 42)).toBe(42);
             expect(getRecentChatSortTime({ last_mes: '2026-01-02T00:00:00.000Z' })).toBe(Date.parse('2026-01-02T00:00:00.000Z'));
-        });
-
-        test('state namespace normalization and patch application', () => {
-            expect(normalizeChatStateNamespace('  My/State:NS  ')).toBe('my_state_ns');
-            expect(normalizeChatStateNamespace('')).toBe('');
-            const patched = applyChatStatePatch({ count: 1 }, [{ op: 'replace', path: '/count', value: 2 }]);
-            expect(patched).toEqual({ applied: 1, state: { count: 2 } });
         });
 
         test('buildMergedBodyAndHeader and buildSplitSegments produce valid structures and throw ChatValidationError', () => {

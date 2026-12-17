@@ -1,6 +1,6 @@
 # Luker 是什麼
 
-Luker 是基於 [SillyTavern](https://github.com/SillyTavern/SillyTavern) 深度重構的角色扮演聊天平台。它保留與 SillyTavern 角色卡、資料格式和擴充功能的相容性，並在此基礎上加入 CardApp 等子系統。本頁說明 Luker 適合誰，以及這些子系統各自解決什麼問題。
+Luker 是基於 [SillyTavern](https://github.com/SillyTavern/SillyTavern) 深度重構的角色扮演聊天平台。它保留與 SillyTavern 角色卡、資料格式和擴充功能的相容性，並在此基礎上做了一系列系統性改進。本頁說明 Luker 適合誰，以及這些改進各自解決什麼問題。
 
 Luker 完全相容 SillyTavern 的資料——角色卡、世界書、預設均可直接使用，遷移成本為零。如果你不想繼續使用 Luker，也可以隨時降級回 SillyTavern，資料不會被破壞。
 
@@ -16,19 +16,13 @@ Luker 引入了增量同步機制，只傳送發生變化的部分。儲存操�
 
 ### 更強的擴充能力
 
-Luker 為外掛開發者提供了更豐富的基礎設施：角色/預設狀態 API、託管正則提供者、統一的擴充注入設定、函式呼叫執行環境等。外掛可以方便地複用使用者已有的 API 預設和聊天補全預設，無需重複設定。
+Luker 為外掛開發者提供了更豐富的基礎設施：託管正則提供者、統一的擴充注入設定、函式呼叫執行環境等。外掛可以方便地複用使用者已有的 API 預設和聊天補全預設，無需重複設定。
 
 ### 內建專業工具鏈
 
-Luker 內建了多個面向角色扮演場景的專業工具——CardApp、TTS NPC 對白歸屬、函式呼叫執行環境等，開箱即用，無需額外安裝第三方擴充。
+Luker 內建了多個面向角色扮演場景的專業工具——TTS NPC 對白歸屬、函式呼叫執行環境等，開箱即用，無需額外安裝第三方擴充。
 
 ## 核心特性概覽
-
-### 技能（Skills）
-
-可重用的知識包，供 agent 按需讀取，用來代替一份巨型系統提示詞。技能支援 Anthropic Claude Skills 格式。技能可以隨角色卡或預設一起分發——分發角色卡時，也會一併分發讓這張卡正常運作的寫作規則。
-
-→ [技能文件](/zh-TW/features/skills/)
 
 ### TTS NPC 對白歸屬
 
@@ -75,12 +69,6 @@ SillyTavern 中 API 預設和聊天補全預設是連動切換的，換一個模
 
 → [函式呼叫執行環境](/zh-TW/improvements/function-call-runtime)
 
-### CardApp
-
-角色卡內嵌應用執行環境。允許角色卡攜帶自訂應用邏輯，提供上下文 API 和生命週期管理。
-
-→ [CardApp](/zh-TW/features/cardapp)
-
 ### 角色卡綁定預設與人設
 
 角色卡可以綁定專屬的聊天補全預設和使用者人設（Persona）。綁定的預設和人設獨立於全域列表，不會污染使用者的全域設定，關閉角色卡聊天後自動消失，並可隨角色卡匯入匯出。角色卡開發者不必再要求使用者手動匯入專屬預設。
@@ -102,7 +90,7 @@ SillyTavern 中 API 預設和聊天補全預設是連動切換的，換一個模
 ::: tip 更多特性
 
 - **備份、儲存與遷移**——按資料類別[備份與還原](/zh-TW/features/user-settings-additions)，查看[伺服端](/zh-TW/features/storage-inspector)和瀏覽器端的儲存佔用，還能透過區域網路把整套環境遷移到新裝置。
-- **給角色卡作者的結構化資料**——[逐樓層變數](/zh-TW/features/variable-op-log)和[狀態系統](/zh-TW/features/state-system)。
+- **給角色卡作者的結構化資料**——[逐樓層變數](/zh-TW/features/variable-op-log)。
 - **排查問題**——[日誌系統](/zh-TW/features/logging)可切換前端與後端來源，另有一鍵匯出除錯包。
 - **日常體驗**——[沉浸模式、行動端後台保活、回覆完成通知、訊息媒體延遲載入](/zh-TW/features/user-settings-additions)、復原 Toast、角色卡攜帶的人設、預設與提示詞的分組摺疊、從提供商即時拉取的模型列表、世界書啟動鏈路追蹤、預設關聯世界書、外掛註冊正則。
 :::
@@ -121,7 +109,7 @@ Luker 與 SillyTavern 保持資料格式層面的完全相容：
 | 使用者設定 | ✅ 完全相容 |
 
 ::: info 雙向遷移
-你可以隨時從 SillyTavern 遷移到 Luker，也可以從 Luker 降級回 SillyTavern。Luker 新增的功能資料儲存在獨立的狀態檔案中，不會影響 SillyTavern 的核心資料結構。遷移前建議做好備份。
+你可以隨時從 SillyTavern 遷移到 Luker，也可以從 Luker 降級回 SillyTavern。Luker 新增的功能資料儲存在獨立的檔案中，不會影響 SillyTavern 的核心資料結構。遷移前建議做好備份。
 :::
 
 ## 下一步

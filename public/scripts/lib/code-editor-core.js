@@ -77,9 +77,6 @@ export function resolveLanguageId(spec) {
     const rawPath = typeof spec.filePath === 'string' ? spec.filePath.trim() : '';
     if (!rawPath) return 'plain';
     const baseName = rawPath.split(/[\\/]/).pop() || '';
-    if (baseName === 'SKILL.md') {
-        return 'markdown-frontmatter';
-    }
     const dotIdx = baseName.lastIndexOf('.');
     if (dotIdx <= 0 || dotIdx === baseName.length - 1) {
         return 'plain';

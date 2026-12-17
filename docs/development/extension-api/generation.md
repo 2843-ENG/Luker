@@ -4,7 +4,7 @@ APIs for sending LLM requests, registering tools into the global tool registry, 
 
 ## Sending LLM Requests
 
-The recommended API is `context.generateTask` — a one-stop function that handles profile resolution, world-info activation, prompt assembly, dispatch, and response normalization in a single call. Built-in extensions (search-tools, completion-preset-assistant, character-editor-assistant, memory-graph, orchestrator) all route through it. Third-party extensions should use it too instead of stitching together `sendOpenAIRequest` + `buildPresetAwarePromptMessages` + `connectionProfiles.resolve` themselves.
+The recommended API is `context.generateTask` — a one-stop function that handles profile resolution, world-info activation, prompt assembly, dispatch, and response normalization in a single call. Luker's own built-in features all route through it. Third-party extensions should use it too instead of stitching together `sendOpenAIRequest` + `buildPresetAwarePromptMessages` + `connectionProfiles.resolve` themselves.
 
 ::: info Why one API
 Manual stitching means every extension reimplements profile resolution, world-info activation, family dispatch (openai vs kobold/novel/textgen), and response parsing. `generateTask` consolidates all of that and returns a normalized result shape regardless of the underlying API family.
@@ -92,7 +92,6 @@ Concrete examples already in this codebase:
 - Character card editor — AI is editing card fields that include <span v-pre>`{{user}}`</span> / <span v-pre>`{{char}}`</span> placeholders.
 - Lorebook diff analysis — the diff payload contains lorebook entries whose <span v-pre>`{{...}}`</span> placeholders are part of the comparison.
 - Preset editor — AI is editing prompt-preset bodies that ship <span v-pre>`{{...}}`</span> macros for end-user rendering.
-- CardApp Studio AI — conversations may quote source-text fragments that the assistant is asked to modify.
 
 Rule of thumb:
 
@@ -332,7 +331,7 @@ context.resolveTaskAi(options?: {
 }
 ```
 
-- **`role: 'auxiliary'` (default)** — for background tasks (memory extraction, search, AI iteration, etc.):
+- **`role: 'auxiliary'` (default)** — for background tasks (image generation, AI iteration, etc.):
   - Connection resolves in order: `ownConnection` → `pluginConnection` → `fallbackConnection` → global background auxiliary model (`connectionManager.auxiliaryProfile`) → current main chat connection (`''`, `connectionSource: 'main'`).
   - Preset resolves in order: `ownPreset` → `pluginPreset` → `fallbackPreset` → global background preset override (`connectionManager.auxiliaryPreset`) → built-in clean template (`defaultBuiltin` or `plugin-only`), preventing background tasks from accidentally inheriting the user's main RP preset.
 - **`role: 'main'`** — for primary writing/director tasks:

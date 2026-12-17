@@ -25,7 +25,6 @@ import {
 } from '../script.js';
 
 import { deleteItemizedPromptForMessage } from './itemized-prompts.js';
-import { settleMessageDeleted } from './floor-state.js';
 
 /**
  * Adds one or more messages to the chat with full pipeline processing.
@@ -254,13 +253,12 @@ export async function deleteMessages(index, options = {}) {
 
     refreshSwipeButtons();
 
-    // Settle floor-state from the earliest deleted floor regardless of `silent`,
+    // Notify listeners of the earliest deleted floor regardless of `silent`,
     // then emit MESSAGE_DELETED when not silent.
     if (deletedMessages.length > 0) {
         // Get valid deleted indices in ascending order
         const ascendingIndices = [...snapshotByIndex.keys()].sort((a, b) => a - b);
         const minIdx = ascendingIndices[0];
-        await settleMessageDeleted(minIdx);
 
         if (!silent) {
             const maxIdx = ascendingIndices[ascendingIndices.length - 1];

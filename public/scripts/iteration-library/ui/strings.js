@@ -16,7 +16,6 @@ export const STR = {
     rollbackFail_character: 'Cannot undo this change: the character card has been modified elsewhere.',
     rollbackFail_lorebook: 'Cannot undo this change: the world book has been modified elsewhere.',
     rollbackFail_profile: 'Cannot undo this change: the profile has been modified elsewhere.',
-    rollbackFail_skills: 'Cannot undo this change: the skills have been modified elsewhere.',
 
     previewFail_generic: 'Cannot show details for this change: related content has been modified.',
     notRestorable_generic: 'This change was saved by an older version and cannot be applied after a reload. Discard this step and request the change again.',
@@ -37,7 +36,6 @@ export function rollbackFailKeyForTargetType(targetType) {
         case 'lorebook':       return STR.rollbackFail_lorebook;
         case LOREBOOK_ENTRY_TARGET_TYPE: return STR.rollbackFail_lorebook;
         case 'profile':        return STR.rollbackFail_profile;
-        case 'skill-registry': return STR.rollbackFail_skills;
         default:               return STR.previewFail_generic;
     }
 }

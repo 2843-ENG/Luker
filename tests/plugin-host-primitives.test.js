@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
-import express from 'express';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import request from 'supertest';
 import storage from 'node-persist';
 
 import {
@@ -11,7 +9,6 @@ import {
     getUserByHandle,
 } from '../src/users.js';
 import {
-    invalidateSkillMemoryIndex,
     setupPrivateEndpoints,
 } from '../src/server-startup.js';
 
@@ -130,54 +127,6 @@ describe('getUserByHandle', () => {
                 process.env.SILLYTAVERN_ENABLEUSERACCOUNTS = prevEnv;
             }
             globalThis.DATA_ROOT = prevDataRoot;
-            fs.rmSync(tmpRoot, { recursive: true, force: true });
-        }
-    });
-});
-
-describe('invalidateSkillMemoryIndex', () => {
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
-
-    test('is a safe no-op for missing, empty, or non-string handles', () => {
-        expect(() => invalidateSkillMemoryIndex('nonexistent')).not.toThrow();
-        expect(() => invalidateSkillMemoryIndex('')).not.toThrow();
-        expect(() => invalidateSkillMemoryIndex(/** @type {any} */ (null))).not.toThrow();
-        expect(() => invalidateSkillMemoryIndex(/** @type {any} */ (undefined))).not.toThrow();
-        expect(invalidateSkillMemoryIndex('nonexistent')).toBeUndefined();
-        expect(invalidateSkillMemoryIndex('')).toBeUndefined();
-    });
-
-    test('invalidates the cached memoryIndex for a user registered via setupPrivateEndpoints', async () => {
-        const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'luker-skill-invalidate-'));
-        const userRoot = path.join(tmpRoot, 'alice');
-        const globalSkillsDir = path.join(userRoot, 'skills', 'global');
-        fs.mkdirSync(globalSkillsDir, { recursive: true });
-
-        try {
-            const app = express();
-            app.use((req, _res, next) => {
-                req.user = {
-                    profile: { handle: 'alice' },
-                    directories: { root: userRoot },
-                };
-                next();
-            });
-            setupPrivateEndpoints(app);
-
-            const res = await request(app).get('/api/skills?scope=all');
-            expect(res.status).toBe(200);
-
-            // Allow the lazy initial memoryIndex.rebuild() kicked off during GET /api/skills to finish.
-            await new Promise(resolve => setTimeout(resolve, 30));
-
-            const readdirSpy = jest.spyOn(fs.promises, 'readdir');
-            expect(invalidateSkillMemoryIndex('alice')).toBeUndefined();
-
-            await new Promise(resolve => setTimeout(resolve, 30));
-            expect(readdirSpy).toHaveBeenCalledWith(globalSkillsDir);
-        } finally {
             fs.rmSync(tmpRoot, { recursive: true, force: true });
         }
     });

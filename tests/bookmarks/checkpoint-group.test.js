@@ -1,8 +1,8 @@
 // Group-chat scenario of checkpoint creation — see checkpoint-solo.test.js
-// for why the branch settle/emit pair must be replayed on checkpoint.
+// for the CHAT_BRANCH_CREATED payload contract.
 
 import '@jest/globals';
-import { loadBookmarks, calls, settleSpy, emitSpy, saveChatSpy, saveGroupSpy } from './_mocks/checkpoint-module-stack.js';
+import { loadBookmarks, calls, emitSpy, saveChatSpy, saveGroupSpy } from './_mocks/checkpoint-module-stack.js';
 
 let bookmarks;
 beforeAll(async () => {
@@ -37,9 +37,8 @@ test('group checkpoint emits with group chat targets', async () => {
         sourceTarget: { is_group: true, id: 'group-chat' },
         targetTarget: { is_group: true, id: 'Ckpt B' },
     };
-    expect(settleSpy.mock.calls[0][0]).toEqual(expectedPayload);
     expect(emitSpy.mock.calls[0][1]).toEqual(expectedPayload);
 
     const order = calls.map(([label]) => label);
-    expect(order).toEqual(['saveGroup', 'settle', 'emit', 'saveConditional']);
+    expect(order).toEqual(['saveGroup', 'emit', 'saveConditional']);
 });

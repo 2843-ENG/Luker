@@ -21,4 +21,3 @@ The top of the popup shows the entry's scope, last activation time, and reason. 
 ## Related Pages
 
 - [World Info Basics](/basics/world-info) — Basic concepts of World Info
-- Memory Graph — Memory Graph's World Info projection feature

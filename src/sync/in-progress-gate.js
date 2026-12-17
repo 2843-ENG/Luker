@@ -15,7 +15,7 @@
  * reader is admitted before the next queued writer, so neither side
  * starves.
  *
- * Writes outside HTTP requests (the stats flush timer, the skills
+ * Writes outside HTTP requests (the stats flush timer,
  * first-use populate) go through `runGatedWrite`. Startup-only writers
  * (schema migrations and content seeding in server-main) run before any
  * sync can start. AsyncLocalStorage records which roots the current task
@@ -69,14 +69,13 @@ const PRESET_CATEGORY_IDS = ['openai-presets', 'novelai-presets', 'koboldai-pres
  */
 export const GATED_ROUTES = Object.freeze([
     route(/^\/api\/chats\/rename-character$/i, ['chats', 'characters']),
-    route(/^\/api\/chats\/(save|append|patch|merge|split|meta|meta\/patch|state\/patch|state\/delete|rename|delete|import|group\/save|group\/append|group\/patch|group\/merge|group\/split|group\/meta|group\/meta\/patch|group\/import|group\/delete)$/i, ['chats']),
+    route(/^\/api\/chats\/(save|append|patch|merge|split|meta|meta\/patch|rename|delete|import|group\/save|group\/append|group\/patch|group\/merge|group\/split|group\/meta|group\/meta\/patch|group\/import|group\/delete)$/i, ['chats']),
     route(/^\/api\/groups\/(create|edit|delete)$/i, ['chats']),
     route(/^\/api\/settings\/(save|patch|make-snapshot|restore-snapshot|load-snapshot)$/i, ['settings']),
-    route(/^\/api\/state\/(set|patch|delete)$/i, ['global-states']),
     route(/^\/api\/users\/me\/settings\/save$/i, ['settings']),
     route(/^\/api\/users\/reset-settings$/i, ['settings']),
     route(/^\/api\/users\/(reset-step2|restore-backup|restore-backup\/uploads\/[^/]+\/finalize|import\/data-zip|lan-migration\/import)$/i, ALL_CATEGORY_IDS, { wholesale: true }),
-    route(/^\/api\/presets\/(save|patch|delete|restore|state\/patch|state\/delete|state\/delete-all|state\/rename)$/i, PRESET_CATEGORY_IDS),
+    route(/^\/api\/presets\/(save|patch|delete|restore)$/i, PRESET_CATEGORY_IDS),
     route(/^\/api\/sysprompt\/(save|delete)$/i, ['sysprompt']),
     route(/^\/api\/instruct\/(save|delete)$/i, ['instruct']),
     route(/^\/api\/context\/(save|delete)$/i, ['context']),
@@ -85,11 +84,8 @@ export const GATED_ROUTES = Object.freeze([
     route(/^\/api\/quick-replies\/(save|delete)$/i, ['quickreplies']),
     route(/^\/api\/moving-ui\/save$/i, ['movingUI']),
     route(/^\/api\/worldinfo\/(edit|patch|delete|import)$/i, ['worlds']),
-    route(/^\/api\/characters\/(create|rename|edit|patch|edit-avatar|edit-attribute|merge-attributes|delete|import|duplicate|state\/set|state\/patch|state\/delete)$/i, ['characters', 'chats']),
+    route(/^\/api\/characters\/(create|rename|edit|patch|edit-avatar|edit-attribute|merge-attributes|delete|import|duplicate)$/i, ['characters', 'chats']),
     route(/^\/api\/sprites\/(delete|upload-zip|upload)$/i, ['characters']),
-    route(/^\/api\/card-app\/[^/]+\/.+$/i, ['card-apps']),
-    route(/^\/api\/skills\/(pack-for-embed|extract-embed\/preview)$/i, ['skills'], { dirty: false }),
-    route(/^\/api\/skills\/(?!import-from-url(\/|$))[^/]+(\/[^/]+)?(\/(file|file\/rename|file\/write|file\/edit|rename|move-scope))?$/i, ['skills']),
     route(/^\/api\/backgrounds\/(rename|delete|upload)$/i, ['backgrounds', 'image-metadata']),
     route(/^\/api\/backgrounds\/all$/i, ['image-metadata'], { dirty: false }),
     route(/^\/api\/assets\/delete$/i, ['assets']),

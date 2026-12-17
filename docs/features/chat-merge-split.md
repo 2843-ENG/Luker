@@ -60,7 +60,7 @@ appears in the group's Past Chats list and opens like any other group chat.
 
 ## Notes
 
-- The new chats contain only messages. **Extension-specific per-chat state does not migrate.** You will need to regenerate it in the new chat.
+- The new chats contain only messages. **Per-chat metadata and extension data do not migrate.** You will need to reconfigure it in the new chat.
 - Source chats are never modified or deleted.
 - If the target name is already in use, ` (2)`, ` (3)`, ... is appended
   automatically.

@@ -13,14 +13,13 @@ Luker changes how SillyTavern saves data, organizes presets, handles generation 
 | Feature | [Card-bound presets and personas](/improvements/card-bound-presets) | A card carries the generation setup its author recommends |
 | Feature | [Request inspector](/improvements/request-inspector) | See each request's input, output and token usage |
 | Feature | [Preset-associated World Info](/improvements/preset-world-info) | Switching a preset activates its world book |
-| Feature | [Skills](/features/skills/) | Long prompts become knowledge packs read on demand |
 | Infrastructure | [Unified generation layer](/improvements/generation-layer) | Every backend shares one request pipeline |
 | Infrastructure | [Performance](/improvements/performance) | Faster startup, loading and daily use |
 | Infrastructure | [WebSocket proxy](/improvements/ws-proxy) | Generation survives unstable networks |
 | Infrastructure | [Auth and quotas](/improvements/auth-and-quota) | Login and capacity management for shared instances |
 | Infrastructure | [Other improvements](/improvements/other) | Connection management, grouping, live model lists and more |
 
-CardApp, TTS NPC dialogue attribution, the function call runtime and other improvements are Luker-specific features; see Unique Features.
+TTS NPC dialogue attribution, image generation, chat merge and split and other improvements are Luker-specific features; see Unique Features.
 
 ## Architecture
 
@@ -70,12 +69,6 @@ To see what a generation actually sent and how many tokens it used, open the req
 
 See [Request inspector](/improvements/request-inspector).
 
-### Skills
-
-Orchestrator system prompts grow as rules accumulate. Skills split reusable writing rules, review methods and workflows into knowledge packs that agents read by name when needed.
-
-Skills can ship with a card or preset, so the recipient does not install them separately. Director's default profile already uses them. See [Skills overview](/features/skills/) and [Authoring Skills](/features/skills/authoring).
-
 ## Infrastructure
 
 ### Unified generation layer
@@ -92,4 +85,4 @@ See [Auth and quotas](/improvements/auth-and-quota).
 
 ### Other improvements
 
-Connection management, the WebSocket proxy, HTTP proxy, preset and prompt grouping, undo toasts, live model lists, extension hook ordering, character and preset state, and startup performance are collected in [Other improvements](/improvements/other).
+Connection management, the WebSocket proxy, HTTP proxy, preset and prompt grouping, undo toasts, live model lists, extension hook ordering and startup performance are collected in [Other improvements](/improvements/other).

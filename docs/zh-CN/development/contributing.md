@@ -43,7 +43,7 @@ Luker 的稳定分支是 `release`。
 
 | 前缀 | 用途 | 示例 |
 |------|------|------|
-| `feat/` | 新功能 | `feat/memory-graph-export` |
+| `feat/` | 新功能 | `feat/incremental-conflict-handling` |
 | `fix/` | Bug 修复 | `fix/chat-sync-race-condition` |
 | `docs/` | 文档改进 | `docs/extension-api-examples` |
 | `refactor/` | 代码重构 | `refactor/preset-manager` |
@@ -77,9 +77,9 @@ Luker 遵循 [Conventional Commits](https://www.conventionalcommits.org/) 规范
 **示例：**
 
 ```
-feat(memory-graph): add hierarchical compression for event nodes
+feat(sync): add incremental conflict resolution
 
-fix(search-tools): handle empty query in web search
+fix(chat): handle empty message on branch switch
 
 docs(extension-api): add examples for registerExtensionApi
 ```
@@ -199,4 +199,3 @@ Luker/
 
 - [前端插件开发](/zh-CN/development/frontend-plugin) —— 第三方插件开发入门
 - [扩展 API 参考](/zh-CN/development/extension-api/) —— 完整的 API 文档
-- [角色卡开发](/zh-CN/development/card-developers) —— 角色卡扩展功能

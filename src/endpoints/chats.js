@@ -20,7 +20,6 @@ import {
 import { isChatIntegrityCheckEnabled } from '../chats/backups.js';
 import {
     isChatMessageLike,
-    normalizeChatStateNamespace,
     patchOperationsTouchMessageContent,
     resolveAvatarDirectoryName,
     withEmbeddedIntegrity,
@@ -28,17 +27,13 @@ import {
 import {
     appendMessages,
     deleteChat,
-    deleteChatState,
     exportChat,
     getChat,
-    getChatState,
-    getChatStateBatch,
     getChatSummary,
     getRecentChats,
     importCharacterChats,
     importGroupChat,
     mergeChats,
-    patchChatState,
     patchMessages,
     patchMetadata,
     renameCharacterChats,
@@ -83,17 +78,6 @@ function groupTarget(body) {
     return {
         isGroup: true,
         id: body?.id,
-    };
-}
-
-function stateTargetFromBody(target) {
-    if (target?.is_group) {
-        return { isGroup: true, id: target?.id };
-    }
-    return {
-        isGroup: false,
-        avatarUrl: target?.avatar_url,
-        fileName: target?.file_name,
     };
 }
 
@@ -317,49 +301,6 @@ function handleMergeSplitError(response, error, routeLabel) {
     return response.sendStatus(500);
 }
 
-function handleStateError(response, error, logLabel, {
-    patchConflictMessage = 'Chat state patch conflict.',
-    patchValidationMessage = 'Invalid chat state patch payload.',
-} = {}) {
-    if (error instanceof ChatValidationError) {
-        if (error.code === 'invalid_target') {
-            return response.status(400).send({ error: 'Invalid state target payload.' });
-        }
-        if (error.code === 'invalid_namespace') {
-            return response.status(400).send({ error: 'Expected body.namespace string.' });
-        }
-        if (error.code === 'invalid_namespaces') {
-            return response.status(400).send({ error: 'Expected body.namespaces array.' });
-        }
-        return response.status(error.status).send({ error: error.code });
-    }
-    if (error instanceof ChatPatchConflictError) {
-        return response.status(409).send({ error: patchConflictMessage });
-    }
-    if (error instanceof ChatPatchValidationError) {
-        return response.status(400).send({ error: patchValidationMessage });
-    }
-    if (error instanceof StorageReadOnlyError) {
-        return response.status(503).send({ error: 'storage_read_only', message: error.message });
-    }
-    console.error(logLabel, error);
-    return response.status(500).send({ error: true });
-}
-
-function chatStateTargetFromQuery(query) {
-    const isGroupValue = String(query?.is_group ?? '');
-    if (isGroupValue !== 'true' && isGroupValue !== 'false') {
-        return null;
-    }
-    return {
-        is_group: isGroupValue === 'true',
-        id: query?.id,
-        avatar_url: query?.avatar_url,
-        file_name: query?.file_name,
-        char_name: query?.char_name,
-    };
-}
-
 router.post('/save', validateAvatarUrlMiddleware, async function (request, response) {
     try {
         const cardName = resolveAvatarDirectoryName(request.body?.avatar_url);
@@ -581,124 +522,6 @@ router.post('/get', validateAvatarUrlMiddleware, async function (request, respon
         return response.send(withEmbeddedIntegrity(chat));
     } catch (error) {
         return handleChatGetError(response, error);
-    }
-});
-
-router.get('/state/get', async function (request, response) {
-    const target = chatStateTargetFromQuery(request.query);
-    const namespace = normalizeChatStateNamespace(request.query?.namespace);
-    const resource = `chat-state:${target?.is_group ? 'group' : 'chat'}:${target?.is_group ? target?.id : `${target?.avatar_url}:${target?.file_name}`}:${namespace}`;
-    if (!target) {
-        return sendResourceReadError(response, {
-            code: 'invalid_args',
-            resource,
-            detail: 'Expected a valid chat state target.',
-            status: 400,
-        });
-    }
-    if (!namespace) {
-        return sendResourceReadError(response, {
-            code: 'invalid_args',
-            resource,
-            detail: 'Expected a state namespace.',
-            status: 400,
-        });
-    }
-
-    try {
-        const data = await getChatState(
-            ownerFromRequest(request),
-            stateTargetFromBody(target),
-            namespace,
-        );
-        return sendJsonResource(request, response, {
-            resource,
-            value: { ok: true, data },
-        });
-    } catch (error) {
-        if (error instanceof ChatValidationError) {
-            return sendResourceReadError(response, {
-                code: 'invalid_args',
-                resource,
-                detail: error.code === 'invalid_namespace'
-                    ? 'Expected a state namespace.'
-                    : 'Expected a valid chat state target.',
-                status: 400,
-            });
-        }
-        console.error('Error reading chat state sidecar:', error);
-        return sendResourceReadError(response, {
-            code: 'read_failed',
-            resource,
-            detail: 'Failed to read chat state.',
-            status: 500,
-        });
-    }
-});
-
-router.post('/state/get', async function (request, response) {
-    try {
-        const target = request.body || {};
-        const data = await getChatState(
-            ownerFromRequest(request),
-            stateTargetFromBody(target),
-            target?.namespace,
-        );
-        return response.send({ ok: true, data });
-    } catch (error) {
-        return handleStateError(response, error, 'Error reading chat state sidecar:');
-    }
-});
-
-router.post('/state/get-batch', async function (request, response) {
-    try {
-        const target = request.body || {};
-        const data = await getChatStateBatch(
-            ownerFromRequest(request),
-            stateTargetFromBody(target),
-            target?.namespaces,
-        );
-        return response.send({ ok: true, data });
-    } catch (error) {
-        return handleStateError(response, error, 'Error reading chat state sidecars:');
-    }
-});
-
-router.post('/state/patch', async function (request, response) {
-    try {
-        const target = request.body || {};
-        const operations = extractOperations(target);
-        if (operations.length === 0) {
-            return response.status(400).send({ error: 'No state patch operations found. Expected body.operations or body.operation.' });
-        }
-
-        const { applied, created } = await patchChatState(
-            ownerFromRequest(request),
-            stateTargetFromBody(target),
-            {
-                namespace: target?.namespace,
-                operations,
-                syncGate: false,
-            },
-        );
-        return response.send({ ok: true, applied, created });
-    } catch (error) {
-        return handleStateError(response, error, 'Error patching chat state sidecar:');
-    }
-});
-
-router.post('/state/delete', async function (request, response) {
-    try {
-        const target = request.body || {};
-        const result = await deleteChatState(
-            ownerFromRequest(request),
-            stateTargetFromBody(target),
-            target?.namespace,
-            { syncGate: false },
-        );
-        return response.send({ ok: true, ...result });
-    } catch (error) {
-        return handleStateError(response, error, 'Error deleting chat state sidecar:');
     }
 });
 

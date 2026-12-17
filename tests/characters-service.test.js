@@ -33,7 +33,6 @@ import {
     bulkMergeCharacterAttributes,
     createCharacter,
     deleteCharacter,
-    deleteCharacterState,
     duplicateCharacter,
     editCharacter,
     editCharacterAttribute,
@@ -43,17 +42,13 @@ import {
     getCharacterResourceView,
     getCharacterRuntimeMeta,
     getCharacterSnapshot,
-    getCharacterState,
-    getCharacterStateBatch,
     getCharactersSnapshot,
     importCharacter,
     listCharacterChats,
     mergeCharacterAttributes,
     patchCharacter,
-    patchCharacterState,
     renameCharacter,
     resolveUniqueCharacterName,
-    setCharacterState,
     writeCharacterCard,
 } from '../src/characters/service.js';
 import { UNSET_SENTINEL } from '../src/characters/transforms.js';
@@ -99,8 +94,6 @@ function buildUserDirectories(userRoot) {
         characters: path.join(userRoot, 'characters'),
         backgrounds: path.join(userRoot, 'backgrounds'),
         backups: path.join(userRoot, 'backups'),
-        cardApps: path.join(userRoot, 'card-apps'),
-        states: path.join(userRoot, 'states'),
     };
 }
 
@@ -197,7 +190,6 @@ describe.each([
             directories.root,
             directories.characters,
             directories.chats,
-            directories.cardApps,
             directories.worlds,
             directories.userImages,
             directories.thumbnailsAvatar,
@@ -267,8 +259,8 @@ describe.each([
         expect(fs.existsSync(path.join(directories.characters, 'Alice1.png'))).toBe(true);
     });
 
-    test('resolveUniqueCharacterName checks cardApps collisions, excludeInternalName, and partial directories', async () => {
-        fs.mkdirSync(path.join(directories.cardApps, 'AppBound'), { recursive: true });
+    test('resolveUniqueCharacterName checks character and chat collisions, excludeInternalName, and partial directories', async () => {
+        seedCardFile(directories.characters, 'AppBound.png', { spec: 'chara_card_v2', spec_version: '2.0', data: { name: 'AppBound' } });
         expect(await resolveUniqueCharacterName(owner, 'AppBound')).toBe('AppBound1');
         expect(await resolveUniqueCharacterName(owner, 'AppBound', { excludeInternalName: 'AppBound' })).toBe('AppBound');
 
@@ -548,16 +540,13 @@ describe.each([
         });
     });
 
-    test('renameCharacter migrates ChatRepo chats, cardApps, state sidecars, and invalidates old thumbnail and caches', async () => {
+    test('renameCharacter migrates ChatRepo chats and invalidates old thumbnail and caches', async () => {
         const oldPath = seedCardFile(directories.characters, 'Alice.png', {
             spec: 'chara_card_v2',
             spec_version: '2.0',
             data: { name: 'Alice', description: 'original', extensions: {} },
         });
         await getChatRepo().save(handle, 'Alice', 'session-1', HEADER, MESSAGES, null);
-        fs.mkdirSync(path.join(directories.cardApps, 'Alice'), { recursive: true });
-        fs.writeFileSync(path.join(directories.cardApps, 'Alice', 'index.js'), 'console.log(1);');
-        await setCharacterState(owner, { avatarUrl: 'Alice.png', namespace: 'panel', data: { step: 3 } });
 
         const oldThumb = path.join(directories.thumbnailsAvatar, 'Alice.png');
         fs.writeFileSync(oldThumb, 'stale-thumb');
@@ -592,10 +581,6 @@ describe.each([
         expect(newChats.map((c) => c.key.name)).toEqual(['session-1']);
         expect(await getChatRepo().listForCharacter(handle, 'Alice')).toEqual([]);
 
-        expect(fs.existsSync(path.join(directories.cardApps, 'Alice'))).toBe(false);
-        expect(fs.readFileSync(path.join(directories.cardApps, 'Alicia', 'index.js'), 'utf8')).toBe('console.log(1);');
-        expect(await getCharacterState(owner, 'Alicia.png', 'panel')).toEqual({ step: 3 });
-        expect(fs.existsSync(path.join(directories.characters, 'Alice.state.panel.json'))).toBe(false);
     });
 
     test('deleteCharacter enforces asset cascade, shared-name fail-closed protection, forbidden unsanitized names, and cache invalidation', async () => {
@@ -647,7 +632,7 @@ describe.each([
         await deleteCharacter(owner, { avatarUrl: 'AliceCopy.png', skipAssetCascade: true });
         expect(fs.existsSync(path.join(sharedGallery, 'cg.png'))).toBe(true);
 
-        // Now unshared Solo card with CardApp, state sidecars, thumbnail, and chats cascades completely
+        // Now unshared Solo card with asset folders, thumbnail, and chats cascades completely
         const soloPath = seedCardFile(directories.characters, 'Solo.png', {
             spec: 'chara_card_v2',
             spec_version: '2.0',
@@ -655,9 +640,7 @@ describe.each([
         });
         fs.mkdirSync(path.join(directories.characters, 'SoloFolder'), { recursive: true });
         fs.mkdirSync(path.join(directories.userImages, 'SoloFolder'), { recursive: true });
-        fs.mkdirSync(path.join(directories.cardApps, 'Solo'), { recursive: true });
         fs.writeFileSync(path.join(directories.thumbnailsAvatar, 'Solo.png'), 'thumb');
-        await setCharacterState(owner, { avatarUrl: 'Solo.png', namespace: 'mem', data: { k: 1 } });
         await getChatRepo().save(handle, 'Solo', 'solo-chat', HEADER, MESSAGES, null);
         await getCharacterResourceView(owner, 'Solo.png');
 
@@ -665,15 +648,12 @@ describe.each([
         expect(fs.existsSync(soloPath)).toBe(false);
         expect(fs.existsSync(path.join(directories.characters, 'SoloFolder'))).toBe(false);
         expect(fs.existsSync(path.join(directories.userImages, 'SoloFolder'))).toBe(false);
-        expect(fs.existsSync(path.join(directories.cardApps, 'Solo'))).toBe(false);
         expect(fs.existsSync(path.join(directories.thumbnailsAvatar, 'Solo.png'))).toBe(false);
-        expect(fs.existsSync(path.join(directories.characters, 'Solo.state.mem.json'))).toBe(false);
         expect(getCachedCharacterResourceView(handle, 'Solo.png')).toBeUndefined();
         expect(await getChatRepo().listForCharacter(handle, 'Solo')).toEqual([]);
     });
 
-    test('exportCharacter shares one pipeline for PNG/JSON, never mutates on-disk card, cleans embedded_skills_source, and emits warnings', async () => {
-        const storedEmbed = { version: 1, items: [{ bundleFormat: 'inline-files-v1', name: 'stale', files: [] }] };
+    test('exportCharacter shares one pipeline for PNG/JSON, never mutates on-disk card, and emits warnings', async () => {
         const cardPath = seedCardFile(directories.characters, 'Alice.png', {
             spec: 'chara_card_v2',
             spec_version: '2.0',
@@ -683,10 +663,8 @@ describe.each([
                 extensions: {
                     world: 'MissingWorld',
                     luker: {
-                        embedded_skills_source: storedEmbed,
                         bound_preset: {
                             temperature: 0.7,
-                            extensions: { luker: { embedded_skills_source: storedEmbed } },
                         },
                     },
                 },
@@ -694,21 +672,19 @@ describe.each([
         });
         const beforeBytes = fs.readFileSync(cardPath);
 
-        const jsonExport = await exportCharacter(owner, 'Alice.png', { format: 'json', includeSkills: false });
+        const jsonExport = await exportCharacter(owner, 'Alice.png', { format: 'json' });
         expect(jsonExport.format).toBe('json');
         expect(jsonExport.warnings).toEqual([{ reason: 'world_not_found', name: 'MissingWorld' }]);
         const exportedJsonCard = JSON.parse(jsonExport.json);
-        expect(exportedJsonCard.data.extensions.luker.embedded_skills_source).toBeUndefined();
-        expect(exportedJsonCard.data.extensions.luker.bound_preset.extensions.luker.embedded_skills_source).toBeUndefined();
+        expect(exportedJsonCard.data.name).toBe('Alice');
 
-        const pngExport = await exportCharacter(owner, 'Alice.png', { format: 'png', includeSkills: false });
+        const pngExport = await exportCharacter(owner, 'Alice.png', { format: 'png' });
         expect(pngExport.format).toBe('png');
         expect(pngExport.contentType).toBe('image/png');
         expect(pngExport.fileName).toBe('Alice.png');
         expect(pngExport.warnings).toEqual([{ reason: 'world_not_found', name: 'MissingWorld' }]);
         const exportedPngCard = JSON.parse(readCardChunk(pngExport.buffer));
-        expect(exportedPngCard.data.extensions.luker.embedded_skills_source).toBeUndefined();
-        expect(exportedPngCard.data.extensions.luker.bound_preset.extensions.luker.embedded_skills_source).toBeUndefined();
+        expect(exportedPngCard.data.name).toBe('Alice');
 
         // On-disk card remains byte-identical
         expect(fs.readFileSync(cardPath).equals(beforeBytes)).toBe(true);
@@ -749,7 +725,7 @@ describe.each([
         expect(yamlResult.fileName).toBe('YamlBard');
         expect(fs.existsSync(yamlPath)).toBe(true);
 
-        // PNG + preservedName + preservedChat + CardApp extraction
+        // PNG + preservedName + preservedChat
         const pngSourcePath = path.join(scratchDir, 'upload.png');
         fs.writeFileSync(pngSourcePath, writeCardChunk(fs.readFileSync(seedPath), JSON.stringify({
             spec: 'chara_card_v2',
@@ -757,9 +733,6 @@ describe.each([
             data: {
                 name: 'PngMage',
                 description: 'Updated',
-                extensions: {
-                    card_app: { enabled: true, files: { 'app.js': 'export default 1;' } },
-                },
             },
         })));
         const pngResult = await importCharacter(owner, {
@@ -772,7 +745,6 @@ describe.each([
         expect(fs.existsSync(pngSourcePath)).toBe(true);
         const preservedImported = await getCharacter(owner, 'ExistingSlot.png');
         expect(preservedImported.chat).toBe('ExistingSlot - preserved');
-        expect(fs.existsSync(path.join(directories.cardApps, 'ExistingSlot', 'app.js'))).toBe(true);
 
         // CharX
         const charxPath = path.join(scratchDir, 'hero.charx');
@@ -909,7 +881,7 @@ describe.each([
         }
     });
 
-    test('supports snapshot, listCharacterChats, duplicateCharacter, and character state CRUD', async () => {
+    test('supports snapshot, listCharacterChats, and duplicateCharacter', async () => {
         seedCardFile(directories.characters, 'Alice.png', {
             spec: 'chara_card_v2',
             spec_version: '2.0',
@@ -917,25 +889,9 @@ describe.each([
         });
         await getChatRepo().save(handle, 'Alice', 'chat-a', HEADER, MESSAGES, null);
 
-        await setCharacterState(owner, { avatarUrl: 'Alice.png', namespace: 'ns_one', data: { count: 1 } });
-        expect(await getCharacterState(owner, 'Alice.png', 'ns_one')).toEqual({ count: 1 });
-        expect(await getCharacterStateBatch(owner, 'Alice.png', ['ns_one', 'missing'])).toEqual({
-            ns_one: { count: 1 },
-            missing: null,
-        });
-
-        const patchedState = await patchCharacterState(owner, {
-            avatarUrl: 'Alice.png',
-            namespace: 'ns_one',
-            operations: [{ op: 'replace', path: '/count', value: 2 }],
-        });
-        expect(patchedState).toEqual({ ok: true, applied: 1, created: false });
-        expect(await getCharacterState(owner, 'Alice.png', 'ns_one')).toEqual({ count: 2 });
-
         const snap = await getCharacterSnapshot(owner, 'Alice.png');
         expect(snap.avatar_url).toBe('Alice.png');
         expect(typeof snap.card).toBe('string');
-        expect(snap.states).toEqual([{ namespace: 'ns_one', data: { count: 2 } }]);
 
         const chats = await listCharacterChats(owner, 'Alice.png', { metadata: true });
         expect(chats).toHaveLength(1);
@@ -946,9 +902,6 @@ describe.each([
         expect(dup).toEqual({ path: 'Alice_1.png' });
         expect(fs.existsSync(path.join(directories.characters, 'Alice_1.png'))).toBe(true);
 
-        const delState = await deleteCharacterState(owner, { avatarUrl: 'Alice.png', namespace: 'ns_one' });
-        expect(delState).toEqual({ ok: true, deleted: true });
-        expect(await getCharacterState(owner, 'Alice.png', 'ns_one')).toBeNull();
     });
 
     test('safely skips optional directory operations and runGatedWrite when caller passes partial owner.directories', async () => {
@@ -966,7 +919,7 @@ describe.each([
         // No directories.root -> syncGate safely skipped
         expect(dirtyEvents).toHaveLength(0);
 
-        const exported = await exportCharacter(partialOwner, 'PartialHero.png', { format: 'json', includeSkills: false });
+        const exported = await exportCharacter(partialOwner, 'PartialHero.png', { format: 'json' });
         expect(JSON.parse(exported.json).data.name).toBe('PartialHero');
 
         const renamed = await renameCharacter(partialOwner, { avatarUrl: 'PartialHero.png', newName: 'PartialRenamed' });
@@ -976,7 +929,7 @@ describe.each([
         expect(fs.existsSync(path.join(directories.characters, 'PartialRenamed.png'))).toBe(false);
     });
 
-    test('exportCharacter with includeSkills embeds bound world book and character skills, and reports skills_pack_failed warning', async () => {
+    test('exportCharacter embeds the bound world book into the exported card', async () => {
         await getWorldInfoRepo().save(handle, 'ExportWorld', {
             entries: {
                 0: { uid: 0, key: ['lantern'], keysecondary: [], comment: 'c', content: 'Lantern lore', order: 100, position: 0 },
@@ -987,30 +940,16 @@ describe.each([
             spec_version: '2.0',
             data: {
                 name: 'Skilled',
-                description: 'with world and skills',
+                description: 'with world',
                 extensions: { world: 'ExportWorld' },
             },
         });
 
-        const skillDir = path.join(directories.root, 'skills', 'character', 'Skilled.png', 'alpha-skill');
-        fs.mkdirSync(skillDir, { recursive: true });
-        fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '---\nname: alpha-skill\ndescription: test\n---\nBody\n');
-
-        const exported = await exportCharacter(owner, 'Skilled.png', { format: 'json', includeSkills: true });
+        const exported = await exportCharacter(owner, 'Skilled.png', { format: 'json' });
         expect(exported.warnings).toEqual([]);
         const card = JSON.parse(exported.json);
         expect(card.data.character_book.name).toBe('ExportWorld');
         expect(card.data.character_book.entries).toHaveLength(1);
-        expect(card.data.extensions.luker.embedded_skills_source.items.map((i) => i.name)).toEqual(['alpha-skill']);
-
-        // Break skills scope path (file instead of dir) -> emits skills_pack_failed warning
-        fs.rmSync(path.join(directories.root, 'skills', 'character', 'Skilled.png'), { recursive: true, force: true });
-        fs.writeFileSync(path.join(directories.root, 'skills', 'character', 'Skilled.png'), 'not-a-dir');
-
-        const failedPack = await exportCharacter(owner, 'Skilled.png', { format: 'png', includeSkills: true });
-        expect(failedPack.warnings.map((w) => w.reason)).toEqual(['skills_pack_failed']);
-        const failedCard = JSON.parse(readCardChunk(failedPack.buffer));
-        expect(failedCard.data.extensions.luker?.embedded_skills_source).toBeUndefined();
     });
 
     test('patchCharacter propagates PatchTestFailedError and UnsupportedPatchOpError, and world deletion conflict aborts createCharacter without dirtying sync gate', async () => {

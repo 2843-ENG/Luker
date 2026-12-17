@@ -8,7 +8,7 @@
  *
  * Re-exports for popup-defined custom kinds and target descriptors:
  *   - createProfileEditHandler / createLorebookWriteHandler /
- *     createSkillAuthorHandler / createPresetCloneHandler return the
+ *     createPresetCloneHandler return the
  *     descriptor `{kind, targetType}`; popups register these on the
  *     bus and provide the matching target handler to the
  *     target-registry.
@@ -18,7 +18,6 @@ import { createBus } from './bus.js';
 
 export { createProfileEditHandler, profileEdit } from './kinds/profile-edit.js';
 export { createLorebookWriteHandler, lorebookWrite } from './kinds/lorebook-write.js';
-export { createSkillAuthorHandler, skillAuthor } from './kinds/skill-author.js';
 export { createPresetCloneHandler, presetClone } from './kinds/preset-clone.js';
 export { createCustomToolAuthorHandler, customToolAuthor } from './kinds/custom-tool-author.js';
 

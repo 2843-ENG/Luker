@@ -26,15 +26,11 @@ function makeTranslator(translateFn) {
 }
 
 function defaultBuiltinLabel(id, i18n) {
-    return id === BUILTIN_PRESET_IDS.agentDirector
-        ? i18n('Default (Built-in agent-director)')
-        : i18n('Default (Built-in plugin-only)');
+    return i18n('Default (Built-in plugin-only)');
 }
 
 function builtinOverrideLabel(id, i18n) {
-    return id === BUILTIN_PRESET_IDS.agentDirector
-        ? i18n('Built-in · agent-director')
-        : i18n('Built-in · plugin-only');
+    return i18n('Built-in · plugin-only');
 }
 
 /**
@@ -474,9 +470,9 @@ export function buildGroupedPresetModel({
  * @param {{
  *   selectedName?: string,
  *   mode?: 'root' | 'inherit',
- *   defaultBuiltin?: 'plugin-only' | 'agent-director',
+ *   defaultBuiltin?: 'plugin-only',
  *   inheritLabel?: string,
- *   includeBuiltinOverrides?: Array<'plugin-only' | 'agent-director'>,
+ *   includeBuiltinOverrides?: Array<'plugin-only'>,
  *   missingLabel?: string,
  *   sort?: boolean,
  *   groups?: Array<object> | null,
@@ -529,9 +525,9 @@ export function buildPluginGroupedPresetModel(context, userNames = null, {
  * @param {{
  *   selectedName?: string,
  *   mode?: 'root' | 'inherit',
- *   defaultBuiltin?: 'plugin-only' | 'agent-director',
+ *   defaultBuiltin?: 'plugin-only',
  *   inheritLabel?: string,
- *   includeBuiltinOverrides?: Array<'plugin-only' | 'agent-director'>,
+ *   includeBuiltinOverrides?: Array<'plugin-only'>,
  *   missingLabel?: string,
  *   translate?: Function,
  * }} [opts]
@@ -587,9 +583,9 @@ export function buildPluginPresetSelectOptions(userNames, {
  * @param {string} [selectedName]
  * @param {{
  *   mode?: 'root' | 'inherit',
- *   defaultBuiltin?: 'plugin-only' | 'agent-director',
+ *   defaultBuiltin?: 'plugin-only',
  *   inheritLabel?: string,
- *   includeBuiltinOverrides?: Array<'plugin-only' | 'agent-director'>,
+ *   includeBuiltinOverrides?: Array<'plugin-only'>,
  *   missingLabel?: string,
  *   sort?: boolean,
  *   translate?: Function,
@@ -625,7 +621,7 @@ export function renderPluginOpenAIPresetOptions(context, selectedName = '', {
  * Format a stored plugin preset value into a human-readable display label and status.
  * @param {unknown} rawValue
  * @param {{
- *   defaultBuiltin?: 'plugin-only' | 'agent-director',
+ *   defaultBuiltin?: 'plugin-only',
  *   inheritLabel?: string,
  *   userNames?: string[] | null,
  *   translate?: Function,

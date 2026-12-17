@@ -86,16 +86,14 @@ export async function initIllustration(bridge) {
         }
     }
 
-    if (typeof context.updateGlobalState === 'function') {
-        try {
-            await createStudioSessionStore(context).migrateLegacySettingsSessionsOnce(
-                settings,
-                () => saveSettingsDebounced(),
-            );
-        } catch (error) {
-            console.error('[sd] failed to migrate legacy studio sessions to GlobalState:', error);
-            notifyIllustrationError(String(error?.message || error));
-        }
+    try {
+        await createStudioSessionStore(context).migrateLegacySettingsSessionsOnce(
+            settings,
+            () => saveSettingsDebounced(),
+        );
+    } catch (error) {
+        console.error('[sd] failed to migrate legacy studio sessions:', error);
+        notifyIllustrationError(String(error?.message || error));
     }
 
     attachImageActivityDock(getImageActivityStore(), context);

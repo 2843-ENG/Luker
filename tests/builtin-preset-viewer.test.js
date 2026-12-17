@@ -15,7 +15,6 @@ import {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const pluginOnlyDoc = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/presets/plugin-only.json'), 'utf8'));
-const agentDirectorDoc = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/presets/agent-director.json'), 'utf8'));
 
 let popupCalls = [];
 let nextInputResult = 'plugin-only';
@@ -158,49 +157,20 @@ describe('builtin-preset-viewer pure model and copy name helpers', () => {
         expect(samplingMap.prompt_order).toBeUndefined();
     });
 
-    test('extractPresetViewerModel preserves active order and disabled slots on agent-director.json', () => {
-        const model = viewer.extractPresetViewerModel(agentDirectorDoc);
-
-        expect(model.enabledEntries.map(e => e.identifier)).toEqual([
-            'main',
-            'chatHistory',
-            'jailbreak',
-        ]);
-        expect(model.enabledEntries[0].content).toContain('<content_permission>');
-        expect(model.enabledEntries[2].content).toContain('<statement>');
-        expect(model.enabledEntries[2].content).toBe(agentDirectorDoc.prompts.find(p => p.identifier === 'jailbreak').content);
-
-        expect(model.disabledEntries.map(e => e.identifier)).toEqual([
-            'worldInfoBefore',
-            'personaDescription',
-            'charDescription',
-            'charPersonality',
-            'scenario',
-            'nsfw',
-            'worldInfoAfter',
-            'dialogueExamples',
-        ]);
-
-        const samplingMap = Object.fromEntries(model.samplingAll);
-        expect(samplingMap.function_calling).toBe('true');
-        expect(samplingMap.tool_call_recurse_limit).toBe('30');
-    });
-
     test('suggestCopyName returns defaultCopyName if free, else custom / numbered variant', () => {
         expect(viewer.suggestCopyName('plugin-only', ['Default'])).toBe('plugin-only');
         expect(viewer.suggestCopyName('plugin-only', ['plugin-only'])).toBe('plugin-only (custom)');
         expect(viewer.suggestCopyName('plugin-only', ['Plugin-Only'])).toBe('plugin-only (custom)');
         expect(viewer.suggestCopyName('plugin-only', ['plugin-only', 'plugin-only (custom)']))
             .toBe('plugin-only (custom 2)');
-        expect(viewer.suggestCopyName('agent-director', ['agent-director'], (k) => k === '${0} (custom)' ? '${0}（自定义）' : k))
-            .toBe('agent-director（自定义）');
+        expect(viewer.suggestCopyName('plugin-only', ['plugin-only'], (k) => k === '${0} (custom)' ? '${0}（自定义）' : k))
+            .toBe('plugin-only（自定义）');
     });
 });
 
 describe('openBuiltinPresetViewer modal flow', () => {
-    test('injects stylesheet links once, renders full untruncated entries, and routes Derive button to Workbench', async () => {
+    test('injects stylesheet links once and renders full untruncated entries', async () => {
         const fetchImpl = jest.fn(async () => ({ ok: true, json: async () => pluginOnlyDoc }));
-        const workbenchOpen = jest.fn(async () => ({ id: 'wb-handle' }));
 
         nextMainPopupAction = (instance) => {
             expect(document.head.querySelectorAll('link[href*="lens-shared/tokens.css"]')).toHaveLength(1);
@@ -212,37 +182,24 @@ describe('openBuiltinPresetViewer modal flow', () => {
             expect(contentEl.textContent).toContain('Now please begin.');
             expect(contentEl.textContent).toContain('Enhance Definitions');
 
-            const deriveBtn = instance.options.customButtons.find(b => b.text === 'Open as reference in Preset Workbench');
-            expect(deriveBtn).toBeDefined();
-            instance.complete(deriveBtn.result);
+            instance.complete(instance.options.defaultResult);
         };
 
         await viewer.openBuiltinPresetViewer(BUILTIN_PRESET_REFS.pluginOnly, {
-            deriveMode: 'jailbreak-only',
             fetchImpl,
-            workbench: { open: workbenchOpen },
             context: { getPresetManager: () => ({ getAllPresets: () => [] }) },
-        });
-
-        expect(workbenchOpen).toHaveBeenCalledWith({
-            page: 'ai',
-            ws: 'preset',
-            launch: {
-                presetMode: 'jailbreak-only',
-                referencePreset: BUILTIN_PRESET_REFS.pluginOnly,
-            },
         });
     });
 
     test('Copy to my presets (editable) prompts with suggestCopyName, confirms overwrite only when existing, saves with select: false, and invokes onCopied', async () => {
-        const fetchImpl = jest.fn(async () => ({ ok: true, json: async () => agentDirectorDoc }));
+        const fetchImpl = jest.fn(async () => ({ ok: true, json: async () => pluginOnlyDoc }));
         const manager = {
-            getAllPresets: jest.fn(() => ['agent-director']),
+            getAllPresets: jest.fn(() => ['plugin-only']),
             savePreset: jest.fn(async () => {}),
         };
         const onCopied = jest.fn(async () => {});
 
-        nextInputResult = 'agent-director';
+        nextInputResult = 'plugin-only';
         nextConfirmResult = 1;
         nextMainPopupAction = async (instance) => {
             const copyBtn = instance.options.customButtons.find(b => b.text === 'Copy to my presets (editable)');
@@ -250,7 +207,7 @@ describe('openBuiltinPresetViewer modal flow', () => {
             await copyBtn.action();
         };
 
-        await viewer.openBuiltinPresetViewer(BUILTIN_PRESET_IDS.agentDirector, {
+        await viewer.openBuiltinPresetViewer(BUILTIN_PRESET_IDS.pluginOnly, {
             fetchImpl,
             context: { getPresetManager: () => manager },
             onCopied,
@@ -259,16 +216,16 @@ describe('openBuiltinPresetViewer modal flow', () => {
         expect(FakePopup.show.input).toHaveBeenCalledWith(
             expect.any(String),
             expect.any(String),
-            'agent-director (custom)',
+            'plugin-only (custom)',
             expect.any(Object),
         );
         expect(FakePopup.show.confirm).toHaveBeenCalledTimes(1);
         expect(manager.savePreset).toHaveBeenCalledWith(
-            'agent-director',
-            expect.objectContaining({ name: 'agent-director' }),
+            'plugin-only',
+            expect.objectContaining({ name: 'plugin-only' }),
             { select: false },
         );
-        expect(onCopied).toHaveBeenCalledWith('agent-director');
+        expect(onCopied).toHaveBeenCalledWith('plugin-only');
     });
 
     test('Copy to my presets keeps viewer open and skips save when input is cancelled or overwrite declined', async () => {

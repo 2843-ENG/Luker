@@ -79,15 +79,12 @@ presets.resolve(
 
 ### presets.builtins
 
-Luker 只读内置插件预设（`plugin-only` 与 `agent-director`）的平台注册表。内置预设按需从静态资源加载并剥离连接字段后缓存在内存中，`generateTask`、`generateTaskStream`、`buildPresetAwarePromptMessages` 与 `isStreamingPresetEnabled` 可直接消费这些引用，无需写入用户的预设列表。
+Luker 只读内置插件预设（`plugin-only`）的平台注册表。内置预设按需从静态资源加载并剥离连接字段后缓存在内存中，`generateTask`、`generateTaskStream`、`buildPresetAwarePromptMessages` 与 `isStreamingPresetEnabled` 可直接消费这些引用，无需写入用户的预设列表。
 
 ```ts
 presets.builtins: {
-  IDS: { pluginOnly: 'plugin-only', agentDirector: 'agent-director' },
-  REFS: {
-    pluginOnly: 'luker:builtin:plugin-only',
-    agentDirector: 'luker:builtin:agent-director',
-  },
+  IDS: { pluginOnly: 'plugin-only' },
+  REFS: { pluginOnly: 'luker:builtin:plugin-only' },
   CURRENT_PRESET_SENTINEL: 'luker:current-preset',
   list(): ReadonlyArray<BuiltinPresetMeta>,
   getMeta(refOrId: string): BuiltinPresetMeta | null,
@@ -95,7 +92,7 @@ presets.builtins: {
   isCurrentPresetSentinel(value: unknown): boolean,
   resolvePluginPreset(
     rawValue: unknown,
-    opts?: { defaultBuiltin?: 'plugin-only' | 'agent-director' | string },
+    opts?: { defaultBuiltin?: 'plugin-only' | string },
   ): string,
   ensureLoaded(
     refOrId: string,
@@ -134,138 +131,11 @@ const result = await ctx.generateTask({
 });
 ```
 
-### presets.state
-
-绑定到预设的插件运行时/会话数据。预设状态与预设文件并排存放，**不会随预设一起导出**，仅供插件侧运行时使用（例如编排器的「按预设记忆 agent 覆盖」、预设助手的「上次使用的模板」）。不要把插件数据写入预设 body，应使用 `presets.state.*`。
-
-所有方法均接受 `options.target`（`PresetRef`）和 `options.collection` 做跨预设读写；两者默认指向当前选中的预设。
-
-::: warning 行为变更（2026-06-28）
-预设状态的读写 API（`get`、`getBatch`、`update`、`patch`、`delete`、`deleteAll`）在 HTTP 失败时不再抛出异常，改为返回 `{ok, ...}` 结果对象（与聊天状态一致）。如果你的插件原本写了 `try { await ctx.presets.state.get(...) } catch (e) { ... }`，请改用 `if (!result.ok) { ... }`。
-:::
-
-#### presets.state.get
-
-```ts
-presets.state.get(
-  namespace: string,
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true, state: object | null }
-  | { ok: false, state: null, reason: string, hint: string }
->
-```
-
-读取指定命名空间下的预设状态。成功时返回 `{ok: true, state}`，其中 `state` 是存储的值，命名空间无数据时为 `null`。失败时返回 `{ok: false, state: null, reason, hint}` —— 见下方[错误原因](#错误原因)。
-
-#### presets.state.getBatch
-
-```ts
-presets.state.getBatch(
-  namespaces: string[],
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true, results: Map<string, { ok: true, state: object | null }> }
-  | { ok: false, results: Map<string, never>, reason: string, hint: string }
->
-```
-
-单次请求批量读取多个命名空间。成功时返回 `{ok: true, results}`，其中 `results` 是以命名空间为键的 `Map`；每个条目本身为 `{ok: true, state}`，不存在的命名空间对应 `{ok: true, state: null}`。失败时（无活动预设、传输错误、HTTP 错误）返回 `{ok: false, results: <空 Map>, reason, hint}`。
-
-#### presets.state.update
-
-```ts
-presets.state.update(
-  namespace: string,
-  updater: (current: any) => any,
-  options?: { target?: PresetRef, collection?: string, maxOperations?: number, maxRetries?: number }
-): Promise<
-  | { ok: true, state: object | null, updated: boolean }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-**推荐的读—改—写接口。** `updater` 取得当前状态（不存在时为 `{}`），返回下一份状态。系统在内部自动计算最小增量 patch，只有变化的部分会被传输。返回 `null` / `undefined` 视为「无变更」，结果为 `{ok: true, updated: false}`。409 冲突（并发改动）会自动重试；重试预算由 `options.maxRetries` 控制（默认 1）。失败时返回 `{ok: false, reason, hint}` —— 见下方[错误原因](#错误原因)。该函数永不抛出；reducer 内部抛出的异常会被捕获并以 `reason: 'VALIDATION_ARGS'` 形式返回。
-
-```js
-await context.presets.state.update('my-plugin', (current = {}) => ({
-  ...current,
-  lastUsedTemplate: 'compact',
-  updatedAt: Date.now(),
-}));
-```
-
-#### presets.state.patch
-
-```ts
-presets.state.patch(
-  namespace: string,
-  operations: object[],
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-直接施加 RFC 6902 patch 操作。典型的读—改—写流程优先用 `update()`；仅在已有操作列表（例如重放此前计算好的 diff）时才使用 `patch()`。成功时返回 `{ok: true}`；失败时返回 `{ok: false, reason, hint}` —— 见下方[错误原因](#错误原因)。
-
-#### presets.state.delete
-
-```ts
-presets.state.delete(
-  namespace: string,
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-删除指定命名空间的预设状态。幂等 —— 状态不存在时也会成功返回。成功时返回 `{ok: true}`；失败时返回 `{ok: false, reason, hint}` —— 见下方[错误原因](#错误原因)。
-
-#### presets.state.deleteAll
-
-```ts
-presets.state.deleteAll(target?: PresetRef | string | null): Promise<
-  | { ok: true }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-清空指定预设下的所有命名空间。慎用 —— 一般只在预设本身被删除或重置时调用。成功时返回 `{ok: true}`；失败时返回 `{ok: false, reason, hint}` —— 见下方[错误原因](#错误原因)。
-
-#### 最佳实践
-
-- 优先用 `presets.state.update()`，不要手动串联 `get()` 与整份覆盖 —— helper 仅发送 diff，并代为处理 409 重试。
-- 负载保持为可 JSON 序列化的普通对象；顶层数组或基本类型不支持。
-- 一个命名空间承载一片逻辑状态，不要将无关数据写入同一命名空间。
-- 处理 `ok: false` 返回值，保持插件 UI 的弹性 —— 按 `reason` 分支处理，不要翻译 `hint`（见[错误原因](#错误原因)）。
-
-#### 错误原因
-
-预设状态的读写方法（`get`、`getBatch`、`update`、`patch`、`delete`、`deleteAll`）失败时会返回 `{ok: false, reason, hint}`。`reason` 字段沿用与[聊天状态](/zh-CN/development/extension-api/chat-and-state#错误原因)相同的词汇表：
-
-| Reason | 触发时机 | 建议处理 |
-|---|---|---|
-| `VALIDATION_ARGS` | 参数错误（命名空间为空、updater 非函数、operations 非数组、reducer 抛错） | 修正调用方 —— 这是程序员 bug |
-| `VALIDATION_TARGET` | 无活动预设（apiId/name 解析失败） | 跳过写入，等用户选定预设后再试 |
-| `VALIDATION_COMMIT` | 仅楼层状态（不适用于预设状态） | —— |
-| `INSTANCE_DESTROYED` | 仅楼层状态（不适用于预设状态） | —— |
-| `CONFLICT` | 重试后仍是 HTTP 409 | 重新读取当前状态后再试 |
-| `HTTP_ERROR` | 其他非 2xx 响应 | 检查 `hint` 中的状态码，可以面向用户弹 toast |
-| `TRANSPORT_ERROR` | fetch 抛错（网络、CORS、abort） | 重试或向用户展示网络错误 |
-| `REPLAY_BROKEN` | 仅楼层状态（不适用于预设状态） | —— |
-| `LOG_WRITE_FAILED` | 仅楼层状态（不适用于预设状态） | —— |
-
-`hint` 字段是英文、不超过 120 字符的可操作诊断信息。它不会被本地化 —— 面向用户的本地化文案请根据 `reason` 切换，而不是翻译 `hint`。
-
 ### 使用规则
 
 - `list()` 和 `getSelected()` 只返回已保存的预设
 - 编辑中的预设用 `getLive()`
 - 角色卡绑定的运行时预设不算「已保存」，`getSelected()` 返回 `null`，但 `getLive()` 仍可读取
-- 不要将插件运行时数据写入预设 body，使用 `presets.state.*`
 
 ## 提示词与世界书组装
 
@@ -308,7 +178,7 @@ buildPresetAwarePromptMessages(options: {
 - 如果提供了 `runtimeWorldInfo`，世界书条目会被注入到对应位置
 - 如果指定了 `promptPresetName`，会使用该预设的提示词模板而非当前预设
 
-**实际使用示例**（参考记忆图插件的召回流程）：
+**实际使用示例**：
 
 ```js
 // 1. 先解析世界书激活结果
@@ -324,7 +194,7 @@ const runtimeWorldInfo = await context.resolveWorldInfoForMessages(
 // 2. 组装提示词
 const promptMessages = context.buildPresetAwarePromptMessages({
   messages: [
-    { role: 'system', content: '你是一个记忆分析助手...' },
+    { role: 'system', content: '你是一个文本分析助手...' },
     { role: 'user', content: '请分析以下对话中的关键信息...' },
   ],
   envelopeOptions: {
@@ -344,7 +214,7 @@ const response = await sendOpenAIRequest('quiet', promptMessages, signal, {
 ```
 
 ::: tip 关于后处理钩子（postActivationHook）
-`resolveWorldInfoForMessages` 的 `postActivationHook` 参数允许你在世界书激活后、注入前对条目进行任意修改——包括修改内容、调整注入位置和深度、甚至增删条目。hook 接收归一化后的完整世界书 payload 并返回修改后的版本。例如记忆图插件利用此钩子将 depth 类型的世界书条目重写到 after 位置，避免插入到聊天深度中干扰插件自己的指令。
+`resolveWorldInfoForMessages` 的 `postActivationHook` 参数允许你在世界书激活后、注入前对条目进行任意修改——包括修改内容、调整注入位置和深度、甚至增删条目。hook 接收归一化后的完整世界书 payload 并返回修改后的版本。例如插件可以利用此钩子将 depth 类型的世界书条目重写到 after 位置，避免插入到聊天深度中干扰插件自己的指令。
 
 `generateTask` 接受同一个钩子，并在内部解析世界书时执行。手动组装提示词时仍可使用下面的原语。
 :::

@@ -148,48 +148,15 @@ describe('check-i18n-coverage', () => {
         expect(checks.filter(c => c.startsWith('plugin-') || c.startsWith('global-table'))).toEqual([]);
     });
 
-    test('Luker plugins using the global table or the core translator are reported', () => {
+    test('no Luker plugins remain, so plugin-only checks stay silent', () => {
         const root = makeTree({
-            ...globalTable('card-app', { 'k.o': 'o' }),
-            ...globalTable('hook-order', { 'k.h': 'h' }),
-            'public/scripts/extensions/card-app/main.js': [
-                'const __ctx = Luker.getContext();',
-                'const addLocaleData = __ctx.addLocaleData;',
-                'const translate = __ctx.translate;',
-                'const { t } = Luker.getContext();',
-                'export const sim = context => context.translate(\'sim.a\');',
-                'export const all = [addLocaleData, translate, t];',
-                '',
-            ].join('\n'),
+            ...globalTable('hook-order', { 'k.core': 'different' }),
+            'public/scripts/extensions/hook-order/main.js': 'const __ctx = Luker.getContext();\nexport const translate = __ctx.translate;\n',
         });
-        expect(LUKER_PLUGINS).toContain('card-app');
-        expect(LUKER_PLUGINS).not.toContain('hook-order');
-        expect(count(root, 'plugin-add-locale-data')).toBe(3);
-        expect(count(root, 'plugin-core-translate')).toBe(2);
-    });
-
-    test('local aliases of getContext() are context objects but parameters are not', () => {
-        const root = makeTree({
-            'public/scripts/extensions/card-app/a.js': [
-                'const c = (typeof Luker !== \'undefined\') ? Luker.getContext() : null;',
-                'export const a = () => c?.translate(\'k.a\');',
-                'let ctx = Luker.getContext?.();',
-                'export const b = ctx.t;',
-                'const ctx2 = window.ctx || getContext();',
-                'const { translate } = ctx2;',
-                'export const sim = context => context?.translate(\'sim.a\');',
-                'export function run(arg) {',
-                '    const stContext = arg?.context || (typeof arg?.getContext === \'function\' ? arg.getContext() : null);',
-                '    return [stContext.translate, translate];',
-                '}',
-                'export const other = { translate: 1 }.translate;',
-                '',
-            ].join('\n'),
-            'public/scripts/extensions/regex/a.js': 'const c = Luker.getContext();\nexport const a = c.translate;\n',
-        });
-        const refs = collectInventory(root).coreTranslateRefs.map(x => `${x.line}:${x.name}`);
-        expect(refs).toEqual(expect.arrayContaining(['2:translate', '4:t', '6:translate']));
-        expect(refs).toHaveLength(3);
+        expect(LUKER_PLUGINS).toEqual([]);
+        const checks = checksOf(root);
+        expect(checks.filter(c => c.startsWith('plugin-'))).toEqual([]);
+        expect(checks.filter(c => c === 'global-table-override')).toHaveLength(2);
     });
 
     test('addLocaleData calls in Luker plugins are reported even when the table does not resolve', () => {
@@ -225,24 +192,14 @@ describe('check-i18n-coverage', () => {
         const root = makeTree({
             'public/locales/zh-cn.json': semi,
             'public/locales/zh-tw.json': semi,
-            'public/scripts/extensions/card-app/ui.js': 'export const a = n => `<i data-i18n="No ${n} notes">x</i>`;\n',
             'public/scripts/templates/a.js': 'export const b = n => `<i data-i18n="Sync a; b ${n}">x</i>`;\n',
         });
-        const messages = runChecks(collectInventory(root)).filter(v => v.check === 'plugin-data-i18n' || v.check === 'data-i18n-semicolon');
-        expect(messages.map(v => v.check).sort()).toEqual(['data-i18n-semicolon', 'plugin-data-i18n']);
+        const messages = runChecks(collectInventory(root)).filter(v => v.check === 'data-i18n-semicolon');
+        expect(messages).toHaveLength(1);
         for (const v of messages) {
             expect(v.message).not.toContain('\u0000');
             expect(v.message).toContain('$');
         }
-    });
-
-    test('data-i18n in Luker plugin markup is reported', () => {
-        const root = makeTree({
-            'public/scripts/extensions/card-app/ui.js': 'export const a = \'<b data-i18n="k.core">x</b>\';\nexport const b = n => `<i data-i18n="k.core">${n}</i>`;\n',
-            'public/scripts/extensions/regex/ui.js': 'export const a = \'<b data-i18n="k.core">x</b>\';\n',
-            'public/scripts/templates/a.html': '<p data-i18n="k.core">x</p>\n',
-        });
-        expect(count(root, 'plugin-data-i18n')).toBe(2);
     });
 
     test('other extension tables may not change JSON values or disagree with each other', () => {
@@ -395,14 +352,6 @@ describe('check-i18n-coverage', () => {
             ].join('\n'),
         });
         expect(count(root, 'interpolated-call')).toBe(1);
-    });
-
-    test('missing Luker plugin translation keys are reported', () => {
-        const root = makeTree({
-            ...scopedTable('card-app', { 'k.present': 'p' }),
-            'public/scripts/extensions/card-app/main.js': 'import { i18n } from \'./i18n.js\';\ni18n(\'k.present\');\ni18n(\'k.missing\');\n',
-        });
-        expect(count(root, 'plugin-missing')).toBe(2);
     });
 
     test('zh-cn.json and zh-tw.json key parity is enforced', () => {

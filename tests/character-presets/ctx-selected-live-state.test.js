@@ -414,9 +414,6 @@ jest.unstable_mockModule('../../public/scripts/messages.js', () => ({
     addMessages: () => {}, updateMessages: () => {}, deleteMessages: () => {},
     getMessage: () => null, getMessageCount: () => 0,
 }));
-jest.unstable_mockModule('../../public/scripts/floor-state.js', () => ({
-    createFloorState: () => ({}),
-}));
 jest.unstable_mockModule('../../public/scripts/generate-task.js', () => ({
     generateTask: () => Promise.resolve({}), generateTaskStream: () => Promise.resolve({}),
     GenerateTaskError: class extends Error {}, resolveOpenAiStreamFlag: () => false,
@@ -432,9 +429,6 @@ jest.unstable_mockModule('../../public/scripts/kai-settings.js', () => ({
 }));
 jest.unstable_mockModule('../../public/scripts/nai-settings.js', () => ({
     getNovelGenerationData: () => ({}), nai_settings: {}, novelai_settings: {}, novelai_setting_names: {},
-}));
-jest.unstable_mockModule('../../public/scripts/skills/api.js', () => ({
-    skillsApi: {},
 }));
 jest.unstable_mockModule('../../public/scripts/secrets.js', () => ({
     SECRET_KEYS: {}, secret_state: {},

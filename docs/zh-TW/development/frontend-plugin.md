@@ -144,11 +144,9 @@ const context = Luker.getContext();
 - **聊天資料** —— `context.chat`、`context.characters`、`context.groups` 等
 - **訊息操作** —— `addMessages()`、`updateMessages()`、`deleteMessages()`、`getMessage()`、`getMessageCount()`
 - **聊天持久化** —— `saveChatMetadata()` 等（底層的 `appendChatMessages()`、`patchChatMessages()` 已棄用，請使用訊息 API）
-- **聊天狀態** —— `getChatState()`、`updateChatState()` 等
 - **預設** —— `context.presets.list()`、`context.presets.resolve()` 等
 - **提示詞/世界書組裝** —— `buildPresetAwarePromptMessages()`、`simulateWorldInfoActivation()` 等
 - **事件系統** —— `context.eventSource`、`context.eventTypes`
-- **角色狀態** —— `getCharacterState()`、`setCharacterState()`
 - **擴充功能間通訊** —— `registerExtensionApi()`
 
 完整的 API 列表請參閱 [擴充 API 參考](/zh-TW/development/extension-api/)。
@@ -334,59 +332,6 @@ GENERATION_ENDED / GENERATION_STOPPED
 
 `APP_READY` 是一個特殊事件——它具有自動觸發特性。如果監聽器在應用啟動後才註冊，仍然會立即收到最後一次 `APP_READY` 的參數。這確保了延遲載入的外掛也能正確初始化。
 
-## 聊天狀態
-
-Luker 提供了聊天狀態機制，讓外掛可以將資料綁定到特定聊天，而不是塞進 `chat_metadata`。
-
-### 基本用法
-
-```js
-const context = Luker.getContext();
-const NAMESPACE = 'my-plugin';
-
-// 讀取狀態
-const state = await context.getChatState(NAMESPACE);
-
-// 更新狀態（推薦方式）
-await context.updateChatState(NAMESPACE, (current = {}) => ({
-  ...current,
-  lastUpdated: Date.now(),
-  counter: (current.counter || 0) + 1,
-}));
-
-// 刪除狀態
-await context.deleteChatState(NAMESPACE);
-```
-
-### 最佳實踐
-
-- 使用 `updateChatState()` 進行讀-改-寫操作，而不是手動鏈式呼叫 `getChatState()` + `patchChatState()`
-- 保持命名空間 payload 為可 JSON 序列化的純物件
-- 對於大型外掛資料，優先使用聊天狀態而非 `chat_metadata`
-- 處理 `ok: false` 回傳值，保持外掛 UI 的彈性
-
-### 分支場景下的狀態處理
-
-```js
-context.eventSource.on(context.eventTypes.CHAT_BRANCH_CREATED, async (payload) => {
-  const sourceState = await context.getChatState(NAMESPACE, {
-    target: payload.sourceTarget,
-  });
-  if (!sourceState) return;
-
-  await context.updateChatState(NAMESPACE, () => ({
-    ...sourceState,
-    branch: {
-      sourceMesId: payload.mesId,
-      branchName: payload.branchName,
-      copiedAt: Date.now(),
-    },
-  }), {
-    target: payload.targetTarget,
-  });
-});
-```
-
 ## UI 整合
 
 ### 設定面板
@@ -482,7 +427,7 @@ Luker 內建了前端日誌管理器，會攔截 `console` 輸出和 `fetch` 請
 | 設定未儲存 | 確認呼叫了 `saveSettingsDebounced()` |
 | 事件未觸發 | 使用 `getListenersMeta()` 確認監聽器已註冊 |
 | 樣式衝突 | 使用帶外掛前綴的 CSS 類別名稱 |
-| 狀態遺失 | 確認使用了正確的命名空間，檢查聊天狀態是否寫入成功 |
+| 狀態遺失 | 確認使用了正確的命名空間，檢查設定是否正確儲存 |
 
 ### 熱重載
 
@@ -492,5 +437,4 @@ Luker 內建了前端日誌管理器，會攔截 `console` 輸出和 `fetch` 請
 
 - [後端外掛開發](/zh-TW/development/server-plugin) —— 伺服端外掛開發指南（檔案系統、API 代理、憑證儲存）
 - [擴充 API 參考](/zh-TW/development/extension-api/) —— 完整的 API 列表和詳細參數說明
-- [角色卡開發](/zh-TW/development/card-developers) —— 角色卡擴充欄位和 CardApp 開發
 - [貢獻指南](/zh-TW/development/contributing) —— 如何向 Luker 提交程式碼

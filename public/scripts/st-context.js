@@ -60,20 +60,9 @@ import {
     appendChatMessages,
     patchChatMessages,
     saveChatMetadata,
-    getChatState,
-    getChatStateBatch,
-    patchChatState,
-    updateChatState,
     setVariable,
-    getPresetState,
     listPresetDocuments,
     readPresetDocument,
-    getPresetStateBatch,
-    patchPresetState,
-    updatePresetState,
-    deleteChatState,
-    deletePresetState,
-    deleteAllPresetState,
     swipe_right,
     swipe_left,
     generateRaw,
@@ -121,18 +110,6 @@ import {
     openThirdPartyExtensionMenu,
     registerExtensionApi,
     getExtensionApi,
-    getCharacterState,
-    setCharacterState,
-    patchCharacterState,
-    updateCharacterState,
-    getCharacterStateBatch,
-    deleteCharacterState,
-    getGlobalState,
-    setGlobalState,
-    patchGlobalState,
-    updateGlobalState,
-    getGlobalStateBatch,
-    deleteGlobalState,
     renderExtensionTemplate,
     renderExtensionTemplateAsync,
     saveMetadataDebounced,
@@ -175,21 +152,6 @@ import {
     loadBuiltinPreset,
     resolvePluginPresetRef,
 } from './lib/builtin-presets.js';
-import {
-    STATE_ERROR_REASONS,
-    CONFLICT_CODES,
-    STATE_HINT_MAX_LENGTH,
-    isValidReason,
-    makeStateError,
-    makeStateOk,
-} from './lib/state-errors.js';
-import {
-    formatHttpErrorHint,
-    formatTransportErrorHint,
-    formatConflictHint,
-    formatValidationArgsHint,
-    formatValidationTargetHint,
-} from './lib/state-errors-format.js';
 import { humanizedDateTime, isMobile, shouldSendOnEnter } from './RossAscends-mods.js';
 import { ScraperManager } from './scrapers.js';
 import { executeSlashCommands, executeSlashCommandsWithOptions, registerSlashCommand } from './slash-commands.js';
@@ -225,7 +187,6 @@ import { MessageFormatter } from './message-formatter.js';
 import * as regexEngine from './extensions/regex/engine.js';
 const { getRegexedString, regex_placement } = regexEngine;
 import { addMessages, updateMessages, deleteMessages, getMessage, getMessageCount } from './messages.js';
-import { createFloorState } from './floor-state.js';
 import { generateTask, generateTaskStream, GenerateTaskError, resolveOpenAiStreamFlag } from './generate-task.js';
 
 let substituteCapturedMacrosImpl = null;
@@ -271,7 +232,6 @@ import * as ITERATION_LIBRARY_API_NS from './iteration-library/index.js';
 import * as LUKER_TABS_API from './extensions/luker-tabs.js';
 import * as FIELD_HELP_API from './extensions/field-help.js';
 import * as BEHAVIOR_SUMMARY_API from './lens-shared/behavior-summary.js';
-import { skillsApi } from './skills/api.js';
 import { imageGenerationApi } from './image-generation/registry.js';
 import * as RUN_PANEL_API_NS from './run-panel/index.js';
 import {
@@ -655,26 +615,6 @@ function getLivePresetBody(collection = '') {
     });
     snap.ref = { collection: normalizedCollection, name: snapshotName, origin: { kind: 'global' } };
     return snap;
-}
-
-// Client-only composite state key for character-bound presets.
-// Server (`src/endpoints/presets.js`) sees this as an opaque preset name
-// string and stores it byte-for-byte under `{apiId, name}`. The prefix is
-// intentionally distinct from the DOM selector prefix `__luker_card__::`
-// (see lib/preset-ref-codec.js); mixing them would let a naive server
-// consumer double-decode and corrupt existing state slots.
-const CARD_BOUND_STATE_KEY_PREFIX = '__lc__::';
-
-function composeStateTarget(ref) {
-    if (!ref || !ref.collection) return null;
-    if (ref.origin?.kind === 'character') {
-        const encAvatar = encodeURIComponent(String(ref.origin.avatar || ''));
-        return {
-            apiId: ref.collection,
-            name: `${CARD_BOUND_STATE_KEY_PREFIX}${encAvatar}::${ref.name}`,
-        };
-    }
-    return { apiId: ref.collection, name: ref.name };
 }
 
 function getStoredPresetBody(target = null) {
@@ -2090,7 +2030,7 @@ export function resolveTaskAi({
 
     if (role === 'main') {
         const mainDefaultBuiltin = cleanText(defaultBuiltin);
-        const mainFallbackId = mainDefaultBuiltin || BUILTIN_PRESET_IDS.agentDirector;
+        const mainFallbackId = mainDefaultBuiltin || BUILTIN_PRESET_IDS.pluginOnly;
         let apiPresetName = '';
         let connectionSource = 'main';
         if (ownConn) {
@@ -2180,7 +2120,7 @@ export function getContext() {
         getPastCharacterChats,
         deleteCharacterChat: deleteCharacterChatByName,
         saveSettingsDebounced,
-        // Regex runtime & script API. Extensions and CardApp helpers consume
+        // Regex runtime & script API. Extensions consume
         // regex capabilities exclusively through `getContext().regex` rather
         // than importing `extensions/regex/engine.js` directly (which would
         // pull `public/script.js` and its DOM bootstrap chain into isolated
@@ -2221,7 +2161,6 @@ export function getContext() {
         renderLukerTabs: LUKER_TABS_API.renderLukerTabs,
         renderFieldHelpButton: FIELD_HELP_API.renderFieldHelpButton,
         behaviorSummary: BEHAVIOR_SUMMARY_API,
-        skills: skillsApi,
         imageGeneration: imageGenerationApi,
         activityGuard: ACTIVITY_GUARD_API,
         get onlineStatus() { return online_status; },
@@ -2286,16 +2225,6 @@ export function getContext() {
         /** @deprecated Internal, use updateMessages()/deleteMessages() instead */
         patchChatMessages,
         saveChatMetadata,
-        getChatState,
-        getChatStateBatch,
-        patchChatState,
-        updateChatState,
-        deleteChatState,
-        createFloorState,
-        readFloorStateSnapshot: async (opts) => {
-            const mod = await import('./floor-state.js');
-            return mod.readFloorStateSnapshot(opts);
-        },
         presets: {
             builtins: BUILTIN_PRESETS_API,
             list: listPresetRefs,
@@ -2310,29 +2239,6 @@ export function getContext() {
             save: savePresetBody,
             readExtensions: readPresetExtensions,
             writeExtensions: writePresetExtensions,
-            state: {
-                get: (namespace, options = {}) => getPresetState(namespace, {
-                    ...options,
-                    target: composeStateTarget(normalizePresetRef(options?.target, { collection: options?.collection })),
-                }),
-                getBatch: (namespaces, options = {}) => getPresetStateBatch(namespaces, {
-                    ...options,
-                    target: composeStateTarget(normalizePresetRef(options?.target, { collection: options?.collection })),
-                }),
-                patch: (namespace, operations, options = {}) => patchPresetState(namespace, operations, {
-                    ...options,
-                    target: composeStateTarget(normalizePresetRef(options?.target, { collection: options?.collection })),
-                }),
-                update: (namespace, updater, options = {}) => updatePresetState(namespace, updater, {
-                    ...options,
-                    target: composeStateTarget(normalizePresetRef(options?.target, { collection: options?.collection })),
-                }),
-                delete: (namespace, options = {}) => deletePresetState(namespace, {
-                    ...options,
-                    target: composeStateTarget(normalizePresetRef(options?.target, { collection: options?.collection })),
-                }),
-                deleteAll: (target = null) => deleteAllPresetState(composeStateTarget(normalizePresetRef(target))),
-            },
         },
         character: {
             presets: {
@@ -2568,31 +2474,6 @@ export function getContext() {
         importEmbeddedBookForCharacter,
         rebindPreviousPrimaryBook,
         decodeCardBoundOptionValue,
-        stateErrors: Object.freeze({
-            STATE_ERROR_REASONS,
-            CONFLICT_CODES,
-            STATE_HINT_MAX_LENGTH,
-            isValidReason,
-            makeStateError,
-            makeStateOk,
-            formatHttpErrorHint,
-            formatTransportErrorHint,
-            formatConflictHint,
-            formatValidationArgsHint,
-            formatValidationTargetHint,
-        }),
-        getCharacterState,
-        setCharacterState,
-        patchCharacterState,
-        updateCharacterState,
-        getCharacterStateBatch,
-        deleteCharacterState,
-        getGlobalState,
-        setGlobalState,
-        patchGlobalState,
-        updateGlobalState,
-        getGlobalStateBatch,
-        deleteGlobalState,
         updateCharacterData,
         persistCharacterData,
         persistCharacterDataDebounced,

@@ -405,7 +405,6 @@ jest.unstable_mockModule('../public/scripts/extensions/regex/engine.js', () => (
 jest.unstable_mockModule('../public/scripts/messages.js', () => ({
     addMessages: () => {}, updateMessages: () => {}, deleteMessages: () => {}, getMessage: () => null, getMessageCount: () => 0,
 }));
-jest.unstable_mockModule('../public/scripts/floor-state.js', () => ({ createFloorState: () => ({}) }));
 jest.unstable_mockModule('../public/scripts/message-takeover.js', () => ({ createMessageEditorHandle: () => null, TakeoverError: class extends Error {} }));
 jest.unstable_mockModule('../public/scripts/horde.js', () => ({ generateHorde: () => Promise.resolve('') }));
 jest.unstable_mockModule('../public/scripts/kai-settings.js', () => ({
@@ -417,7 +416,6 @@ jest.unstable_mockModule('../public/scripts/nai-settings.js', () => ({
 jest.unstable_mockModule('../public/scripts/instruct-mode.js', () => ({
     formatInstructModeExamples: () => [],
 }));
-jest.unstable_mockModule('../public/scripts/skills/api.js', () => ({ skillsApi: {} }));
 jest.unstable_mockModule('../public/scripts/secrets.js', () => ({ SECRET_KEYS: {}, secret_state: {} }));
 jest.unstable_mockModule('../public/scripts/embedding-service.js', () => ({ EmbeddingService: class {} }));
 jest.unstable_mockModule('../public/scripts/user.js', () => ({ accountsEnabled: false, currentUser: null }));
@@ -429,9 +427,8 @@ const builtinMod = await import('../public/scripts/lib/builtin-presets.js');
 const { getContext } = await import('../public/scripts/st-context.js');
 
 globalThis.Luker = { getContext };
-const { buildContext } = await import('../public/scripts/extensions/card-app/context.js');
 
-describe('st-context, task-prompt-context, and card-app built-in preset wiring', () => {
+describe('st-context, task-prompt-context, and built-in preset wiring', () => {
     beforeEach(() => {
         builtinMod.clearBuiltinPresetCache();
         state.mainApi = 'openai';
@@ -448,13 +445,13 @@ describe('st-context, task-prompt-context, and card-app built-in preset wiring',
             ok: true,
             json: async () => ({
                 stream_openai: false,
-                temperature: url.includes('agent-director') ? 0.85 : 1,
+                temperature: 1,
                 prompts: [{
                     identifier: 'main',
                     name: 'Main Prompt',
                     role: 'system',
                     system_prompt: true,
-                    content: url.includes('agent-director') ? 'Director Main' : 'Assistant Main',
+                    content: 'Assistant Main',
                 }],
                 prompt_order: [{ character_id: 100001, order: [{ identifier: 'main', enabled: true }] }],
             }),
@@ -493,12 +490,6 @@ describe('st-context, task-prompt-context, and card-app built-in preset wiring',
             expect.objectContaining({ name: 'My Plugin Copy', temperature: 1 }),
             { select: false },
         );
-
-        const cardCtx = buildContext({}, 'char-1', {});
-        expect(Object.isFrozen(cardCtx.builtinPresets)).toBe(true);
-        expect('copyToLibrary' in cardCtx.builtinPresets).toBe(false);
-        expect(cardCtx.builtinPresets.REFS).toEqual(builtins.REFS);
-        cardCtx._dispose?.();
     });
 
     test('getActivePromptPresetEnvelope resolves built-in preset after hydration and throws loudly if unhydrated or unknown in both strict and non-strict modes', async () => {
@@ -578,11 +569,11 @@ describe('st-context, task-prompt-context, and card-app built-in preset wiring',
         state.resolvedProfileApi = 'kobold';
         const builtinCtx = await ctx.captureTaskPromptContext({
             scope: 'preset',
-            llmPresetName: builtinMod.BUILTIN_PRESET_REFS.agentDirector,
+            llmPresetName: builtinMod.BUILTIN_PRESET_REFS.pluginOnly,
         });
         expect(builtinCtx.envelope.completionApi).toBe('openai');
-        expect(builtinCtx.envelope.presetRefs.completion).toBe(builtinMod.BUILTIN_PRESET_REFS.agentDirector);
-        expect(builtinCtx.envelope.promptCore.completion.prompts[0].content).toBe('Director Main');
+        expect(builtinCtx.envelope.presetRefs.completion).toBe(builtinMod.BUILTIN_PRESET_REFS.pluginOnly);
+        expect(builtinCtx.envelope.promptCore.completion.prompts[0].content).toBe('Assistant Main');
         expect(state.ensurePresetHydratedCalls).toEqual([]);
         expect(state.getStoredPresetCalls).toEqual([]);
 
@@ -614,7 +605,7 @@ describe('st-context, task-prompt-context, and card-app built-in preset wiring',
         expect(state.getStoredPresetCalls).toContain('plugin-only');
     });
 
-    test('exposes read-only presets.getGroups on st-context and mirrors listPresetGroups on card-app ctx', () => {
+    test('exposes read-only presets.getGroups on st-context', () => {
         state.presetGroups = {
             openai: [
                 { id: ' g1 ', name: ' RP ', parentId: null, presets: [' ActiveUserPreset ', '   ', ''] },
@@ -652,16 +643,5 @@ describe('st-context, task-prompt-context, and card-app built-in preset wiring',
         expect(state.presetGroups.openai[0].name).toBe(' RP ');
         expect(state.presetGroups.openai[0].presets).toEqual([' ActiveUserPreset ', '   ', '']);
         expect(state.presetGroups.openai).toHaveLength(4);
-
-        // CardApp ctx mirror
-        const cardCtx = buildContext({}, 'char-1', {});
-        expect(cardCtx.listPresetGroups('openai')).toEqual([
-            { id: 'g1', name: 'RP', parentId: null, presets: ['ActiveUserPreset'] },
-            { id: 'g2', name: 'Fantasy', parentId: 'g1', presets: ['SecondaryUserPreset'] },
-        ]);
-        expect(cardCtx.listPresetGroups('koboldhorde')).toEqual([
-            { id: 'k1', name: 'Kobold Folder', parentId: null, presets: ['KoboldDefault'] },
-        ]);
-        cardCtx._dispose?.();
     });
 });

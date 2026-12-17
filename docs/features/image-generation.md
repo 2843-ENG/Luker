@@ -1,6 +1,6 @@
 # Image Generation & AI Illustration
 
-Luker's built-in **Image Generation** extension connects local and cloud image backends, cross-backend character and style reference images, dual-agent **AI Illustration** for chat messages, a global **Character Archive**, and an interactive **Image Studio** inside Workbench.
+Luker's built-in **Image Generation** extension connects local and cloud image backends, cross-backend character and style reference images, dual-agent **AI Illustration** for chat messages, a global **Character Archive**, and an interactive **Image Studio** that opens in its own window.
 
 ## Connection Profiles and Backends
 
@@ -45,7 +45,7 @@ Each illustration preset binds its **Connection profile** and **Completion prese
 When **Enable character references** is turned on, the illustration agent coordinates character visuals according to character familiarity and archive state:
 
 - **Well-known fanwork characters** — When a character is already recognized natively by the active image generation model, the illustration agent writes the prompt directly without launching web exploration.
-- **Unarchived fanwork characters** — When the scene introduces a public-work character whose appearance is unfamiliar to the active image model, the illustration agent invokes the **Character profile agent** to read public character databases, Search Tools image results, and any supplied source material, then archives a structured plain-text description, a Danbooru character name tag when one exists, and labeled reference images into the global **Character Archive**. Enable **Allow the profile agent to visually inspect candidate reference images** inside **Character profile agent** when the profile agent model supports vision.
+- **Unarchived fanwork characters** — When the scene introduces a public-work character whose appearance is unfamiliar to the active image model, the illustration agent invokes the **Character profile agent** to read public character databases and any supplied source material, then archives a structured plain-text description, a Danbooru character name tag when one exists, and labeled reference images into the global **Character Archive**. Enable **Allow the profile agent to visually inspect candidate reference images** inside **Character profile agent** when the profile agent model supports vision.
 - **Archived characters** — Characters already present in the **Character Archive** supply their stored plain-text description and/or labeled reference images according to the active **Delivery mode**.
 
 When **Enable character references** is turned off, **AI Illustration** writes prompts from the conversation, character card, and world book context without accessing the **Character Archive**.
@@ -61,32 +61,16 @@ Click any inline illustration in chat to open its action bar:
 - **Lock illustration** / **Unlock illustration** to protect specific inline images when re-illustrating the entire message.
 - **Use this version** in the version history list to switch the displayed inline image to any previous version in one click.
 
-## Workbench Workspace
+## Image Studio
 
-Click **Open in Workbench** in **Extensions → Image Generation**, select **Image Studio** in the wand menu, or switch to the **Image Generation** tab inside Workbench:
+Click **Image Studio** in **Extensions → Image Generation**, or choose it from the wand menu, to open the Image Studio window:
 
 - **Image Studio** — Conversational workspace for free image generation and source image editing, with visual review, session branching with **Branch from here**, single-image gallery regeneration, and **Edit source** when img2img editing is enabled. Attach images directly in the composer via **Attach images**, clipboard paste, or drag-and-drop so Studio AI can inspect them, derive prompts, or pass them as reference or source images; branching copies attachments independently and deleting a session cleans them up.
 - **Character Archive** — Global library of plain-text character descriptions and labeled local reference images, where each profile stores **Canonical display name**, **Aliases**, **Source work or franchise**, **Character visual description**, and a **Reference images** grid with optional **Reference label** notes:
-  - **AI Profile Builder** / **Refine with AI** — Opens a two-pane conversational dialog to create or update a character profile across multiple turns. Choose an explicit **Source material** option when you want the builder to read a specific character card or your user persona, or keep **Do not read a character card** selected. You can attach character images directly in the chat composer via **Attach images**, clipboard paste, or drag-and-drop so the builder AI can inspect them visually, reverse-engineer appearance descriptions, or add them directly into **Reference images**; the builder AI can also inspect uploaded draft or existing archive reference images on demand. The builder can search public art databases, look up a Danbooru character name tag, download candidate portraits, generate candidate reference sheets, and stage partial updates to **Character visual description** and labeled **Reference images** in the live editable draft on the right without overwriting concurrent manual edits. Click **Confirm & save to archive** to promote retained candidate images into formal archive references with **Change history** undo support; cancelling discards temporary images cleanly.
+  - **AI Profile Builder** / **Refine with AI** — Opens a two-pane conversational dialog to create or update a character profile across multiple turns. Choose an explicit **Source material** option when you want the builder to read a specific character card or your user persona, or keep **Do not read a character card** selected. You can attach character images directly in the chat composer via **Attach images**, clipboard paste, or drag-and-drop so the builder AI can inspect them visually, reverse-engineer appearance descriptions, or add them directly into **Reference images**; the builder AI can also inspect uploaded draft or existing archive reference images on demand. The builder can search public art databases, look up a Danbooru character name tag, download candidate portraits, generate candidate reference sheets, and stage partial updates to **Character visual description** and labeled **Reference images** in the live editable draft on the right without overwriting concurrent manual edits. Click **Confirm & save to archive** to promote retained candidate images into formal archive references; cancelling discards temporary images cleanly.
   - **Manual editing** — Click **New character profile** to author plain-text **Character visual description** entries and attach labeled local images via **Upload local reference image**.
-- **Run Traces** — Inspect live and recent illustration and exploration runs, export run JSON, or click **Diagnose with AI** to troubleshoot failed runs in Workbench **AI iteration**.
-
-## Iterating ComfyUI Workflows with AI
-
-When **Source** is set to **ComfyUI**, click **Iterate workflow with AI** next to the **ComfyUI Workflow** selector, or open Workbench **AI iteration** and select **Image Generation**:
-
-- **Live node introspection** — The iteration AI queries your connected ComfyUI server on demand to inspect installed custom node classes, required and optional inputs, available model and LoRA filenames, and output slot indices.
-- **Template node wiring and tuning** — Ask the AI to clone an API-format workflow, insert a dynamic `%lora_name%` `LoraLoader` template, wire `%ref_image%` or numbered `%ref_image_1%` reference slots to installed conditioning nodes, or adjust sampling, upscaling, and custom `%placeholder%` bindings.
-- **Draft test generation and rollback** — The AI executes draft workflows directly against your ComfyUI server to verify links and render a preview image in the review pane before anything is saved. Review per-node changes in the **Change list** to apply, and revert any applied workflow edit from **Change history**.
-
-## Simulating Prompts in Workbench
-
-Open Workbench **AI iteration** and select **Image Generation** to test unsaved illustration or character profile prompt edits in an isolated sandbox before applying them:
-
-- **Illustration and profile simulation** — The iteration AI runs the illustration agent, background character exploration, or conversational character profile building against the working draft and opens **Simulation Review** with rendered image previews, full prompts, and tool traces.
-- **Annotations and re-run loop** — Enable **Annotation mode** to highlight passages and add inline comments, or click **Re-run simulation** to run a fresh attempt from the original input snapshot. Clicking **Submit** sends the text trace and annotations back to the iteration AI, and closing the review cleans up temporary images automatically.
+- **Run Traces** — Inspect live and recent illustration and exploration runs and export run JSON.
 
 ## Related Pages
 
-- Workbench — unified workspace, AI iteration, Q&A, and Change history
-- [Image Generation API](/development/extension-api/image-generation) — three-layer developer API for plugins and CardApps
+- [Image Generation API](/development/extension-api/image-generation) — developer API for plugins

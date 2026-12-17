@@ -13,6 +13,7 @@ import {
     rewriteAttachmentsWithCopyMap,
 } from '../../../lib/chat-attachments-store.js';
 import { makeIllustrationId } from '../illustration/presets.js';
+import { getLocalGlobalState, updateLocalGlobalState } from './local-state-store.js';
 
 export const STUDIO_SESSIONS_NAMESPACE = 'sd_studio_sessions';
 export const STUDIO_TITLE_LENGTH = 60; // cap-ok: bounds sidebar session row title to 60 chars so long prompts do not overflow rail layout
@@ -241,10 +242,7 @@ export function buildStudioHistoryMessages(session) {
 }
 
 async function readSessionsMap(context) {
-    if (typeof context?.getGlobalState !== 'function') {
-        throw new Error('GlobalState API (context.getGlobalState) is unavailable.');
-    }
-    const res = await context.getGlobalState(STUDIO_SESSIONS_NAMESPACE);
+    const res = await getLocalGlobalState(STUDIO_SESSIONS_NAMESPACE);
     if (!res?.ok) {
         throw new Error(`Failed to read studio sessions (${STUDIO_SESSIONS_NAMESPACE}): ${res?.hint || res?.reason || 'unknown error'}`);
     }
@@ -277,7 +275,7 @@ export function createStudioSessionStore(context) {
                 : [];
 
             if (entries.length > 0) {
-                const res = await context.updateGlobalState(STUDIO_SESSIONS_NAMESPACE, (current) => {
+                const res = await updateLocalGlobalState(STUDIO_SESSIONS_NAMESPACE, (current) => {
                     const existing = (current?.sessions && typeof current.sessions === 'object' && !Array.isArray(current.sessions))
                         ? { ...current.sessions }
                         : {};
@@ -323,7 +321,7 @@ export function createStudioSessionStore(context) {
             if (!clean) {
                 throw new Error('Invalid studio session payload.');
             }
-            const res = await context.updateGlobalState(STUDIO_SESSIONS_NAMESPACE, (current) => {
+            const res = await updateLocalGlobalState(STUDIO_SESSIONS_NAMESPACE, (current) => {
                 const existing = (current?.sessions && typeof current.sessions === 'object' && !Array.isArray(current.sessions))
                     ? { ...current.sessions }
                     : {};
@@ -409,7 +407,7 @@ export function createStudioSessionStore(context) {
             }
             let deleted = false;
             let attachmentPaths = [];
-            const res = await context.updateGlobalState(STUDIO_SESSIONS_NAMESPACE, (current) => {
+            const res = await updateLocalGlobalState(STUDIO_SESSIONS_NAMESPACE, (current) => {
                 const existing = (current?.sessions && typeof current.sessions === 'object' && !Array.isArray(current.sessions))
                     ? { ...current.sessions }
                     : {};

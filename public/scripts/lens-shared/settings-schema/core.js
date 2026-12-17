@@ -89,7 +89,7 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
  * @property {'chat'|'embedding'|'rerank'} [profileKind] For `connection-profile` (default `chat`).
  * @property {boolean} [allowEmpty] Offer an empty "use default" choice (default on for `preset-ref` / `connection-profile`).
  * @property {Text} [emptyLabel] Label of that empty choice.
- * @property {'plugin-only'|'agent-director'|((state: SettingsState) => ('plugin-only'|'agent-director'))} [builtin] For `preset-ref`: the field is a plugin preset slot whose empty value runs this built-in preset; the list then offers the built-in presets and "follow the active main preset" too.
+ * @property {'plugin-only'|((state: SettingsState) => 'plugin-only')} [builtin] For `preset-ref`: the field is a plugin preset slot whose empty value runs this built-in preset; the list then offers the built-in presets and "follow the active main preset" too.
  * @property {Text} [inheritLabel] For `preset-ref` with `builtin`: the empty value inherits from another slot, labelled with this text.
  * @property {(value: any) => any} [parse] Normalizes the control value before `store.set`.
  * @property {(ctx: { store: SettingsStore, state: SettingsState }) => (void|Promise<void>)} [run] For `button`.
@@ -396,9 +396,9 @@ function validateField(field, where, errors, seenKeys) {
     }
     if (field.builtin !== undefined && (
         field.type !== 'preset-ref'
-        || (!isFn(field.builtin) && !['plugin-only', 'agent-director'].includes(field.builtin))
+        || (!isFn(field.builtin) && field.builtin !== 'plugin-only')
     )) {
-        errors.push(`${where}.builtin must be plugin-only, agent-director, or a function on a preset-ref field`);
+        errors.push(`${where}.builtin must be plugin-only or a function on a preset-ref field`);
     }
     checkText(errors, `${where}.inheritLabel`, field.inheritLabel);
     if (field.type === 'connection-profile' && field.profileKind !== undefined

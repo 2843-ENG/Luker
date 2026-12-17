@@ -123,7 +123,6 @@ jest.unstable_mockModule('../../public/script.js', () => ({
     novelai_setting_names: mockState.novelNames,
     novelai_settings: mockState.novelSettings,
     online_status: 'no_connection',
-    renamePresetStateTarget: jest.fn(),
     requestAsyncDiffForNextSettingsSave: jest.fn(),
     saveChatConditional: jest.fn(),
     saveChatDebounced: jest.fn(),

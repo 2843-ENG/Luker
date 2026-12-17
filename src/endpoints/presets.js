@@ -2,7 +2,6 @@ import express from 'express';
 import sanitize from 'sanitize-filename';
 
 import { NotFoundError, ConflictError, PatchTestFailedError, PatchMissingParentError, UnsupportedPatchOpError, InvalidArgumentError } from '../storage/errors.js';
-import { applyJsonPatch } from '../storage/repositories/json-patch.js';
 import { getPresetRepo } from '../storage/index.js';
 import { PRESET_FOLDER_BY_API_ID } from '../storage/repositories/preset-repo.js';
 import { assertSafeRepoName } from '../storage/name-validation.js';
@@ -15,14 +14,6 @@ export const router = express.Router();
 
 function isValidApiId(apiId) {
     return Object.prototype.hasOwnProperty.call(PRESET_FOLDER_BY_API_ID, apiId);
-}
-
-function normalizePresetStateNamespace(namespace) {
-    const raw = String(namespace || '').trim().toLowerCase();
-    if (!raw) {
-        return '';
-    }
-    return raw.replace(/[^a-z0-9._-]/g, '_').slice(0, 96);
 }
 
 function presetFolderForApiId(apiId, directories) {
@@ -45,16 +36,6 @@ function mapPatchError(error, response) {
             code: 'patch_payload_invalid',
             details: String(error?.message || ''),
         });
-    }
-    return null;
-}
-
-function mapStatePatchError(error, response) {
-    if (error instanceof PatchTestFailedError || error instanceof PatchMissingParentError) {
-        return response.status(409).send({ error: 'Preset state patch conflict.' });
-    }
-    if (error instanceof UnsupportedPatchOpError) {
-        return response.status(400).send({ error: 'Invalid preset state patch payload.' });
     }
     return null;
 }
@@ -161,211 +142,6 @@ router.post('/save', async function (request, response) {
     } catch (error) {
         console.error('Error saving preset:', error);
         return response.sendStatus(500);
-    }
-});
-
-router.get('/state/get', async function (request, response) {
-    const apiId = String(request.query?.apiId || '');
-    const name = sanitize(String(request.query?.name || ''));
-    const namespace = normalizePresetStateNamespace(request.query?.namespace);
-    const resource = `preset-state:${apiId}:${name}:${namespace}`;
-    if (!isValidApiId(apiId) || !name) {
-        return sendResourceReadError(response, {
-            code: 'invalid_args',
-            resource,
-            detail: 'Expected an API id and preset name.',
-            status: 400,
-        });
-    }
-    if (!namespace) {
-        return sendResourceReadError(response, {
-            code: 'invalid_args',
-            resource,
-            detail: 'Expected a state namespace.',
-            status: 400,
-        });
-    }
-    try {
-        const data = await getPresetRepo().getState(request.user.profile.handle, apiId, name, namespace);
-        return sendJsonResource(request, response, {
-            resource,
-            value: { ok: true, data },
-        });
-    } catch (error) {
-        console.error('Error reading preset state sidecar:', error);
-        return sendResourceReadError(response, {
-            code: 'read_failed',
-            resource,
-            detail: 'Failed to read preset state.',
-            status: 500,
-        });
-    }
-});
-
-router.post('/state/get', async function (request, response) {
-    try {
-        const apiId = request.body?.apiId;
-        const name = sanitize(String(request.body?.name || ''));
-        const namespace = normalizePresetStateNamespace(request.body?.namespace);
-        if (!isValidApiId(apiId) || !name) {
-            return response.status(400).send({ error: 'Invalid preset target payload.' });
-        }
-        if (!namespace) {
-            return response.status(400).send({ error: 'Expected body.namespace string.' });
-        }
-
-        const handle = request.user.profile.handle;
-        const data = await getPresetRepo().getState(handle, apiId, name, namespace);
-        return response.send({ ok: true, data });
-    } catch (error) {
-        console.error('Error reading preset state sidecar:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/get-batch', async function (request, response) {
-    try {
-        const apiId = request.body?.apiId;
-        const name = sanitize(String(request.body?.name || ''));
-        if (!isValidApiId(apiId) || !name) {
-            return response.status(400).send({ error: 'Invalid preset target payload.' });
-        }
-
-        const namespaces = [...new Set((Array.isArray(request.body?.namespaces) ? request.body.namespaces : [])
-            .map((ns) => normalizePresetStateNamespace(ns))
-            .filter(Boolean))];
-        if (!namespaces.length) {
-            return response.status(400).send({ error: 'Expected body.namespaces array.' });
-        }
-
-        const handle = request.user.profile.handle;
-        const repo = getPresetRepo();
-        const data = {};
-        for (const ns of namespaces) {
-            data[ns] = await repo.getState(handle, apiId, name, ns);
-        }
-
-        return response.send({ ok: true, data });
-    } catch (error) {
-        console.error('Error reading preset state sidecars:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/patch', async function (request, response) {
-    try {
-        const apiId = request.body?.apiId;
-        const name = sanitize(String(request.body?.name || ''));
-        const namespace = normalizePresetStateNamespace(request.body?.namespace);
-        if (!isValidApiId(apiId) || !name) {
-            return response.status(400).send({ error: 'Invalid preset target payload.' });
-        }
-        if (!namespace) {
-            return response.status(400).send({ error: 'Expected body.namespace string.' });
-        }
-
-        const operations = Array.isArray(request.body?.operations)
-            ? request.body.operations
-            : (request.body?.operation && typeof request.body.operation === 'object' ? [request.body.operation] : []);
-        if (operations.length === 0) {
-            return response.status(400).send({ error: 'No preset state patch operations found. Expected body.operations or body.operation.' });
-        }
-
-        const handle = request.user.profile.handle;
-        const repo = getPresetRepo();
-        const existing = await repo.getState(handle, apiId, name, namespace);
-        const seed = existing ?? {};
-
-        let next;
-        try {
-            next = applyJsonPatch(seed, operations);
-        } catch (error) {
-            const mapped = mapStatePatchError(error, response);
-            if (mapped) {
-                return mapped;
-            }
-            throw error;
-        }
-
-        await repo.setState(handle, apiId, name, namespace, next);
-        return response.send({
-            ok: true,
-            applied: operations.length,
-            created: existing == null,
-        });
-    } catch (error) {
-        console.error('Error patching preset state sidecar:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/delete', async function (request, response) {
-    try {
-        const apiId = request.body?.apiId;
-        const name = sanitize(String(request.body?.name || ''));
-        const namespace = normalizePresetStateNamespace(request.body?.namespace);
-        if (!isValidApiId(apiId) || !name) {
-            return response.status(400).send({ error: 'Invalid preset target payload.' });
-        }
-        if (!namespace) {
-            return response.status(400).send({ error: 'Expected body.namespace string.' });
-        }
-
-        const handle = request.user.profile.handle;
-        const deleted = await getPresetRepo().deleteState(handle, apiId, name, namespace);
-        return response.send({ ok: true, deleted });
-    } catch (error) {
-        console.error('Error deleting preset state sidecar:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/delete-all', async function (request, response) {
-    try {
-        const apiId = request.body?.apiId;
-        const name = sanitize(String(request.body?.name || ''));
-        if (!isValidApiId(apiId) || !name) {
-            return response.status(400).send({ error: 'Invalid preset target payload.' });
-        }
-
-        const handle = request.user.profile.handle;
-        const deleted = await getPresetRepo().deleteAllStates(handle, apiId, name);
-        return response.send({ ok: true, deleted });
-    } catch (error) {
-        console.error('Error deleting preset state sidecars:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/rename', async function (request, response) {
-    try {
-        const apiId = request.body?.apiId;
-        const oldName = sanitize(String(request.body?.oldName || ''));
-        if (!isValidApiId(apiId) || !oldName) {
-            return response.status(400).send({ error: 'Invalid preset state rename payload.' });
-        }
-        let newName;
-        try {
-            newName = assertSafeRepoName(request.body?.newName, { field: 'newName' });
-        } catch (err) {
-            if (err instanceof InvalidArgumentError) {
-                return response.status(400).send({ error: err.message });
-            }
-            throw err;
-        }
-        if (oldName === newName) {
-            return response.send({ ok: true, renamed: 0 });
-        }
-
-        const handle = request.user.profile.handle;
-        const renamed = await getPresetRepo().renameStates(handle, apiId, oldName, newName);
-        return response.send({ ok: true, renamed });
-    } catch (error) {
-        if (error instanceof ConflictError && error.code === 'preset_state_rename_collision') {
-            return response.status(409).send({ error: 'Preset state rename collision.' });
-        }
-        console.error('Error renaming preset state sidecars:', error);
-        return response.status(500).send({ error: true });
     }
 });
 

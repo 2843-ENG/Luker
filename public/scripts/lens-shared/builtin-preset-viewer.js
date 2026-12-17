@@ -266,12 +266,8 @@ function renderEntryItem(entry, index, i18n) {
 }
 
 function buildViewerContent(meta, model, { i18n, i18nFormat }) {
-    const titleText = meta.id === BUILTIN_PRESET_IDS.agentDirector
-        ? i18n('Built-in preset: agent-director (read-only)')
-        : i18n('Built-in preset: plugin-only (read-only)');
-    const descriptionText = meta.id === BUILTIN_PRESET_IDS.agentDirector
-        ? i18n('Preset tailored for Orchestrator Director mode with full narrative permission.')
-        : i18n('Minimal assistant preset with neutral framing and no roleplay persona.');
+    const titleText = i18n('Built-in preset: plugin-only (read-only)');
+    const descriptionText = i18n('Minimal assistant preset with neutral framing and no roleplay persona.');
 
     const samplingDetails = h('details', { class: 'lw-bpv-details' },
         h('summary', { class: 'lw-bpv-summary' },

@@ -3,10 +3,6 @@
 // submit/cancel actions back through a Promise that the caller awaits.
 
 import { render as renderCeaCpa } from './renderers/cea-cpa.js';
-import { render as renderSpec } from './renderers/orchestrator-spec.js';
-import { render as renderAgenda } from './renderers/orchestrator-agenda.js';
-import { render as renderLoop } from './renderers/orchestrator-loop.js';
-import { render as renderDirector } from './renderers/orchestrator-director.js';
 import { renderSdExploration, renderSdIllustration } from './renderers/sd.js';
 import { createAnnotationEngine } from './annotation-engine.js';
 import { openHostPopup } from './popup-host.js';
@@ -14,10 +10,6 @@ import { openHostPopup } from './popup-host.js';
 const RENDERERS = {
     'cea': renderCeaCpa,
     'cpa': renderCeaCpa,
-    'orch-spec': renderSpec,
-    'orch-agenda': renderAgenda,
-    'orch-loop': renderLoop,
-    'orch-director': renderDirector,
     'sd-illustration': renderSdIllustration,
     'sd-exploration': renderSdExploration,
 };
@@ -25,10 +17,6 @@ const RENDERERS = {
 const TITLES = {
     'cea': 'sim.title.cea',
     'cpa': 'sim.title.cpa',
-    'orch-spec': 'sim.title.orch_spec',
-    'orch-agenda': 'sim.title.orch_agenda',
-    'orch-loop': 'sim.title.orch_loop',
-    'orch-director': 'sim.title.orch_director',
     'sd-illustration': 'sim.title.sd_illustration',
     'sd-exploration': 'sim.title.sd_exploration',
 };
@@ -36,10 +24,6 @@ const TITLES = {
 const TITLE_FALLBACK = {
     'cea': 'Simulation Review — Character Card',
     'cpa': 'Simulation Review — Preset',
-    'orch-spec': 'Simulation Review — Orchestrator (Spec)',
-    'orch-agenda': 'Simulation Review — Orchestrator (Agenda)',
-    'orch-loop': 'Simulation Review — Orchestrator (Loop)',
-    'orch-director': 'Simulation Review — Orchestrator (Director)',
     'sd-illustration': 'Simulation Review — AI Illustration',
     'sd-exploration': 'Simulation Review — Character Profile Agent',
 };

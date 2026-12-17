@@ -15,7 +15,7 @@ const getCtx = () => globalThis.Luker?.getContext?.() ?? globalThis.lukerContext
 
 function resolveBuiltinId(rawBuiltin, state) {
     const val = typeof rawBuiltin === 'function' ? rawBuiltin(state) : rawBuiltin;
-    return val === 'agent-director' ? 'agent-director' : (val ? 'plugin-only' : '');
+    return val ? 'plugin-only' : '';
 }
 
 function presetNames(ctx) {

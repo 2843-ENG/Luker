@@ -159,7 +159,7 @@ export const info = {
 必需的初始化函数，接收以下参数：
 
 - `router`：Express `Router` 实例；当插件注册路由或中间件时，自动挂载到 `/api/plugins/{id}`
-- `context`：冻结的 `ServerPluginContext` 对象，提供 `apiVersion: 1` 的宿主信息、生命周期钩子、用户解析、领域服务、同步写锁存储、密钥与技能仓储
+- `context`：冻结的 `ServerPluginContext` 对象，提供 `apiVersion: 1` 的宿主信息、生命周期钩子、用户解析、领域服务、同步写锁存储与密钥
 
 `context` 为可选参数，仅声明单参数 `init(router)` 的插件可直接运行。
 
@@ -274,9 +274,8 @@ export async function init(router, context) {
 | `context.users` | 脱敏用户查询 `fromRequest`、`byHandle`、`listHandles` 与 `requireAdmin` |
 | `context.chats` | 聊天领域服务与错误类，内置同步写锁、备份调度与最近索引更新 |
 | `context.characters` | 角色卡与状态领域服务及错误类 |
-| `context.storage` | 延迟解析、带同步写锁的仓储接口，包含 `worldInfo`、`groups`、`presets`、`settings`、`namedDocs`、`pluginState` 与 `errors` |
+| `context.storage` | 延迟解析、带同步写锁的仓储接口，包含 `worldInfo`、`groups`、`presets`、`settings`、`namedDocs` 与 `errors` |
 | `context.secrets` | 异步且带同步写锁的用户级密钥接口，包含 `SECRET_KEYS` 与读写管理方法 |
-| `context.skills` | 按用户返回的技能仓储工厂 `forOwner(owner)` |
 | `context.sync` | 直接调用 `runGatedWrite(owner, fn, options?)` |
 
 ### `context.host`、`context.plugin`、`context.config` 与 `context.events`
@@ -314,25 +313,22 @@ export async function init(router, context) {
 
 两者均封装了无 Express 依赖的领域服务，首参统一接收 `PluginUserOwner` 对象 `{ handle, directories? }`。写操作默认启用 `syncGate: true`，自动协调文件锁、世界书引用检查、备份调度与缓存更新。
 
-- `context.chats`：包含 `resolveChatTarget`、`getChat`、`getChatSummary`、`searchChats`、`getRecentChats`、`exportChat`、`getChatState`、`getChatStateBatch`、`saveChat`、`appendMessages`、`patchMessages`、`updateMetadata`、`patchMetadata`、`mergeChats`、`splitChat`、`renameChat`、`renameCharacterChats`、`deleteChat`、`importCharacterChats`、`importGroupChat`、`patchChatState`、`setChatState`、`deleteChatState`，以及 `errors` 下的 `ChatIntegrityConflictError`、`ChatPatchValidationError`、`ChatPatchConflictError`、`ChatValidationError`、`classifyChatPatchError`。
-- `context.characters`：包含 `resolveUniqueCharacterName`、`writeCharacterCard`、`getCharactersSnapshot`、`getCharacter`、`getCharacterResourceView`、`getCharacterRuntimeMeta`、`getCharacterSnapshot`、`listCharacterChats`、`getCharacterState`、`getCharacterStateBatch`、`exportCharacter`、`createCharacter`、`renameCharacter`、`patchCharacter`、`editCharacter`、`editCharacterAvatar`、`editCharacterAttribute`、`mergeCharacterAttributes`、`bulkMergeCharacterAttributes`、`deleteCharacter`、`duplicateCharacter`、`importCharacter`、`setCharacterState`、`patchCharacterState`、`deleteCharacterState`，以及 `errors` 下的 `CharacterDomainError`、`CharacterValidationError`、`CharacterNotFoundError`、`CharacterInvalidResourceError`、`CharacterForbiddenError`。
+- `context.chats`：包含 `resolveChatTarget`、`getChat`、`getChatSummary`、`searchChats`、`getRecentChats`、`exportChat`、`saveChat`、`appendMessages`、`patchMessages`、`updateMetadata`、`patchMetadata`、`mergeChats`、`splitChat`、`renameChat`、`renameCharacterChats`、`deleteChat`、`importCharacterChats`、`importGroupChat`，以及 `errors` 下的 `ChatIntegrityConflictError`、`ChatPatchValidationError`、`ChatPatchConflictError`、`ChatValidationError`、`classifyChatPatchError`。
+- `context.characters`：包含 `resolveUniqueCharacterName`、`writeCharacterCard`、`getCharactersSnapshot`、`getCharacter`、`getCharacterResourceView`、`getCharacterRuntimeMeta`、`getCharacterSnapshot`、`listCharacterChats`、`exportCharacter`、`createCharacter`、`renameCharacter`、`patchCharacter`、`editCharacter`、`editCharacterAvatar`、`editCharacterAttribute`、`mergeCharacterAttributes`、`bulkMergeCharacterAttributes`、`deleteCharacter`、`duplicateCharacter`、`importCharacter`，以及 `errors` 下的 `CharacterDomainError`、`CharacterValidationError`、`CharacterNotFoundError`、`CharacterInvalidResourceError`、`CharacterForbiddenError`。
 
-### `context.storage`、`context.secrets`、`context.skills` 与 `context.sync`
+### `context.storage`、`context.secrets` 与 `context.sync`
 
 - `context.storage`：
   - 状态辅助方法：`isInitialized()`、`isReadOnly()`、`getMode()`。
   - 各仓储方法均在调用时延迟解析底层仓储，首参支持传入 `PluginUserOwner` 对象或 `handle` 字符串，所有写方法在存在用户根目录时自动经 `runGatedWrite` 保护：
     - `worldInfo`：读方法 `get`、`getVersion`、`exists`、`captureIdentity`、`list`、`listNames`、`resolveName`；写方法 `save`、`delete`、`patch`
     - `groups`：读方法 `get`、`list`、`listWithChatStats`；写方法 `save`、`delete`
-    - `presets`：读方法 `get`、`read`、`exists`、`getState`、`list`、`listWithDocs`、`listStateNamespaces`；写方法 `save`、`delete`、`patch`、`setState`、`deleteState`、`deleteAllStates`、`renameStates`；常量 `PRESET_FOLDER_BY_API_ID`
+    - `presets`：读方法 `get`、`read`、`exists`、`list`、`listWithDocs`；写方法 `save`、`delete`、`patch`；常量 `PRESET_FOLDER_BY_API_ID`
     - `settings`：读方法 `get`、`read`、`getField`、`getFieldType`；写方法 `save`、`patch`
     - `namedDocs`：读方法 `get`、`read`、`list`、`listWithDocs`；写方法 `save`、`delete`、`patch`；常量 `BUCKET_TO_DIR`
-    - `pluginState`：基于 `namedDocs` 的 `'globalStates'` 桶封装的插件状态接口，命名空间锁定为 `plugin.${id}` 与 `plugin.${id}.${subKey}`，提供 `get(ownerOrHandle, subKey?)`、`save(ownerOrHandle, doc, subKey?)`、`patch(ownerOrHandle, ops, subKey?)`、`delete(ownerOrHandle, subKey?)`、`listKeys(ownerOrHandle)`
     - `errors`：`ConflictError`、`NotFoundError`、`PatchTestFailedError`、`PatchMissingParentError`、`UnsupportedPatchOpError`、`UnsafePatchPathError`、`StorageReadOnlyError`、`InvalidArgumentError`、`RestoreDumpInvalidError`、`UnreadableResourceError`
 - `context.secrets`：
   - 暴露 `SECRET_KEYS` 与全部异步方法 `read(owner, key, id?)`、`write(owner, key, value, label?)`、`delete(owner, key, id?)`、`rotate(owner, key, id)`、`rename(owner, key, id, label)`、`getState(owner)`。所有方法均要求 `owner.directories.root` 为非空字符串，写操作受 `runGatedWrite` 保护。当 `secrets.json` 尚未创建时，`getState` 直接返回全 `null` 脱敏映射且不向磁盘写入空文件。
-- `context.skills`：
-  - `forOwner(owner)` 校验 `owner.directories.root` 后返回冻结的技能仓储对象，包含读方法 `list`、`get`、`previewInstall`、`readFile`、`listFiles`、`listFileStats`、`search` 与带同步写锁的写方法 `install`、`delete`、`rename`、`moveScope`、`writeFile`、`editFile`、`deleteFile`、`renameFile`、`deleteScope`、`renameScope`、`copyScope`；写操作成功后自动刷新对应用户的技能内存索引。
 - `context.sync`：
   - `runGatedWrite(owner, fn, options?)` 在用户级读写同步锁下执行自定义写入回调，并在成功时触发脏数据通知，传入 `{ dirty: false }` 可跳过脏数据通知。
 
@@ -499,7 +495,7 @@ router.post('/save', async (req, res, next) => {
     if (!owner) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    await context.storage.pluginState.save(owner, req.body);
+    await context.storage.settings.patch(owner, [{ op: 'add', path: '/workspaceTools', value: req.body }]);
     return res.json({ ok: true });
   } catch (err) {
     return next(err);
@@ -559,7 +555,7 @@ export async function init(router) {
 
 ### 宿主上下文集成示例
 
-完整 ESM 示例，覆盖宿主探测、物理插件目录 `context.plugin.dir`、事件监听与 `context.onExit`、用户解析与管理员鉴权、角色与聊天服务、同步写锁状态存储 `pluginState`、密钥与技能查询以及 `runGatedWrite`：
+完整 ESM 示例，覆盖宿主探测、物理插件目录 `context.plugin.dir`、事件监听与 `context.onExit`、用户解析与管理员鉴权、角色与聊天服务、同步写锁设置存储、密钥查询以及 `runGatedWrite`：
 
 ```js
 // plugins/workspace-tools/index.mjs
@@ -603,12 +599,11 @@ export async function init(router, context) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const [state, characters, recentChats, secretState, skills] = await Promise.all([
-        context.storage.pluginState.get(owner),
+      const [stateField, characters, recentChats, secretState] = await Promise.all([
+        context.storage.settings.getField(owner, '/workspaceTools'),
         context.characters.getCharactersSnapshot(owner, { shallow: true }),
         context.chats.getRecentChats(owner, { max: maxRecent }),
         context.secrets.getState(owner),
-        context.skills.forOwner(owner).list({ scope: 'all' }),
       ]);
 
       return res.json({
@@ -618,11 +613,10 @@ export async function init(router, context) {
           storageMode: context.host.storageMode,
         },
         pluginDir: context.plugin.dir,
-        state,
+        state: stateField.exists ? stateField.value : null,
         characterCount: characters.length,
         recentChatsCount: recentChats.length,
         hasOpenAiSecret: Boolean(secretState[context.secrets.SECRET_KEYS.OPENAI]),
-        skillCount: skills.length,
       });
     } catch (err) {
       return next(err);
@@ -636,10 +630,13 @@ export async function init(router, context) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      await context.storage.pluginState.save(owner, {
-        note: String(req.body?.note || ''),
-        updatedAt: Date.now(),
-      });
+      await context.storage.settings.patch(owner, [
+        {
+          op: 'add',
+          path: '/workspaceTools',
+          value: { note: String(req.body?.note || ''), updatedAt: Date.now() },
+        },
+      ]);
 
       const syncedValue = await context.sync.runGatedWrite(owner, async () => {
         return { savedAt: new Date().toISOString() };

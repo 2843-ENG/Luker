@@ -107,7 +107,7 @@ test('unknown kinds do not contribute hidden entries to turn actions', () => {
     expect(bus.renderTurnActions('call')).toBe('');
 });
 
-test('orchestrator lorebook targets use the shared lorebook conflict category', () => {
+test('lorebook target types use the shared lorebook conflict category', () => {
     expect(rollbackFailKeyForTargetType('orch-lorebook')).toBe(STR.rollbackFail_lorebook);
 });
 

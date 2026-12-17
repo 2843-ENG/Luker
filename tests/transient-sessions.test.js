@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createReadStream, existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
-import { request as httpRequest } from 'node:http';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
 import { request } from '@playwright/test';
@@ -139,52 +138,25 @@ async function saveImageReference(api, imagePath) {
         description: 'Visual profile description.',
         referenceImages: [{ path: imagePath, label: 'Default' }],
     });
-    const response = await api.post('/api/state/set', {
-        namespace: NAMESPACE,
-        data: { version: 2, profiles: { [profile.id]: profile } },
+    const response = await api.post('/api/settings/patch', {
+        operations: [{
+            op: 'add',
+            path: `/extension_settings/sd/localState/${NAMESPACE}`,
+            value: { version: 2, profiles: { [profile.id]: profile } },
+        }],
     });
     expect(response.status()).toBe(200);
 }
 
-async function beginDelayedStateWrite(api, session, imagePath) {
-    const token = (await (await api.client.get('/csrf-token')).json()).token;
-    const { cookies } = await api.client.storageState();
-    const body = JSON.stringify({
-        namespace: NAMESPACE,
-        data: { referenceImage: imagePath },
+async function corruptImageReference(api) {
+    const response = await api.post('/api/settings/patch', {
+        operations: [{
+            op: 'add',
+            path: `/extension_settings/sd/localState/${NAMESPACE}`,
+            value: 'broken-reference-state',
+        }],
     });
-    const outgoing = httpRequest(new URL('/api/state/set', server.baseURL), {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Content-Length': Buffer.byteLength(body),
-            Cookie: cookies.map(cookie => `${cookie.name}=${cookie.value}`).join('; '),
-            'X-CSRF-Token': token,
-            ...session.headers,
-        },
-    });
-    const response = new Promise((resolve, reject) => {
-        outgoing.on('error', reject);
-        outgoing.on('response', incoming => {
-            const chunks = [];
-            incoming.on('data', chunk => chunks.push(chunk));
-            incoming.on('error', reject);
-            incoming.on('end', () => resolve({
-                status: incoming.statusCode,
-                body: Buffer.concat(chunks).toString('utf8'),
-            }));
-        });
-    });
-    let ended = false;
-    const finish = () => {
-        if (!ended) outgoing.end(body.slice(-1));
-        ended = true;
-    };
-    releases.add(finish);
-    await new Promise((resolve, reject) => {
-        outgoing.write(body.slice(0, -1), error => error ? reject(error) : resolve());
-    });
-    return { finish, response };
+    expect(response.status()).toBe(200);
 }
 
 async function waitForJournal(session, predicate) {
@@ -453,37 +425,6 @@ describe('owned transient media sessions', () => {
         expect(await fs.readFile(absoluteImage(admin.handle, temporaryImage))).toEqual(imageBytes);
     });
 
-    test('a late profile write cannot commit references after its media session closes', async () => {
-        const session = await openSession();
-        const temporaryImage = await upload(admin, session);
-        const promoted = await promote(session, temporaryImage);
-        const stateUrl = `/api/state/get?account=${admin.handle}&namespace=${NAMESPACE}`;
-        const before = await (await admin.get(stateUrl)).json();
-        const pending = await beginDelayedStateWrite(admin, session, promoted.images[0].imagePath);
-        await closeSession(session);
-        await expect(fs.stat(absoluteImage(admin.handle, promoted.images[0].imagePath)))
-            .rejects.toMatchObject({ code: 'ENOENT' });
-        pending.finish();
-        const response = await pending.response;
-        expect(response.status).toBe(410);
-        expect((await (await admin.get(stateUrl)).json()).data).toEqual(before.data);
-    });
-
-    test('a media session cannot mutate state outside its pending promotion', async () => {
-        const session = await openSession();
-        const namespace = 'unrelated_visual_state';
-        const set = await admin.post('/api/state/set', {
-            namespace, data: { value: 'Uncommitted value' },
-        }, session.headers);
-        expect(set.status()).toBe(403);
-        const patch = await admin.post('/api/state/patch', {
-            namespace, operations: [{ op: 'add', path: '/value', value: 'Uncommitted value' }],
-        }, session.headers);
-        expect(patch.status()).toBe(403);
-        const deleted = await admin.post('/api/state/delete', { namespace }, session.headers);
-        expect(deleted.status()).toBe(403);
-    });
-
     test('a text-only draft can acquire a scoped save without copying images', async () => {
         const session = await openSession();
         const references = userFile(admin.handle, 'userImages', '_references');
@@ -494,13 +435,19 @@ describe('owned transient media sessions', () => {
         expect(prepared.status()).toBe(200);
         const promotion = await prepared.json();
         expect(promotion.images).toEqual([]);
-        const saved = await admin.post('/api/state/set', {
-            namespace: NAMESPACE, data: { version: 2, profiles: {} },
-        }, session.headers);
-        expect(saved.status()).toBe(200);
-        const patched = await admin.post('/api/state/patch', {
-            namespace: NAMESPACE,
-            operations: [{ op: 'add', path: '/note', value: 'Confirmed visual draft' }],
+        const patched = await admin.post('/api/settings/patch', {
+            operations: [
+                {
+                    op: 'add',
+                    path: `/extension_settings/sd/localState/${NAMESPACE}`,
+                    value: { version: 2, profiles: {} },
+                },
+                {
+                    op: 'add',
+                    path: `/extension_settings/sd/localState/${NAMESPACE}/note`,
+                    value: 'Confirmed visual draft',
+                },
+            ],
         }, session.headers);
         expect(patched.status()).toBe(200);
         const complete = await admin.post('/api/sd/character-sources/complete-staged-promotion', {
@@ -535,17 +482,12 @@ describe('owned transient media sessions', () => {
         const image = await upload(admin, session);
         const promoted = await promote(session, image);
         await saveImageReference(admin, promoted.images[0].imagePath);
-        const stateFile = userFile(admin.handle, 'states', NAMESPACE + '.json');
-        const original = await fs.readFile(stateFile);
-        try {
-            await fs.writeFile(stateFile, '{');
-            const failed = await admin.post('/api/transient-sessions/close', {}, session.headers);
-            expect(failed.status()).toBe(500);
-            expect(await fs.stat(session.directory)).toBeDefined();
-            expect(await fs.stat(absoluteImage(admin.handle, promoted.images[0].imagePath))).toBeDefined();
-        } finally {
-            await fs.writeFile(stateFile, original);
-        }
+        await corruptImageReference(admin);
+        const failed = await admin.post('/api/transient-sessions/close', {}, session.headers);
+        expect(failed.status()).toBe(500);
+        expect(await fs.stat(session.directory)).toBeDefined();
+        expect(await fs.stat(absoluteImage(admin.handle, promoted.images[0].imagePath))).toBeDefined();
+        await saveImageReference(admin, promoted.images[0].imagePath);
         await closeSession(session);
         await expect(fs.stat(session.directory)).rejects.toMatchObject({ code: 'ENOENT' });
         expect(await fs.stat(absoluteImage(admin.handle, promoted.images[0].imagePath))).toBeDefined();
@@ -556,20 +498,15 @@ describe('owned transient media sessions', () => {
         const image = await upload(admin, session);
         const promoted = await promote(session, image);
         await saveImageReference(admin, promoted.images[0].imagePath);
-        const stateFile = userFile(admin.handle, 'states', NAMESPACE + '.json');
-        const original = await fs.readFile(stateFile);
-        try {
-            await fs.writeFile(stateFile, '{');
-            await server.kill('SIGKILL');
-            await server.restart();
-            await admin.login();
-            const failed = await admin.post('/api/transient-sessions/close', {}, session.headers);
-            expect(failed.status()).toBe(500);
-            expect(await fs.stat(session.directory)).toBeDefined();
-            expect(await fs.stat(absoluteImage(admin.handle, promoted.images[0].imagePath))).toBeDefined();
-        } finally {
-            await fs.writeFile(stateFile, original);
-        }
+        await corruptImageReference(admin);
+        await server.kill('SIGKILL');
+        await server.restart();
+        await admin.login();
+        const failed = await admin.post('/api/transient-sessions/close', {}, session.headers);
+        expect(failed.status()).toBe(500);
+        expect(await fs.stat(session.directory)).toBeDefined();
+        expect(await fs.stat(absoluteImage(admin.handle, promoted.images[0].imagePath))).toBeDefined();
+        await saveImageReference(admin, promoted.images[0].imagePath);
         await closeSession(session);
         await expect(fs.stat(session.directory)).rejects.toMatchObject({ code: 'ENOENT' });
         expect(await fs.stat(absoluteImage(admin.handle, promoted.images[0].imagePath))).toBeDefined();

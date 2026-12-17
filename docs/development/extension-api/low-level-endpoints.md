@@ -23,14 +23,6 @@ Plugins can also read and write World Info entries through the context API; the 
 | POST | `/api/chats/group/get` | Get group chat list |
 | POST | `/api/chats/group/delete` | Delete group chat |
 
-## Chat State
-
-| Method | Path | Description |
-|------|------|------|
-| POST | `/api/chats/state/get` | Batch read state |
-| POST | `/api/chats/state/patch` | Incrementally update state |
-| POST | `/api/chats/state/delete` | Delete state |
-
 ## Settings
 
 | Method | Path | Description |
@@ -94,4 +86,4 @@ Object patches (`meta/patch`, `state/patch`, `settings/patch`, `worldinfo/patch`
 }
 ```
 
-The `secret_id` field allows overriding the API key used at the request level, suitable for scenarios such as multi-agent orchestration that require different keys.
+The `secret_id` field allows overriding the API key used at the request level, suitable for scenarios that require different keys per request.

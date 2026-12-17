@@ -62,8 +62,6 @@ function buildDirs(userRoot) {
         context: path.join(userRoot, 'context'),
         sysprompt: path.join(userRoot, 'sysprompt'),
         reasoning: path.join(userRoot, 'reasoning'),
-        cardApps: path.join(userRoot, 'card-apps'),
-        states: path.join(userRoot, 'states'),
     };
 }
 

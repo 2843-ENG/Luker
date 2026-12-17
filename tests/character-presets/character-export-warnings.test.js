@@ -24,10 +24,10 @@ describe('describeCharacterExportWarnings', () => {
         expect(describeCharacterExportWarnings('', t)).toEqual([]);
     });
 
-    test('a skills pack failure next to a world warning yields one distinct message each', () => {
+    test('a generic embed failure next to a world warning yields one distinct message each', () => {
         const messages = describeCharacterExportWarnings(encode([
             { reason: 'world_not_found', name: 'Bryn' },
-            { reason: 'skills_pack_failed', error: 'boom' },
+            { reason: 'world_read_error', error: 'boom' },
         ]), t).map(m => JSON.parse(m));
         expect(messages).toHaveLength(2);
         expect(messages[0].values).toEqual(['Bryn']);
@@ -36,14 +36,14 @@ describe('describeCharacterExportWarnings', () => {
     });
 
     test('each reason maps to its own message', () => {
-        const reasons = ['skills_pack_failed', 'world_not_found', 'world_unreadable', 'world_read_error'];
+        const reasons = ['world_not_found', 'world_unreadable', 'world_read_error'];
         const templates = reasons.map(reason => JSON.parse(describeCharacterExportWarnings(encode([{ reason, name: 'Bryn' }]), t)[0]).template);
         expect(new Set(templates).size).toBe(reasons.length);
     });
 
     test('a single warning object is accepted', () => {
-        const single = describeCharacterExportWarnings(encode({ reason: 'skills_pack_failed' }), t);
-        const listed = describeCharacterExportWarnings(encode([{ reason: 'skills_pack_failed' }]), t);
+        const single = describeCharacterExportWarnings(encode({ reason: 'world_not_found' }), t);
+        const listed = describeCharacterExportWarnings(encode([{ reason: 'world_not_found' }]), t);
         expect(single).toEqual(listed);
     });
 

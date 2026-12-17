@@ -469,28 +469,6 @@ export function convertWorldInfoToCharacterBook(name, entries) {
 }
 
 /**
- * Remove every bundled skills payload from an exported card copy: the
- * card's own, each card-bound chat completion preset's, and the legacy
- * single bound preset fields.
- * @param {object} char Exported character copy (mutated in place)
- */
-export function removeBundledSkillsFromExport(char) {
-    const luker = _.get(char, 'data.extensions.luker');
-    if (!_.isPlainObject(luker)) return;
-    delete luker.embedded_skills_source;
-    const boundPresets = Array.isArray(luker.chat_completion_preset?.presets) ? luker.chat_completion_preset.presets : [];
-    const presetBodies = [
-        ...boundPresets.map(entry => entry?.preset),
-        luker.chat_completion_preset?.preset,
-        luker.bound_preset,
-        luker.preset,
-    ];
-    for (const body of presetBodies) {
-        _.unset(body, 'extensions.luker.embedded_skills_source');
-    }
-}
-
-/**
  * Checks whether a character PNG stem is safe and non-empty (rejects whitespace-only,
  * dot segments `.` / `..`, path separators, and null bytes while preserving intentional leading spaces).
  * @param {unknown} stem Candidate character filename stem

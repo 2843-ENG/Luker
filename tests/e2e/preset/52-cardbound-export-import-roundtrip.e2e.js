@@ -9,7 +9,7 @@
 //
 // REAL USER-GESTURE flow:
 //   1-4. Same as #51 (seed card + colliding global preset + auto-apply
-//        + preset-scope skill + real Export click → download captured).
+//        + real Export click → download captured).
 //   5. Switch back to a real global preset (Default) so import isn't
 //      confused by the still-selected ghost row.
 //   6. Import the downloaded file via visible Import icon → hidden file
@@ -18,8 +18,7 @@
 //   7. Assert:
 //      (a) data/<user>/OpenAI Settings/ImportedFromCard.json exists
 //          (server /api/presets/save wrote it).
-//      (b) That file's body matches the exported JSON byte-for-byte
-//          (including extensions.luker.embedded_skills_source).
+//      (b) That file's body matches the exported JSON byte-for-byte.
 //      (c) The card's PNG chat_completion_preset block is unchanged
 //          (import did NOT touch the card).
 //      (d) The colliding global CardBoundExportSlot.json is unchanged
@@ -44,57 +43,12 @@ const SLOT_NAME = 'CardBoundExportSlot';
 const IMPORTED_NAME = 'ImportedFromCard';
 const SLOT_TEMPERATURE = 0.31;
 const GLOBAL_COLLIDING_TEMPERATURE = 0.99;
-const FIXTURE_SKILL_NAME = 'p52-roundtrip-skill';
-const FIXTURE_BODY_ANCHOR = '# Body anchor: roundtrip v1';
 
 async function exportSelectedPreset(page) {
     await openAiResponseConfigDrawer(page);
     const dl = page.waitForEvent('download', { timeout: 30_000 });
-    const popupClicker = (async () => {
-        try {
-            const popup = page
-                .locator('.popup:visible', { has: page.locator('.luker_skill_export_confirm') })
-                .last();
-            await popup.locator('.popup-button-ok').first().click({ timeout: 25_000 });
-        } catch (_) { /* no popup — ignore */ }
-    })();
     await page.locator('#export_oai_preset').click();
-    await popupClicker;
     return dl;
-}
-
-/**
- * Install a fixture skill into the given preset scope via the public
- * ctx.skills API. Uses the same inline-files-v1 payload shape as e2e #36.
- */
-async function installFixtureSkillInPresetScope(page, presetName, skillName, bodyAnchor) {
-    const payload = {
-        version: 1,
-        items: [{
-            bundleFormat: 'inline-files-v1',
-            name: skillName,
-            description: 'e2e #52 fixture — preset-scope skill for roundtrip.',
-            files: [{
-                path: 'SKILL.md',
-                encoding: 'utf8',
-                content: [
-                    '---',
-                    `name: ${skillName}`,
-                    'description: "e2e #52 fixture: preset-scope skill for roundtrip."',
-                    '---',
-                    '',
-                    '# Body',
-                    '',
-                    bodyAnchor,
-                    '',
-                ].join('\n'),
-            }],
-        }],
-    };
-    await page.evaluate(async ({ scope, payload }) => {
-        const ctx = window.Luker.getContext();
-        await ctx.skills.executeExtractEmbed({ payload, targetScope: scope, conflictStrategies: {} });
-    }, { scope: { kind: 'preset', name: presetName }, payload });
 }
 
 /**
@@ -170,19 +124,12 @@ test.describe('#52 — card-bound export → import roundtrip lands as new globa
         test.setTimeout(240_000);
         await awaitMainUI(page, server.baseURL);
 
-        await page.waitForFunction(() => {
-            const ctx = window.Luker?.getContext?.();
-            return !!ctx?.extensionSettings?.orchestrator;
-        }, { timeout: 20_000 });
-
         await selectCharacterByName(page, CARD_NAME);
         await page.waitForFunction(() => {
             const sel = document.querySelector('#settings_preset_openai');
             const opt = sel?.querySelector('option[data-luker-char-bound="1"]');
             return Boolean(opt) && String(sel.value) === String(opt.value);
         }, { timeout: 15_000 });
-
-        await installFixtureSkillInPresetScope(page, SLOT_NAME, FIXTURE_SKILL_NAME, FIXTURE_BODY_ANCHOR);
 
         // Export.
         const dl = await exportSelectedPreset(page);
@@ -197,13 +144,6 @@ test.describe('#52 — card-bound export → import roundtrip lands as new globa
         // would just match whatever body was exported, however wrong.
         expect(exportedBody.temperature).toBe(SLOT_TEMPERATURE);
         expect(exportedBody.temperature).not.toBe(GLOBAL_COLLIDING_TEMPERATURE);
-        // Same guard for the skills bundle — proves the export hook
-        // resolved the preset scope from the emitted name (slot name),
-        // not from the stale `oai_settings.preset_settings_openai`.
-        const embeddedItems = exportedBody?.extensions?.luker?.embedded_skills_source?.items;
-        const bundledNames = Array.isArray(embeddedItems) ? embeddedItems.map(i => i?.name) : [];
-        expect(bundledNames).toContain(FIXTURE_SKILL_NAME);
-
         // Record card slot state + colliding global mtime.
         const cardPath = path.join(server.dataRoot, 'default-user/characters', CARD_AVATAR);
         const cardBeforeJson = readPngCard(fs.readFileSync(cardPath));

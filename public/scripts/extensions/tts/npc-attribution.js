@@ -3,7 +3,7 @@
  *
  * Parses each message's quoted dialogue lines into speaker-attributed
  * segments via a single forced tool-call LLM round-trip, caches the
- * result in the floor-state store keyed by message id, and keeps the
+ * result in an in-memory cache keyed by message id, and keeps the
  * provider voiceMap topped up with any discovered NPC names so the
  * settings panel (and the playback queue) can resolve their voices.
  */
@@ -36,7 +36,7 @@ import {
 export { ATTRIBUTION_TOOL_PARAMETERS };
 
 const MODULE_NAME = 'tts-npc-attribution';
-const STATE_NAMESPACE = 'tts';
+const ATTRIBUTION_CACHE_LIMIT = 200;
 
 function buildUserPrompt(context, attributionMap, message) {
     const roster = buildRoster(context, attributionMap);
@@ -54,47 +54,20 @@ function buildUserPrompt(context, attributionMap, message) {
     ].join('\n\n');
 }
 
-let floorStatePromise = null;
 const inFlightParses = new Set();
 const warnedMessages = new Set();
-
-export async function getFloorStateInstance(context) {
-    if (!floorStatePromise) {
-        if (typeof context?.createFloorState !== 'function') {
-            throw new Error('[tts] createFloorState API is unavailable in extension context.');
-        }
-        floorStatePromise = context.createFloorState({ namespace: STATE_NAMESPACE })
-            .catch((err) => {
-                floorStatePromise = null;
-                throw err;
-            });
-    }
-    return floorStatePromise;
-}
+const attributionCache = new Map();
 
 export function resetFloorStateInstanceForTesting() {
-    floorStatePromise = null;
+    attributionCache.clear();
 }
 
 export async function loadAttributionMap(context) {
-    try {
-        const fs = await getFloorStateInstance(context);
-        const readyResult = await fs.ready();
-        if (readyResult && readyResult.ok === false) {
-            console.warn(`[${MODULE_NAME}] floor-state ready failed (${readyResult.reason}): ${readyResult.hint}`);
-            return {};
-        }
-        const getResult = await fs.get();
-        if (!getResult.ok) {
-            console.warn(`[${MODULE_NAME}] floor-state get failed (${getResult.reason}): ${getResult.hint}`);
-            return {};
-        }
-        const data = getResult.state;
-        return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-    } catch (error) {
-        console.warn(`[${MODULE_NAME}] floor-state unavailable, degrading to no cache`, error);
-        return {};
+    const out = {};
+    for (const [messageId, entry] of attributionCache) {
+        out[messageId] = entry;
     }
+    return out;
 }
 
 export function readAttributionFor(context, attributionMap, messageId) {
@@ -117,13 +90,13 @@ export async function commitAttribution(context, messageId, mesHash, segments) {
     if (!message) {
         return { ok: false, reason: 'message_missing' };
     }
-    const swipeIdRaw = message.swipe_id;
-    const swipeId = Number.isInteger(swipeIdRaw) && swipeIdRaw >= 0 ? swipeIdRaw : 0;
-    const fs = await getFloorStateInstance(context);
-    return fs.patch(
-        [{ op: 'add', path: `/${messageId}`, value: { mesHash, segments } }],
-        { floor: messageId, swipeId },
-    );
+    const key = String(messageId);
+    if (attributionCache.size >= ATTRIBUTION_CACHE_LIMIT && !attributionCache.has(key)) {
+        const oldest = attributionCache.keys().next().value;
+        if (oldest !== undefined) attributionCache.delete(oldest);
+    }
+    attributionCache.set(key, { mesHash, segments });
+    return { ok: true, state: { [key]: { mesHash, segments } } };
 }
 
 export function alignAttribution(toolSegments, quoteWindow) {
@@ -338,7 +311,7 @@ export async function parseAndCacheAttribution(context, messageId, { force = fal
         const commit = await commitAttribution(context, messageId, mesHash, segments);
         if (commit && commit.ok === false && !warnedMessages.has(messageId)) {
             warnedMessages.add(messageId);
-            console.warn(`[${MODULE_NAME}] floor-state commit rejected for message ${messageId} (${commit.reason}): ${commit.hint}`);
+            console.warn(`[${MODULE_NAME}] attribution commit rejected for message ${messageId} (${commit.reason}): ${commit.hint}`);
         }
         const providerName = extension_settings.tts.currentProvider;
         const addedVoices = await ensureNpcVoiceMapEntries(providerName,

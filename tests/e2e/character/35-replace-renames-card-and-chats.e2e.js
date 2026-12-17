@@ -14,7 +14,6 @@
 //     "<new name> - <stamp>"
 //   - character messages in the chat carry the new name
 //   - the current chat pointer follows the renamed file
-//   - card-apps/<old>/ moves to card-apps/<new>/
 //   - the renamed character and its chat survive a reload
 
 import { test, expect } from '../../harness/playwright.js';
@@ -94,12 +93,6 @@ test.describe('#35 — replace renames card identity and chats', () => {
             disableTagImportPopup({ dataRoot: server.dataRoot });
             writeEmbeddedCharacter({ dataRoot: server.dataRoot, avatarFile: ASH_AVATAR });
 
-            // CardApp content is keyed by the avatar base. It must move with
-            // the character or the app silently detaches after the rename.
-            const oldCardAppDir = resolve(server.dataRoot, 'default-user', 'card-apps', 'ash-rename');
-            mkdirSync(oldCardAppDir, { recursive: true });
-            writeFileSync(resolve(oldCardAppDir, 'index.js'), 'export default {};\n');
-
             await awaitMainUI(page, server.baseURL);
             await clickCharacterCard(page, ASH_NAME);
             await dismissAnyPopup(page);
@@ -157,11 +150,6 @@ test.describe('#35 — replace renames card identity and chats', () => {
             expect(messages.some(message => message?.mes?.includes('Ash looks up from a half-folded chart')), 'existing conversation survives the rename').toBe(true);
             expect(messages.some(message => message?.name === BRIALLEN_NAME), 'character messages carry the new name').toBe(true);
             expect(messages.some(message => message?.name === ASH_NAME), 'no character message keeps the old name').toBe(false);
-
-            const newCardAppDir = resolve(server.dataRoot, 'default-user', 'card-apps', BRIALLEN_NAME);
-            await expect.poll(() => existsSync(resolve(newCardAppDir, 'index.js')), { timeout: 10_000 })
-                .toBe(true);
-            expect(existsSync(oldCardAppDir), 'old CardApp directory is gone').toBe(false);
 
             const afterReplace = await page.evaluate(() => {
                 const ctx = window.Luker.getContext();

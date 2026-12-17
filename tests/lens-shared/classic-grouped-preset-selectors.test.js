@@ -83,7 +83,6 @@ jest.unstable_mockModule('../../public/scripts/i18n.js', () => ({
 }));
 
 const { initImpersonateSettingsUi } = await import('../../public/scripts/impersonate.js');
-const { pickTargetScope } = await import('../../public/scripts/skills/scope-picker.js');
 
 describe('classic grouped preset selectors wiring', () => {
     beforeEach(() => {
@@ -147,50 +146,4 @@ describe('classic grouped preset selectors wiring', () => {
         expect(select.value).toBe('NestedPreset');
     });
 
-    test('skills scope-picker enhances [data-skill-scope-preset] with multi-API groups inside dialog', async () => {
-        let popupInstance;
-        class DomPopup {
-            constructor(html, _type, _title, opts) {
-                this.opts = opts || {};
-                this.dlg = document.createElement('dialog');
-                this.dlg.setAttribute('open', '');
-                this.dlg.innerHTML = html;
-                document.body.appendChild(this.dlg);
-                popupInstance = this;
-            }
-            show() {
-                return new Promise((resolve) => { this._resolve = resolve; });
-            }
-        }
-
-        const ctx = {
-            ...makeContext(),
-            Popup: DomPopup,
-            POPUP_TYPE: { CONFIRM: 2 },
-            POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0 },
-        };
-
-        const promise = pickTargetScope(ctx, (s) => s, 'Move skill', { kind: 'preset', name: 'LoosePreset' });
-
-        const select = popupInstance.dlg.querySelector('[data-skill-scope-preset]');
-        expect(select.classList.contains('luker-gpselect-native')).toBe(true);
-
-        const trigger = select.closest('.luker-gpselect').querySelector('.luker-gpselect-trigger');
-        trigger.click();
-
-        // Panel mounts inside <dialog> and disambiguates multi-API root groups
-        const panel = popupInstance.dlg.querySelector('.luker-gpselect-panel');
-        expect(panel).not.toBeNull();
-        expect(panel.querySelector('.luker-gpselect-group[data-group-id="openai:g1"]')?.textContent).toContain('Story (openai)');
-        expect(panel.querySelector('.luker-gpselect-group[data-group-id="kobold:g1"]')?.textContent).toContain('Classic (kobold)');
-
-        // Select KoboldOne from kobold:g1 group
-        panel.querySelector('.luker-gpselect-group[data-group-id="kobold:g1"]').click();
-        panel.querySelector('.luker-gpselect-option[data-value="KoboldOne"]').click();
-        expect(select.value).toBe('KoboldOne');
-
-        expect(popupInstance.opts.onClosing({ result: 1, dlg: popupInstance.dlg })).toBe(true);
-        popupInstance._resolve(1);
-        await expect(promise).resolves.toEqual({ kind: 'preset', name: 'KoboldOne' });
-    });
 });

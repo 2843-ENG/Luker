@@ -98,8 +98,6 @@ const USER_DIR_TEMPLATE = Object.freeze({
     backups: 'backups',
     sysprompt: 'sysprompt',
     reasoning: 'reasoning',
-    cardApps: 'card-apps',
-    skills: 'skills',
 });
 
 function buildDirs(userRoot) {
@@ -182,11 +180,6 @@ function listFilesRel(root) {
             if (entry.name === 'content.log' || entry.name === 'access.log' || entry.name === 'cookie-secret.txt' || entry.name === 'luker-storage.sqlite' || entry.name === 'luker-storage.sqlite-wal' || entry.name === 'luker-storage.sqlite-shm') continue;
             if (entry.name === 'extensions' || entry.name === 'secrets.json') continue; // opt-in, off by default
             if (/^settings\.json\.backup-/.test(entry.name)) continue;
-            // card-apps/*/.git/ are independent per-CardApp git
-            // repos and are intentionally NOT synced. Skip them in the
-            // comparison so the verification doesn't fail on "missing on B"
-            // for paths that were never meant to cross.
-            if (entry.name === '.git' && entry.isDirectory()) continue;
             const abs = path.join(dir, entry.name);
             const rel = path.relative(root, abs);
             if (entry.isDirectory()) {

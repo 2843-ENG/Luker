@@ -1,9 +1,9 @@
 // Degenerate scenario: the character carries no current chat file (e.g.
-// right after import), so no source sidecar exists. The checkpoint itself
-// must still save; the settle/emit pair must NOT fire.
+// right after import), so no source target can be resolved. The checkpoint
+// itself must still save; CHAT_BRANCH_CREATED must NOT fire.
 
 import '@jest/globals';
-import { loadBookmarks, settleSpy, emitSpy, saveChatSpy, saveConditionalSpy } from './_mocks/checkpoint-module-stack.js';
+import { loadBookmarks, emitSpy, saveChatSpy, saveConditionalSpy } from './_mocks/checkpoint-module-stack.js';
 
 let bookmarks;
 beforeAll(async () => {
@@ -19,7 +19,6 @@ test('checkpoint without a resolvable source target still saves, but skips the e
     const name = await bookmarks.createNewBookmark(0, { forceName: 'Ckpt C' });
     expect(name).toBe('Ckpt C');
     expect(saveChatSpy).toHaveBeenCalledTimes(1);
-    expect(settleSpy).not.toHaveBeenCalled();
     expect(emitSpy).not.toHaveBeenCalled();
     expect(saveConditionalSpy).toHaveBeenCalledTimes(1);
 });

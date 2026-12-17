@@ -39,16 +39,6 @@ Luker supports dynamically loading model lists for multiple APIs, replacing hard
 
 Luker introduces the Hook Order extension, allowing users to customize the execution order of extension hooks. When multiple extensions listen to the same event, execution order can be controlled through priority settings, supporting third-party extension IDs and message events.
 
-## Character State API
-
-Luker provides character-level persistent state storage capabilities for extensions:
-
-- `getCharacterState(avatar, namespace)` — Get state data for a specified character under a specified namespace
-- `setCharacterState(avatar, namespace, data)` — Set character state data
-- `registerExtensionApi(name, api)` — Register a named API for other extensions to discover and call
-
-These APIs are exposed through the global context object, supporting loosely-coupled communication between extensions. Presets also support state storage with lifecycle hooks.
-
 ## Startup Performance Optimization
 
 Luker has made multiple performance optimizations to the startup process, including parallelized resource loading, preloading recent chat snapshots, lazy-loading chat indexes, and more.

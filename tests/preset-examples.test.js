@@ -36,14 +36,11 @@ function fakeContext({ installed = false, presets = null } = {}) {
 }
 
 describe('preset examples and built-in actions', () => {
-    test('maps director mode to agent-director and everything else to plugin-only', () => {
+    test('exposes only the plugin-only built-in preset', () => {
         expect(presetExamples.PRESET_EXAMPLES).toEqual(BUILTIN_PRESET_IDS);
-        expect(presetExamples.builtinIdForMode('director')).toBe('agent-director');
-        expect(presetExamples.builtinIdForMode('single')).toBe('plugin-only');
-        expect(presetExamples.builtinIdForMode('')).toBe('plugin-only');
-        expect(presetExamples.builtinRefForMode('director')).toBe(BUILTIN_PRESET_REFS.agentDirector);
-        expect(presetExamples.builtinRefForMode('single')).toBe(BUILTIN_PRESET_REFS.pluginOnly);
-        expect(presetExamples.builtinRefForMode('')).toBe(BUILTIN_PRESET_REFS.pluginOnly);
+        expect(presetExamples.PRESET_EXAMPLES).toEqual({ pluginOnly: 'plugin-only' });
+        expect(presetExamples.builtinIdForMode).toBeUndefined();
+        expect(presetExamples.builtinRefForMode).toBeUndefined();
     });
 
     test('exports openBuiltinPresetViewer from builtin-preset-viewer.js', () => {
@@ -89,21 +86,21 @@ describe('preset examples and built-in actions', () => {
     });
 
     test('copyBuiltinPresetToLibrary overwrites with select: false when overwrite confirmation is accepted', async () => {
-        const { context, manager } = fakeContext({ presets: ['agent-director'] });
+        const { context, manager } = fakeContext({ presets: ['plugin-only'] });
         const confirmOverwrite = jest.fn(async () => true);
         const fetchImpl = jest.fn(async () => ({ ok: true, json: async () => ({ temperature: 0.9, prompts: [] }) }));
 
         const res = await presetExamples.copyBuiltinPresetToLibrary(
-            BUILTIN_PRESET_IDS.agentDirector,
-            'agent-director',
+            BUILTIN_PRESET_IDS.pluginOnly,
+            'plugin-only',
             { context, fetchImpl, confirmOverwrite },
         );
 
-        expect(res).toEqual({ saved: true, name: 'agent-director' });
-        expect(confirmOverwrite).toHaveBeenCalledWith('agent-director');
+        expect(res).toEqual({ saved: true, name: 'plugin-only' });
+        expect(confirmOverwrite).toHaveBeenCalledWith('plugin-only');
         expect(manager.savePreset).toHaveBeenCalledWith(
-            'agent-director',
-            expect.objectContaining({ temperature: 0.9, name: 'agent-director' }),
+            'plugin-only',
+            expect.objectContaining({ temperature: 0.9, name: 'plugin-only' }),
             { select: false },
         );
     });
@@ -116,37 +113,5 @@ describe('preset examples and built-in actions', () => {
             .rejects.toThrow(/Unknown built-in preset/);
         await expect(presetExamples.copyBuiltinPresetToLibrary(BUILTIN_PRESET_REFS.pluginOnly, '   ', { context }))
             .rejects.toThrow(/empty/i);
-    });
-
-    test('openPresetDerivation opens preset workspace with mode and optional referencePreset', async () => {
-        const open = jest.fn(async () => ({ id: 'handle' }));
-        await expect(presetExamples.openPresetDerivation('jailbreak-only', {
-            referencePreset: BUILTIN_PRESET_REFS.pluginOnly,
-            workbench: { open },
-        })).resolves.toEqual({ id: 'handle' });
-
-        expect(open).toHaveBeenCalledWith({
-            page: 'ai',
-            ws: 'preset',
-            launch: {
-                presetMode: 'jailbreak-only',
-                referencePreset: BUILTIN_PRESET_REFS.pluginOnly,
-            },
-        });
-
-        open.mockClear();
-        await expect(presetExamples.openPresetDerivation('orchestrator-optimize', {
-            workbench: { open },
-        })).resolves.toEqual({ id: 'handle' });
-
-        expect(open).toHaveBeenCalledWith({
-            page: 'ai',
-            ws: 'preset',
-            launch: { presetMode: 'orchestrator-optimize' },
-        });
-    });
-
-    test('reports an unavailable Workbench instead of navigating elsewhere', async () => {
-        await expect(presetExamples.openPresetDerivation('jailbreak-only', { workbench: null })).rejects.toThrow('Workbench is unavailable.');
     });
 });

@@ -20,7 +20,6 @@ import {
     isCharacterFavorite,
     getCurrentChatDetails,
 } from '../script.js';
-import { settleBranchCreated } from './floor-state.js';
 import { humanizedDateTime } from './RossAscends-mods.js';
 import {
     DEFAULT_AUTO_MODE_DELAY,
@@ -295,7 +294,6 @@ export async function createBranch(mesId, { swipeId = null } = {}) {
             sourceTarget,
             targetTarget,
         };
-        await settleBranchCreated(branchPayload);
         await eventSource.emit(event_types.CHAT_BRANCH_CREATED, branchPayload);
     }
     // append to branches list if it exists
@@ -357,11 +355,8 @@ export async function createNewBookmark(mesId, { forceName = null } = {}) {
     }
 
     // A checkpoint chat is the same structural transition as a branch: a new
-    // chat file truncated at mesId, copied from the current chat. Chat-state
-    // sidecars do NOT follow the chat file automatically, so replay the
-    // branch settle/emit pair — without it, plugins with chat-bound state
-    // (memory graph) find an empty sidecar on the checkpoint and restart
-    // extraction from zero.
+    // chat file truncated at mesId, copied from the current chat. Emit the
+    // branch-created event so downstream listeners can react to the new chat.
     const { sourceTarget, targetTarget } = buildBranchChatStateTarget(name);
     const assistantMessageCount = countAssistantMessagesThroughIndex(mesId);
     if (sourceTarget && targetTarget) {
@@ -372,7 +367,6 @@ export async function createNewBookmark(mesId, { forceName = null } = {}) {
             sourceTarget,
             targetTarget,
         };
-        await settleBranchCreated(checkpointPayload);
         await eventSource.emit(event_types.CHAT_BRANCH_CREATED, checkpointPayload);
     }
 

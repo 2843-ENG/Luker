@@ -16,7 +16,6 @@ import {
     processUnsetSentinels,
     applyCharacterMergeUpdate,
     convertWorldInfoToCharacterBook,
-    removeBundledSkillsFromExport,
 } from '../src/characters/transforms.js';
 
 describe('buildV1StoredCard', () => {
@@ -508,56 +507,6 @@ describe('convertWorldInfoToCharacterBook', () => {
         expect(book.entries[1].extensions.probability).toBeNull();
         expect(book.entries[1].extensions.triggers).toEqual([]);
         expect(book.entries[1].extensions.ignore_budget).toBe(false);
-    });
-});
-
-describe('removeBundledSkillsFromExport', () => {
-    test('strips embedded_skills_source from card and all bound preset locations while keeping sibling fields', () => {
-        const makePreset = (temp) => ({
-            temperature: temp,
-            extensions: {
-                other: true,
-                luker: {
-                    embedded_skills_source: { version: 1, items: [] },
-                    keep_preset_flag: 'yes',
-                },
-            },
-        });
-
-        const char = {
-            data: {
-                name: 'Alice',
-                extensions: {
-                    luker: {
-                        embedded_skills_source: { version: 1, items: [] },
-                        dedicated_personas: [{ avatar: 'p.png', name: 'P' }],
-                        chat_completion_preset: {
-                            defaultPresetName: 'Night Watch',
-                            presets: [
-                                { name: 'Night Watch', preset: makePreset(0.8) },
-                                { name: 'Plain', preset: { temperature: 1 } },
-                            ],
-                            preset: makePreset(0.9),
-                        },
-                        bound_preset: makePreset(0.5),
-                        preset: makePreset(0.6),
-                    },
-                },
-            },
-        };
-
-        removeBundledSkillsFromExport(char);
-
-        const luker = char.data.extensions.luker;
-        expect(luker.embedded_skills_source).toBeUndefined();
-        expect(luker.dedicated_personas).toEqual([{ avatar: 'p.png', name: 'P' }]);
-        expect(luker.chat_completion_preset.presets[0].preset.extensions.luker.embedded_skills_source).toBeUndefined();
-        expect(luker.chat_completion_preset.presets[0].preset.extensions.luker.keep_preset_flag).toBe('yes');
-        expect(luker.chat_completion_preset.presets[0].preset.temperature).toBe(0.8);
-        expect(luker.chat_completion_preset.presets[1].preset).toEqual({ temperature: 1 });
-        expect(luker.chat_completion_preset.preset.extensions.luker.embedded_skills_source).toBeUndefined();
-        expect(luker.bound_preset.extensions.luker.embedded_skills_source).toBeUndefined();
-        expect(luker.preset.extensions.luker.embedded_skills_source).toBeUndefined();
     });
 });
 

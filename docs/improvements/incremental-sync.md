@@ -56,7 +56,7 @@ Deep merge means only fields included in the request are updated; unmentioned fi
 
 ## Integrity Hash Concurrent Conflict Detection
 
-After a write operation completes, the backend generates a new UUID, writes it to the [chat state file](/improvements/backend-storage#chat-state-file), and returns it in the response. The frontend caches this value and includes it in subsequent write requests:
+After a write operation completes, the backend generates a new UUID, writes it into the [chat metadata](/improvements/backend-storage#chat-state-file), and returns it in the response. The frontend caches this value and includes it in subsequent write requests:
 
 1. **Match** — Write executes normally, returns a new integrity UUID
 2. **Mismatch** — Returns `409 Conflict`, indicating the file has been modified by another source since the last operation
@@ -68,7 +68,7 @@ shape: sequence_diagram
 
 FE: "Frontend"
 BE: "Backend"
-State: "Chat state file"
+State: "Chat metadata"
 
 First write: integrity matches: {
   FE -> BE: "PATCH (carries integrity=A)"

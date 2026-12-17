@@ -23,30 +23,24 @@ describe('builtin-presets registry', () => {
 
     test('resolves empty, sentinel, builtin refs, and literal user names without shadowing', () => {
         expect(resolvePluginPresetRef('')).toBe(BUILTIN_PRESET_REFS.pluginOnly);
-        expect(resolvePluginPresetRef('  ', { defaultBuiltin: BUILTIN_PRESET_IDS.agentDirector }))
-            .toBe(BUILTIN_PRESET_REFS.agentDirector);
-        expect(resolvePluginPresetRef(null, { defaultBuiltin: BUILTIN_PRESET_REFS.agentDirector }))
-            .toBe(BUILTIN_PRESET_REFS.agentDirector);
+        expect(resolvePluginPresetRef('  ', { defaultBuiltin: BUILTIN_PRESET_IDS.pluginOnly }))
+            .toBe(BUILTIN_PRESET_REFS.pluginOnly);
+        expect(resolvePluginPresetRef(null, { defaultBuiltin: BUILTIN_PRESET_REFS.pluginOnly }))
+            .toBe(BUILTIN_PRESET_REFS.pluginOnly);
         expect(resolvePluginPresetRef(CURRENT_PRESET_SENTINEL)).toBe('');
         expect(resolvePluginPresetRef(BUILTIN_PRESET_REFS.pluginOnly)).toBe(BUILTIN_PRESET_REFS.pluginOnly);
-        expect(resolvePluginPresetRef(BUILTIN_PRESET_REFS.agentDirector)).toBe(BUILTIN_PRESET_REFS.agentDirector);
         expect(resolvePluginPresetRef('plugin-only')).toBe('plugin-only');
-        expect(resolvePluginPresetRef('agent-director')).toBe('agent-director');
         expect(resolvePluginPresetRef('my-custom')).toBe('my-custom');
         expect(() => resolvePluginPresetRef('luker:builtin:unknown')).toThrow(/Unknown built-in preset/);
     });
 
-    test('exposes immutable metadata for plugin-only and agent-director', () => {
+    test('exposes immutable metadata for plugin-only', () => {
         const metas = listBuiltinPresetMetas();
         expect(Object.isFrozen(metas)).toBe(true);
         expect(Object.isFrozen(metas[0])).toBe(true);
-        expect(metas.map(m => m.ref)).toEqual([
-            BUILTIN_PRESET_REFS.pluginOnly,
-            BUILTIN_PRESET_REFS.agentDirector,
-        ]);
-        expect(getBuiltinPresetMeta(BUILTIN_PRESET_REFS.agentDirector)?.url).toBe('/presets/agent-director.json');
+        expect(metas.map(m => m.ref)).toEqual([BUILTIN_PRESET_REFS.pluginOnly]);
+        expect(getBuiltinPresetMeta(BUILTIN_PRESET_REFS.pluginOnly)?.url).toBe('/presets/plugin-only.json');
         expect(getBuiltinPresetMeta(BUILTIN_PRESET_IDS.pluginOnly)?.defaultDeriveMode).toBe('jailbreak-only');
-        expect(getBuiltinPresetMeta(BUILTIN_PRESET_IDS.agentDirector)?.defaultDeriveMode).toBe('orchestrator-optimize');
         expect(getBuiltinPresetMeta('luker:builtin:unknown')).toBeNull();
         expect(isBuiltinPresetRef(BUILTIN_PRESET_REFS.pluginOnly)).toBe(true);
         expect(isBuiltinPresetRef('plugin-only')).toBe(false);
@@ -54,7 +48,6 @@ describe('builtin-presets registry', () => {
         expect(isAnyBuiltinPresetRefSyntax('luker:builtin:unknown')).toBe(true);
         expect(isAnyBuiltinPresetRefSyntax('plugin-only')).toBe(false);
         expect(parseBuiltinPresetId(BUILTIN_PRESET_REFS.pluginOnly)).toBe('plugin-only');
-        expect(parseBuiltinPresetId(BUILTIN_PRESET_IDS.agentDirector)).toBe('agent-director');
         expect(parseBuiltinPresetId('luker:builtin:unknown')).toBe('');
         expect(isCurrentPresetSentinel(CURRENT_PRESET_SENTINEL)).toBe(true);
         expect(isCurrentPresetSentinel('')).toBe(false);
@@ -87,19 +80,15 @@ describe('builtin-presets registry', () => {
     });
 
     test('preloads all built-ins via ensureAllBuiltinPresetsLoaded', async () => {
-        const fetchImpl = jest.fn(async (url) => ({
+        const fetchImpl = jest.fn(async () => ({
             ok: true,
-            json: async () => ({
-                temperature: url.includes('agent-director') ? 0.8 : 1,
-                prompts: [],
-            }),
+            json: async () => ({ temperature: 1, prompts: [] }),
         }));
 
         await ensureAllBuiltinPresetsLoaded({ fetchImpl });
 
-        expect(fetchImpl).toHaveBeenCalledTimes(2);
+        expect(fetchImpl).toHaveBeenCalledTimes(1);
         expect(getBuiltinPresetSync(BUILTIN_PRESET_REFS.pluginOnly)?.temperature).toBe(1);
-        expect(getBuiltinPresetSync(BUILTIN_PRESET_REFS.agentDirector)?.temperature).toBe(0.8);
     });
 
     test('fails loudly on HTTP/parse/shape error and does not poison cache for subsequent retries', async () => {

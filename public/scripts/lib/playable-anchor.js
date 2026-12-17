@@ -7,13 +7,13 @@
  * managed entries).
  *
  * An anchor identifies a user turn by its 0-based `chatIndex` in the
- * live `chat[]` array — the same coordinate system `floor-state` uses
+ * live `chat[]` array — the same coordinate system message mutations use
  * for `commit.floor` — plus the stringified cyrb53 of the message text.
  *
  * Deliberately ignores `is_system`: `/hide` toggles `is_system` on
  * existing turns in place without shifting `chat[]` indices, while every
  * structural mutation (delete / insert / move / clone) settles
- * `floor-state` from `fromFloor`.
+ * message helpers from `fromFloor`.
  */
 
 import { getStringHash } from './string-hash.js';

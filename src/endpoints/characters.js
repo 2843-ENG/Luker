@@ -20,7 +20,6 @@ import {
     bulkMergeCharacterAttributes,
     createCharacter,
     deleteCharacter,
-    deleteCharacterState,
     duplicateCharacter,
     editCharacter,
     editCharacterAttribute,
@@ -30,18 +29,13 @@ import {
     getCharacterResourceView,
     getCharacterRuntimeMeta,
     getCharacterSnapshot,
-    getCharacterState,
-    getCharacterStateBatch,
     getCharactersSnapshot,
     importCharacter,
     listCharacterChats,
     mergeCharacterAttributes,
     patchCharacter,
-    patchCharacterState,
     renameCharacter,
-    setCharacterState,
 } from '../characters/service.js';
-import { normalizeCharacterStateNamespace } from '../characters/state.js';
 import { sendJsonResource, sendPrivateRepresentation, sendResourceReadError } from '../http-resource-cache.js';
 import validateAvatarUrlMiddleware, { forbiddenRegExp, getFileNameValidationFunction } from '../middleware/validateFileName.js';
 import {
@@ -132,23 +126,6 @@ function handleResourceReadError(response, avatar, logLabel, error) {
     }
     console.error(logLabel, error);
     return sendResourceReadError(response, { code: 'read_failed', resource: `character:${avatar}`, detail: error.message, status: 500 });
-}
-
-function requireSanitizedStateTarget(request, response, { requireNamespace = true } = {}) {
-    const avatarUrl = sanitize(String(request.body?.avatar_url || '').trim());
-    if (!avatarUrl) {
-        response.status(400).send({ error: 'Expected body.avatar_url string.' });
-        return null;
-    }
-    if (!requireNamespace) {
-        return { avatarUrl, namespace: '' };
-    }
-    const namespace = normalizeCharacterStateNamespace(request.body?.namespace);
-    if (!namespace) {
-        response.status(400).send({ error: 'Expected body.namespace string.' });
-        return null;
-    }
-    return { avatarUrl, namespace };
 }
 
 router.post('/create', getFileNameValidationFunction('file_name'), characterWrite(async function (request, response) {
@@ -504,10 +481,12 @@ router.post('/get', validateAvatarUrlMiddleware, async function (request, respon
 });
 
 router.post('/snapshot', validateAvatarUrlMiddleware, async function (request, response) {
-    const target = requireSanitizedStateTarget(request, response, { requireNamespace: false });
-    if (!target) return;
+    const avatarUrl = sanitize(String(request.body?.avatar_url || '').trim());
+    if (!avatarUrl) {
+        return response.status(400).send({ error: 'Expected body.avatar_url string.' });
+    }
     try {
-        const snapshot = await getCharacterSnapshot(ownerFromRequest(request), target.avatarUrl);
+        const snapshot = await getCharacterSnapshot(ownerFromRequest(request), avatarUrl);
         return response.send({ ok: true, ...snapshot });
     } catch (error) {
         if (error instanceof CharacterNotFoundError) {
@@ -517,157 +496,6 @@ router.post('/snapshot', validateAvatarUrlMiddleware, async function (request, r
             return response.status(400).send({ error: error.message });
         }
         console.error('Error creating character snapshot:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.get('/state/get', async function (request, response) {
-    const target = getQueryCharacterAvatar(request, response);
-    if (!target) return;
-    const namespace = normalizeCharacterStateNamespace(request.query?.namespace);
-    if (!namespace) {
-        return sendResourceReadError(response, {
-            code: 'invalid_args',
-            resource: `character-state:${target.avatar}:`,
-            detail: 'Expected a state namespace.',
-            status: 400,
-        });
-    }
-    const resource = `character-state:${target.avatar}:${namespace}`;
-    try {
-        const data = await getCharacterState(ownerFromRequest(request), target.avatar, namespace);
-        return sendJsonResource(request, response, { resource, value: { ok: true, data } });
-    } catch (error) {
-        if (error instanceof CharacterValidationError) {
-            return sendResourceReadError(response, {
-                code: 'invalid_args',
-                resource,
-                detail: error.message,
-                status: 400,
-            });
-        }
-        console.error('Error reading character state sidecar:', error);
-        return sendResourceReadError(response, {
-            code: 'read_failed',
-            resource,
-            detail: error.message,
-            status: 500,
-        });
-    }
-});
-
-router.post('/state/get', validateAvatarUrlMiddleware, async function (request, response) {
-    const target = requireSanitizedStateTarget(request, response);
-    if (!target) return;
-    try {
-        const data = await getCharacterState(ownerFromRequest(request), target.avatarUrl, target.namespace);
-        return response.send({ ok: true, data });
-    } catch (error) {
-        if (error instanceof CharacterValidationError) {
-            return response.status(400).send({ error: error.message });
-        }
-        console.error('Error reading character state sidecar:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/get-batch', validateAvatarUrlMiddleware, async function (request, response) {
-    const target = requireSanitizedStateTarget(request, response, { requireNamespace: false });
-    if (!target) return;
-    try {
-        const data = await getCharacterStateBatch(ownerFromRequest(request), target.avatarUrl, request.body?.namespaces);
-        return response.send({ ok: true, data });
-    } catch (error) {
-        if (error instanceof CharacterValidationError) {
-            return response.status(400).send({ error: error.message });
-        }
-        console.error('Error reading character state sidecars:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/set', validateAvatarUrlMiddleware, async function (request, response) {
-    const target = requireSanitizedStateTarget(request, response);
-    if (!target) return;
-    const state = request.body?.data;
-    if (!_.isObjectLike(state) || Array.isArray(state)) {
-        return response.status(400).send({ error: 'Expected body.data object.' });
-    }
-    try {
-        await setCharacterState(ownerFromRequest(request), {
-            avatarUrl: target.avatarUrl,
-            namespace: target.namespace,
-            data: state,
-            syncGate: false,
-        });
-        return response.send({ ok: true });
-    } catch (error) {
-        if (error instanceof CharacterNotFoundError) {
-            return response.status(404).send({ error: 'Character not found.' });
-        }
-        if (error instanceof CharacterValidationError) {
-            return response.status(400).send({ error: error.message });
-        }
-        console.error('Error writing character state sidecar:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/patch', validateAvatarUrlMiddleware, async function (request, response) {
-    const target = requireSanitizedStateTarget(request, response);
-    if (!target) return;
-    const operations = Array.isArray(request.body?.operations)
-        ? request.body.operations
-        : (_.isObjectLike(request.body?.operation) ? [request.body.operation] : []);
-    if (operations.length === 0) {
-        return response.status(400).send({ error: 'No character state patch operations found. Expected body.operations or body.operation.' });
-    }
-
-    try {
-        const result = await patchCharacterState(ownerFromRequest(request), {
-            avatarUrl: target.avatarUrl,
-            namespace: target.namespace,
-            operations,
-            syncGate: false,
-        });
-        return response.send({
-            ok: true,
-            applied: result.applied,
-            created: result.created,
-        });
-    } catch (error) {
-        if (error instanceof PatchTestFailedError || error instanceof PatchMissingParentError) {
-            return response.status(409).send({ error: 'Character state patch conflict.' });
-        }
-        if (error instanceof UnsupportedPatchOpError) {
-            return response.status(400).send({ error: 'Invalid character state patch payload.' });
-        }
-        if (error instanceof CharacterNotFoundError) {
-            return response.status(404).send({ error: 'Character not found.' });
-        }
-        if (error instanceof CharacterValidationError) {
-            return response.status(400).send({ error: error.message });
-        }
-        console.error('Error patching character state sidecar:', error);
-        return response.status(500).send({ error: true });
-    }
-});
-
-router.post('/state/delete', validateAvatarUrlMiddleware, async function (request, response) {
-    const target = requireSanitizedStateTarget(request, response);
-    if (!target) return;
-    try {
-        const { deleted } = await deleteCharacterState(ownerFromRequest(request), {
-            avatarUrl: target.avatarUrl,
-            namespace: target.namespace,
-            syncGate: false,
-        });
-        return response.send({ ok: true, deleted });
-    } catch (error) {
-        if (error instanceof CharacterValidationError) {
-            return response.status(400).send({ error: error.message });
-        }
-        console.error('Error deleting character state sidecar:', error);
         return response.status(500).send({ error: true });
     }
 });
@@ -761,7 +589,6 @@ router.post('/export', validateAvatarUrlMiddleware, async function (request, res
 
         const result = await exportCharacter(ownerFromRequest(request), avatarUrl, {
             format: request.body.format,
-            includeSkills: request.body.includeSkills === true,
         });
         if (result.warnings.length > 0) {
             const payload = JSON.stringify(result.warnings);

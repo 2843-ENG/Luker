@@ -5,7 +5,7 @@ import { readCommitFiles, readBlobBytes } from '../../../src/sync/pipeline/git-t
 import { s3Fixture, createReadyWorldBook, selectReadyWorldBook, reloadS3Page, registryOf } from '../_lib/sync-s3.js';
 import { pair, manual, entryOf, pathsOf, assertLocal } from '../_lib/s3-races.js';
 import { addWorldEntry } from '../_lib/ui-worldinfo.js';
-import { restoreChatCorpus, editCorpusChat, readChat, readChatData, COMPANIONS } from '../_lib/s3-chat.js';
+import { restoreChatCorpus, editCorpusChat, readChat } from '../_lib/s3-chat.js';
 import { inheritedEpoch } from '../_lib/s3-inherited.js';
 import { openLanSyncPanel, closeAllPopups, clickSyncNow, readUserFile, waitForSyncPopup, syncPopup,
     listPopupConflicts, conflictOtherSide, chooseConflictVersion, applyConflictChoices,
@@ -137,9 +137,8 @@ test('S3 undo creates a forward commit, propagates the revert and retains a late
 
 test('group DOM editing guards the loaded record rather than rendering defaults', async ({ browser }, testInfo) => {
     const device = await fixture.device(browser, 'group-dom-patch');
-    // This endpoint regression owns only the message patch and a neutral
-    // companion. The SQL matrix independently retains its strict MG checks.
-    await restoreChatCorpus(device, testInfo, { companions: { iter_studio: COMPANIONS.iter_studio } });
+    // This endpoint regression owns only the message patch.
+    await restoreChatCorpus(device, testInfo);
     const rel = 'group chats/gc1.jsonl';
     const before = await readChat(device.page, rel);
     await editCorpusChat(device, rel, 'A group edit after loading');
@@ -147,5 +146,4 @@ test('group DOM editing guards the loaded record rather than rendering defaults'
     const after = await readChat(device.page, rel);
     expect(after.slice(1, 3)).toEqual(before.slice(1, 3));
     expect(after[3].mes).toBe('Another group edit after reloading');
-    expect(await readChatData(device.page, '/api/chats/state/get', { is_group: true, id: 'gc1', namespace: 'iter_studio' })).toEqual({ ok: true, data: COMPANIONS.iter_studio });
 });

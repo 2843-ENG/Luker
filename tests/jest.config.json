@@ -20,7 +20,6 @@
                 "/frontend/",
                 "/tests/storage/",
                 "/tests/sync/",
-                "/tests/endpoints/character-export-skills.test.js",
                 "/tests/endpoints/users-admin-global-extensions.test.js"
             ],
             "moduleNameMapper": {
@@ -49,7 +48,6 @@
             "testMatch": [
                 "<rootDir>/storage/**/?(*.)+(test).js",
                 "<rootDir>/sync/**/?(*.)+(test).js",
-                "<rootDir>/endpoints/character-export-skills.test.js",
                 "<rootDir>/endpoints/users-admin-global-extensions.test.js"
             ],
             "testPathIgnorePatterns": [
@@ -92,7 +90,6 @@
             "testMatch": [
                 "<rootDir>/storage/**/?(*.)+(test).js",
                 "<rootDir>/sync/**/?(*.)+(test).js",
-                "<rootDir>/endpoints/character-export-skills.test.js",
                 "<rootDir>/endpoints/users-admin-global-extensions.test.js"
             ],
             "testPathIgnorePatterns": [

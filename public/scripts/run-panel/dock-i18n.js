@@ -76,8 +76,6 @@ const TOOLS = {
     dispatch_inline_subagent: 'Dispatch a temporary agent',
     await_subagents: 'Wait for agents',
     cancel_subagent: 'Cancel an agent',
-    skill_read: 'Read a skill',
-    skill_list: 'List skills',
     chat_read: 'Read the chat',
     lorebook_world_book_list: 'List lorebooks',
     message_write: 'Write the text',

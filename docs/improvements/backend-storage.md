@@ -17,20 +17,20 @@ Luker thoroughly solves these problems through backend real-time storage.
 
 All data changes arriving at the backend through [Incremental Sync](/improvements/incremental-sync) endpoints are immediately written to disk. The backend does not use in-memory caching or delayed writes — after each append, patch, or metadata update operation completes, the data is safely persisted to the file system.
 
-After the write completes, the backend updates the chat state file, recording the new integrity UUID and timestamp, ensuring subsequent operations can correctly detect concurrent conflicts.
+After the write completes, the backend updates the chat's integrity metadata, recording the new integrity UUID and timestamp, ensuring subsequent operations can correctly detect concurrent conflicts.
 
-## Chat State File {#chat-state-file}
+## Chat Metadata and Integrity {#chat-state-file}
 
-Each chat file has a corresponding state file stored in the same directory as the chat file. The state file records:
+Each chat keeps its sync metadata together with its messages. The record carries:
 
-- **integrity** — The current file's integrity UUID, used for [concurrent conflict detection](/improvements/incremental-sync#integrity-hash-concurrent-conflict-detection)
+- **integrity** — The current chat's integrity UUID, used for [concurrent conflict detection](/improvements/incremental-sync#integrity-hash-concurrent-conflict-detection)
 - **updated_at** — Timestamp of the last write
 
-The state file is stored separately from the chat file, avoiding full-file rewrites caused by frequently updating the integrity value within the chat file.
+The integrity UUID lives in `chat_metadata.integrity` inside the chat itself, so no separate sidecar file is required. Legacy `.luker-state.*.json` sidecar files left by older versions are ignored.
 
-Each chat has a message record plus sync metadata and per-plugin namespace state. They are stored together and move, back up and restore with the chat.
+Each chat has a message record plus sync metadata. They are stored together and move, back up and restore with the chat.
 
-If the state file doesn't exist (e.g., chats migrated from older versions), the system automatically falls back and creates the state file on the first write.
+If a chat has no integrity value yet (e.g., chats migrated from older versions), the system assigns one on the first write.
 
 ## Generation Acknowledge
 
@@ -69,7 +69,7 @@ When multiple write operations are triggered close together (e.g., rapid message
 
 1. Frontend write tasks are queued in arrival order
 2. Tasks are executed one by one against incremental endpoints
-3. After each successful write, the backend updates the integrity UUID in the chat state file
+3. After each successful write, the backend updates the integrity UUID in the chat metadata
 4. If a queued request carries stale integrity, the backend returns `409 Conflict`
 
 This client-side serialization plus backend integrity validation keeps writes ordered without relying on a backend in-memory write queue.
@@ -80,7 +80,7 @@ Backend real-time storage works closely with [Incremental Sync](/improvements/in
 
 - Incremental sync handles "what to transmit" — only transmitting changed data
 - Backend real-time storage handles "how to store" — ensuring data is safely persisted
-- The chat state file bridges the two — coordinating frontend and backend state through the integrity UUID
+- The integrity UUID bridges the two — coordinating frontend and backend state
 
 Together, they form the foundation of Luker's data safety infrastructure.
 

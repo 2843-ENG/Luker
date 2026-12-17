@@ -79,15 +79,12 @@ This function does **not** return API endpoint, model, or secret information. To
 
 ### presets.builtins
 
-Platform registry for Luker's read-only built-in plugin presets (`plugin-only` and `agent-director`). Built-in presets are fetched on demand, cached in memory with connection fields stripped, and consumed by `generateTask`, `generateTaskStream`, `buildPresetAwarePromptMessages`, and `isStreamingPresetEnabled` without installing files into the user's preset list.
+Platform registry for Luker's read-only built-in plugin presets (`plugin-only`). Built-in presets are fetched on demand, cached in memory with connection fields stripped, and consumed by `generateTask`, `generateTaskStream`, `buildPresetAwarePromptMessages`, and `isStreamingPresetEnabled` without installing files into the user's preset list.
 
 ```ts
 presets.builtins: {
-  IDS: { pluginOnly: 'plugin-only', agentDirector: 'agent-director' },
-  REFS: {
-    pluginOnly: 'luker:builtin:plugin-only',
-    agentDirector: 'luker:builtin:agent-director',
-  },
+  IDS: { pluginOnly: 'plugin-only' },
+  REFS: { pluginOnly: 'luker:builtin:plugin-only' },
   CURRENT_PRESET_SENTINEL: 'luker:current-preset',
   list(): ReadonlyArray<BuiltinPresetMeta>,
   getMeta(refOrId: string): BuiltinPresetMeta | null,
@@ -95,7 +92,7 @@ presets.builtins: {
   isCurrentPresetSentinel(value: unknown): boolean,
   resolvePluginPreset(
     rawValue: unknown,
-    opts?: { defaultBuiltin?: 'plugin-only' | 'agent-director' | string },
+    opts?: { defaultBuiltin?: 'plugin-only' | string },
   ): string,
   ensureLoaded(
     refOrId: string,
@@ -134,138 +131,11 @@ const result = await ctx.generateTask({
 });
 ```
 
-### presets.state
-
-Plugin runtime/session data bound to a preset. Preset state lives next to the preset on disk and is NOT exported with the preset itself — they are strictly for plugin-side runtime state (e.g., the orchestrator's per-preset agent override, the preset assistant's last-used template). Do not place plugin data in the preset body; use `presets.state.*` instead.
-
-All methods accept `options.target` (a `PresetRef`) and `options.collection` for cross-preset reads/writes; both default to the currently selected preset.
-
-::: warning Behavior change (2026-06-28)
-Preset state read/write APIs (`get`, `getBatch`, `update`, `patch`, `delete`, `deleteAll`) no longer throw on HTTP failures. They now return a `{ok, ...}` result object (matching the chat-state pattern). If your plugin previously wrote `try { await ctx.presets.state.get(...) } catch (e) { ... }`, switch to `if (!result.ok) { ... }`.
-:::
-
-#### presets.state.get
-
-```ts
-presets.state.get(
-  namespace: string,
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true, state: object | null }
-  | { ok: false, state: null, reason: string, hint: string }
->
-```
-
-Reads the preset state for a given namespace. On success returns `{ok: true, state}` where `state` is the stored value or `null` if no data exists for that namespace. On failure returns `{ok: false, state: null, reason, hint}` — see [Error reasons](#error-reasons-1) below.
-
-#### presets.state.getBatch
-
-```ts
-presets.state.getBatch(
-  namespaces: string[],
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true, results: Map<string, { ok: true, state: object | null }> }
-  | { ok: false, results: Map<string, never>, reason: string, hint: string }
->
-```
-
-Reads preset state for multiple namespaces in batch. On success returns `{ok: true, results}` where `results` is a `Map` keyed by namespace; each entry is `{ok: true, state}` and missing namespaces map to `{ok: true, state: null}`. On failure (no active preset, transport error, HTTP error) returns `{ok: false, results: <empty Map>, reason, hint}`.
-
-#### presets.state.update
-
-```ts
-presets.state.update(
-  namespace: string,
-  updater: (current: any) => any,
-  options?: { target?: PresetRef, collection?: string, maxOperations?: number, maxRetries?: number }
-): Promise<
-  | { ok: true, state: object | null, updated: boolean }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-**Recommended read-modify-write approach.** The `updater` function receives the current state (`{}` when none exists) and returns the new state. The system computes the minimal incremental patch internally, so only the changed slice is transmitted. Returning `null` / `undefined` is treated as "no change" and resolves with `{ok: true, updated: false}`. 409 conflicts (concurrent edit) are retried automatically; the retry budget is controlled by `options.maxRetries` (default 1). On failure returns `{ok: false, reason, hint}` — see [Error reasons](#error-reasons-1) below. This function never throws; exceptions inside the reducer are caught and surfaced as `reason: 'VALIDATION_ARGS'`.
-
-```js
-await context.presets.state.update('my-plugin', (current = {}) => ({
-  ...current,
-  lastUsedTemplate: 'compact',
-  updatedAt: Date.now(),
-}));
-```
-
-#### presets.state.patch
-
-```ts
-presets.state.patch(
-  namespace: string,
-  operations: object[],
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-Applies RFC 6902 patch operations directly. Prefer `update()` for typical read-modify-write flows; use `patch()` only when the operation list is already available (e.g., re-applying a previously computed diff). On success returns `{ok: true}`; on failure returns `{ok: false, reason, hint}` — see [Error reasons](#error-reasons-1) below.
-
-#### presets.state.delete
-
-```ts
-presets.state.delete(
-  namespace: string,
-  options?: { target?: PresetRef, collection?: string }
-): Promise<
-  | { ok: true }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-Deletes the preset state for a given namespace. Idempotent — succeeds when no state exists. On success returns `{ok: true}`; on failure returns `{ok: false, reason, hint}` — see [Error reasons](#error-reasons-1) below.
-
-#### presets.state.deleteAll
-
-```ts
-presets.state.deleteAll(target?: PresetRef | string | null): Promise<
-  | { ok: true }
-  | { ok: false, reason: string, hint: string }
->
-```
-
-Wipes every namespace under the given preset. Use sparingly — typically only when the preset itself is being deleted or reset. On success returns `{ok: true}`; on failure returns `{ok: false, reason, hint}` — see [Error reasons](#error-reasons-1) below.
-
-#### Best Practices
-
-- Use `presets.state.update()` for read-modify-write instead of manually chaining `get()` + a full overwrite — the helper transmits only the diff and handles the 409 retry.
-- Keep payloads as JSON-serializable plain objects; arrays and primitives at the top level are not supported.
-- One namespace per logical state slice; don't pack unrelated data under a single namespace.
-- Handle `ok: false` return values to keep your plugin UI resilient — switch on `reason` rather than translating `hint` (see [Error reasons](#error-reasons-1)).
-
-#### Error reasons
-
-Preset state read/write methods (`get`, `getBatch`, `update`, `patch`, `delete`, `deleteAll`) return `{ok: false, reason, hint}` on failure. The `reason` field uses the same vocabulary as [Chat State](/development/extension-api/chat-and-state#error-reasons):
-
-| Reason | When it fires | Suggested handling |
-|---|---|---|
-| `VALIDATION_ARGS` | Bad arguments (empty namespace, non-function updater, non-array operations, reducer threw) | Fix caller — this is a programmer bug |
-| `VALIDATION_TARGET` | No active preset (apiId/name resolution failed) | Skip the write, retry once a preset is selected |
-| `VALIDATION_COMMIT` | floor-state only (not applicable to preset state) | — |
-| `INSTANCE_DESTROYED` | floor-state only (not applicable to preset state) | — |
-| `CONFLICT` | HTTP 409 even after retry | Re-read current state and try again |
-| `HTTP_ERROR` | Other non-2xx response | Inspect `hint` for the status code, user-visible toast acceptable |
-| `TRANSPORT_ERROR` | fetch threw (network, CORS, abort) | Retry or surface network error to user |
-| `REPLAY_BROKEN` | floor-state only (not applicable to preset state) | — |
-| `LOG_WRITE_FAILED` | floor-state only (not applicable to preset state) | — |
-
-The `hint` field is English, no longer than 120 characters, and contains actionable diagnostic info. It is not localized — surface a localized message to users by switching on `reason`, not by translating `hint`.
-
 ### Usage Rules
 
 - `list()` and `getSelected()` only return saved presets
 - Use `getLive()` for the preset currently being edited
 - Runtime presets bound to a Character Card are not considered "saved" — `getSelected()` returns `null`, but `getLive()` can still read them
-- Do not place plugin runtime data in the preset body; use `presets.state.*` instead
 
 ## Prompt and World Info Assembly
 
@@ -308,7 +178,7 @@ Assembles plugin messages into a prompt message list ready to be sent to an API,
 - If `runtimeWorldInfo` is provided, World Info entries are injected at the corresponding positions
 - If `promptPresetName` is specified, that preset's prompt template is used instead of the current preset
 
-**Practical Example** (based on the Memory Graph plugin's recall flow):
+**Practical Example**:
 
 ```js
 // 1. First resolve World Info activation results
@@ -324,7 +194,7 @@ const runtimeWorldInfo = await context.resolveWorldInfoForMessages(
 // 2. Assemble the prompt
 const promptMessages = context.buildPresetAwarePromptMessages({
   messages: [
-    { role: 'system', content: 'You are a memory analysis assistant...' },
+    { role: 'system', content: 'You are a text analysis assistant...' },
     { role: 'user', content: 'Please analyze the key information in the following conversation...' },
   ],
   envelopeOptions: {
@@ -344,7 +214,7 @@ const response = await sendOpenAIRequest('quiet', promptMessages, signal, {
 ```
 
 ::: tip About the Post-Activation Hook (postActivationHook)
-The `postActivationHook` parameter of `resolveWorldInfoForMessages` allows you to make arbitrary modifications to entries after World Info activation but before injection — including modifying content, adjusting injection positions and depth, or even adding/removing entries. The hook receives the fully normalized World Info payload and returns the modified version. For example, the Memory Graph plugin uses this hook to rewrite depth-type World Info entries to the after position, preventing them from being inserted into the chat depth and interfering with the plugin's own instructions.
+The `postActivationHook` parameter of `resolveWorldInfoForMessages` allows you to make arbitrary modifications to entries after World Info activation but before injection — including modifying content, adjusting injection positions and depth, or even adding/removing entries. The hook receives the fully normalized World Info payload and returns the modified version. For example, a plugin can use this hook to rewrite depth-type World Info entries to the after position, preventing them from being inserted into the chat depth and interfering with the plugin's own instructions.
 
 `generateTask` accepts the same hook and applies it during its internal World Info resolution. The primitive below remains available when you assemble the prompt manually.
 :::

@@ -335,7 +335,6 @@ describe('isGatedPath', () => {
             '/api/themes/save', '/api/themes/delete', '/api/quick-replies/save', '/api/moving-ui/save',
             '/api/worldinfo/edit', '/api/worldinfo/import', '/api/characters/edit', '/api/characters/create',
             '/api/characters/delete', '/api/users/me/settings/save',
-            '/api/state/set', '/api/state/patch', '/api/state/delete',
         ];
         for (const p of gated) expect(isGatedPath(p)).toBe(true);
     });
@@ -343,10 +342,9 @@ describe('isGatedPath', () => {
     test('does NOT match read-only paths', () => {
         const allowed = [
             '/api/chats/get', '/api/chats/recent', '/api/chats/search', '/api/chats/export',
-            '/api/chats/state/get', '/api/chats/state/get-batch', '/api/settings/get', '/api/settings/bootstrap',
-            '/api/settings/get-snapshots', '/api/presets/state/get', '/api/presets/state/get-batch',
+            '/api/settings/get', '/api/settings/bootstrap',
+            '/api/settings/get-snapshots',
             '/api/worldinfo/get', '/api/worldinfo/list', '/api/characters/all', '/api/characters/get', '/api/characters/chats',
-            '/api/state/get', '/api/state/get-batch',
         ];
         for (const p of allowed) expect(isGatedPath(p)).toBe(false);
     });
@@ -543,9 +541,6 @@ describe('gate coverage', () => {
     test.each([
         ['/api/groups/create', true], ['/api/groups/edit', true], ['/api/groups/delete', true],
         ['/api/chats/merge', true], ['/api/chats/group/split', true],
-        ['/api/card-app/char-1/index.html', true], ['/api/card-app/char-1/rename', true],
-        ['/api/skills/global/my-skill/file/write', true], ['/api/skills/global', true], ['/api/skills/import-bundled', true],
-        ['/api/skills/pack-for-embed', false], ['/api/skills/extract-embed/preview', false],
         ['/api/images/upload', true], ['/api/images/delete', true],
         ['/api/sprites/upload', true], ['/api/sprites/upload-zip', true], ['/api/sprites/delete', true],
         ['/api/image-metadata/folders/create', true], ['/api/image-metadata/cleanup', true],
@@ -568,7 +563,8 @@ describe('gate coverage', () => {
     test.each([
         '/api/extensions/branches', '/api/extensions/version', '/api/extensions/install', '/api/extensions/update',
         '/api/vector/insert', '/api/vector/query', '/api/vector/query-by-vector', '/api/vector/query-multi', '/api/vector/list', '/api/vector/rerank',
-        '/api/assets/download', '/api/content/importURL', '/api/content/importUUID', '/api/skills/import-from-url', '/api/skills/import-from-url/',
+        '/api/assets/download', '/api/content/importURL', '/api/content/importUUID',
+        '/api/card-app/char-1/index.html', '/api/skills/global/my-skill/file/write', '/api/state/set',
         '/api/stats/update', '/api/stats/get', '/api/images/list', '/api/images/folders', '/api/backgrounds/folders',
         '/api/sd/comfy/workflows', '/api/image-metadata-other',
     ])('%s is not gated by the middleware', (requestPath) => {

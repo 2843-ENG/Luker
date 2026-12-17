@@ -8,18 +8,15 @@ import {
     BUILTIN_PRESET_REFS,
     CURRENT_PRESET_SENTINEL,
 } from '../public/scripts/lib/builtin-presets.js';
-import { attachWorkbench } from './_wb-ctx.js';
 
 // The illustration settings are rendered from a schema declaration (no HTML template any more).
 const templateHtml = '';
 
 const mockPresetNames = ['CustomPreset', 'OtherPreset'];
 const savePresetSpy = jest.fn(async () => {});
-const workbenchOpenSpy = jest.fn(async () => ({ opened: true }));
 const openBuiltinPresetViewerSpy = jest.fn(async (_ref, opts) => {
     opts?.onCopied?.('CopiedPluginOnly');
 });
-const openPresetDerivationSpy = jest.fn(async () => ({ opened: true }));
 
 const hostExtensionSettings = { sd: {}, connectionManager: { selectedProfile: '' } };
 let currentHostContext = null;
@@ -74,7 +71,6 @@ jest.unstable_mockModule('../public/scripts/utils.js', () => ({
 
 jest.unstable_mockModule('../public/scripts/lens-shared/preset-examples.js', () => ({
     openBuiltinPresetViewer: openBuiltinPresetViewerSpy,
-    openPresetDerivation: openPresetDerivationSpy,
 }));
 
 const {
@@ -183,7 +179,7 @@ function installMinimalJQuery() {
 }
 
 function makeUiContext(overrides = {}) {
-    return attachWorkbench({
+    return {
         translate: (s) => String(s ?? ''),
         connectionProfiles: { list: () => [] },
         getPresetManager: (kind) => (kind === 'openai'
@@ -193,9 +189,6 @@ function makeUiContext(overrides = {}) {
                 savePreset: savePresetSpy,
             }
             : null),
-        workbench: {
-            open: workbenchOpenSpy,
-        },
         saveSettings: jest.fn(async (_delay, opts) => { opts?.onSaved?.(); }),
         extensionSettings: { sd: {} },
         presets: {
@@ -209,7 +202,7 @@ function makeUiContext(overrides = {}) {
             },
         },
         ...overrides,
-    });
+    };
 }
 
 describe('SD built-in plugin-only preset defaults', () => {
@@ -521,11 +514,10 @@ describe('SD built-in plugin-only preset defaults', () => {
         const expLlmSelect = block.querySelector('[data-field-key="preset.explorationLlm.llmPresetName"] select');
         const button = (text) => [...block.querySelectorAll('.lns-button')].find(b => b.textContent.includes(text)) || null;
         const viewBtn = button('View built-in plugin-only');
-        const deriveBtn = button('Derive from an existing preset');
         expect(llmSelect).toBeTruthy();
         expect(expLlmSelect).toBeTruthy();
         expect(viewBtn).toBeTruthy();
-        expect(deriveBtn).toBeTruthy();
+        expect(button('Derive from an existing preset')).toBeNull();
 
         const llmOptions = [...llmSelect.options].map(o => ({ value: o.value, label: o.textContent }));
         expect(llmOptions[0]).toEqual({ value: '', label: 'Default (Built-in plugin-only)' });
@@ -563,13 +555,6 @@ describe('SD built-in plugin-only preset defaults', () => {
             expect.objectContaining({ deriveMode: 'jailbreak-only', context }),
         );
         expect(settings.presets[0].llm.llmPresetName).toBe('CopiedPluginOnly');
-
-        deriveBtn.click();
-        await Promise.resolve();
-        expect(openPresetDerivationSpy).toHaveBeenCalledWith('jailbreak-only', {
-            referencePreset: BUILTIN_PRESET_REFS.pluginOnly,
-            workbench: expect.objectContaining({ open: workbenchOpenSpy }),
-        });
     });
 
     test('initIllustration fresh init preserves active connection profile without seeding active OpenAI RP preset', async () => {
@@ -662,9 +647,7 @@ describe('SD built-in plugin-only preset defaults', () => {
             saveSettings: async () => {
                 if (failSave) throw new Error('Disk full');
             },
-            workbench: undefined,
         });
-        delete context.workbench;
         currentHostContext = context;
         globalThis.Luker = { getContext: () => context };
 

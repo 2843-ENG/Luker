@@ -2,7 +2,7 @@
 
 `context.imageGeneration` exposes Luker's structured image generation runtime across all three API layers, covering user-controlled reference switches alongside backend protocol inspection, preset management, reference image routing, multi-character positional prompts, and chat attribution control.
 
-## Three-Layer API Exposure
+## API Exposure
 
 ```js
 // Layer 1 — direct ESM import (core modules)
@@ -12,11 +12,7 @@ import { imageGenerationApi } from '/scripts/image-generation/registry.js';
 const imageGen = Luker.getContext().imageGeneration;
 const sdApi = Luker.getContext().getExtensionApi('sd');
 
-// Layer 3 — CardApp sandbox context
-const cardImageGen = ctx.imageGeneration;
 ```
-
-CardApp `ctx.imageGeneration.generate` defaults `attribution` to `'active_chat'` unless explicitly overridden with `attribution: 'none'`.
 
 ## Availability and Capability Inspection
 

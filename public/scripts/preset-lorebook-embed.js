@@ -19,19 +19,6 @@
  *   3. Extensions outside `world-info.js` get a clean read API for "what
  *      lorebook is this preset bound to?".
  *
- * Parity with the skills embed pipeline (`public/scripts/skills/embed-export-helper.js`):
- *   - skills:  packSkillsForExport / attachEmbeddedSkillsSource / packAndAttachSkillsForExport
- *   - lorebook: there is no "pack" step (the binding payload IS the embed),
- *               so the export surface is just `extractEmbeddedLorebookPayload`
- *               (and the binding helpers below).
- *   - skills:  runEmbedImportFlow (dialog-driven materialize on import)
- *   - lorebook: applyEmbeddedLorebookFromPreset (programmatic materialize,
- *               no dialog — the existing PRESET_CHANGED hook still handles
- *               the interactive UX path for end users)
- *
- * The on-disk preset JSON shape is unchanged: `extensions.preset_lorebook`
- * with the existing v1 envelope. Old presets without the embed block load
- * fine (every helper returns null/false on missing payloads).
  */
 
 import {
@@ -47,7 +34,6 @@ import {
 
 /**
  * Pluck the embedded preset-lorebook payload from a preset body.
- * Mirrors `getEmbeddedSkillsSource` (`public/scripts/skills/embed-import-dialog.js`).
  *
  * @param {object} presetBody - the preset JSON (the `extensions` field is read)
  * @returns {{version:number, name:string, data:object}|null} normalized payload, or null
@@ -125,7 +111,7 @@ export async function unbindLorebookFromPreset({ apiId, presetName } = {}) {
  * world-info file on disk. No dialog — the caller decides the overwrite
  * policy. Returns details on what was done.
  *
- * Mirrors `executeExtractEmbed` from the skills pipeline (programmatic,
+ * Programmatic embedded-world extraction counterpart (the UI path is
  * no UI), so tests + extensions can drive the import path the same way
  * they drive skill embeds.
  *

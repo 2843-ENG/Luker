@@ -159,7 +159,7 @@ export const info = {
 Required initialization function. Receives:
 
 - `router`: An Express `Router` instance mounted at `/api/plugins/{id}` when at least one route or middleware is registered
-- `context`: Frozen `ServerPluginContext` (`apiVersion: 1`) exposing host metadata, lifecycle hooks, user lookup, domain services, sync-gated storage, secrets, skills, and sync locks
+- `context`: Frozen `ServerPluginContext` (`apiVersion: 1`) exposing host metadata, lifecycle hooks, user lookup, domain services, sync-gated storage, secrets, and sync locks
 
 `context` is an optional second parameter for plugin authors; plugins declaring only `init(router)` are supported without modification.
 
@@ -274,9 +274,8 @@ export async function init(router, context) {
 | `context.users` | Sanitized user lookup (`fromRequest`, `byHandle`, `listHandles`) and `requireAdmin` |
 | `context.chats` | Chat domain service and `errors` with sync gate and backups |
 | `context.characters` | Character card and state domain service and `errors` |
-| `context.storage` | Lazy, sync-gated repositories (`worldInfo`, `groups`, `presets`, `settings`, `namedDocs`, `pluginState`, `errors`) |
+| `context.storage` | Lazy, sync-gated repositories (`worldInfo`, `groups`, `presets`, `settings`, `namedDocs`, `errors`) |
 | `context.secrets` | Async, sync-gated per-user secret management (`SECRET_KEYS` and read/write helpers) |
-| `context.skills` | Per-owner sync-gated skill repository (`forOwner(owner)`) |
 | `context.sync` | Direct access to `runGatedWrite(owner, fn, options?)` |
 
 ### `context.host`, `context.plugin`, `context.config`, and `context.events`
@@ -314,25 +313,22 @@ Provides sanitized user owners without exposing `password` or `salt` fields:
 
 Both namespaces expose the decoupled domain services directly, requiring a `PluginUserOwner` (`{ handle, directories? }`) instead of an Express `Request`. Writes default to `syncGate: true`, handle file/world-reference locks, schedule backups, and refresh caches and recent-chat indexes.
 
-- `context.chats`: `resolveChatTarget`, `getChat`, `getChatSummary`, `searchChats`, `getRecentChats`, `exportChat`, `getChatState`, `getChatStateBatch`, `saveChat`, `appendMessages`, `patchMessages`, `updateMetadata`, `patchMetadata`, `mergeChats`, `splitChat`, `renameChat`, `renameCharacterChats`, `deleteChat`, `importCharacterChats`, `importGroupChat`, `patchChatState`, `setChatState`, `deleteChatState`, and `errors` (`ChatIntegrityConflictError`, `ChatPatchValidationError`, `ChatPatchConflictError`, `ChatValidationError`, `classifyChatPatchError`).
-- `context.characters`: `resolveUniqueCharacterName`, `writeCharacterCard`, `getCharactersSnapshot`, `getCharacter`, `getCharacterResourceView`, `getCharacterRuntimeMeta`, `getCharacterSnapshot`, `listCharacterChats`, `getCharacterState`, `getCharacterStateBatch`, `exportCharacter`, `createCharacter`, `renameCharacter`, `patchCharacter`, `editCharacter`, `editCharacterAvatar`, `editCharacterAttribute`, `mergeCharacterAttributes`, `bulkMergeCharacterAttributes`, `deleteCharacter`, `duplicateCharacter`, `importCharacter`, `setCharacterState`, `patchCharacterState`, `deleteCharacterState`, and `errors` (`CharacterDomainError`, `CharacterValidationError`, `CharacterNotFoundError`, `CharacterInvalidResourceError`, `CharacterForbiddenError`).
+- `context.chats`: `resolveChatTarget`, `getChat`, `getChatSummary`, `searchChats`, `getRecentChats`, `exportChat`, `saveChat`, `appendMessages`, `patchMessages`, `updateMetadata`, `patchMetadata`, `mergeChats`, `splitChat`, `renameChat`, `renameCharacterChats`, `deleteChat`, `importCharacterChats`, `importGroupChat`, and `errors` (`ChatIntegrityConflictError`, `ChatPatchValidationError`, `ChatPatchConflictError`, `ChatValidationError`, `classifyChatPatchError`).
+- `context.characters`: `resolveUniqueCharacterName`, `writeCharacterCard`, `getCharactersSnapshot`, `getCharacter`, `getCharacterResourceView`, `getCharacterRuntimeMeta`, `getCharacterSnapshot`, `listCharacterChats`, `exportCharacter`, `createCharacter`, `renameCharacter`, `patchCharacter`, `editCharacter`, `editCharacterAvatar`, `editCharacterAttribute`, `mergeCharacterAttributes`, `bulkMergeCharacterAttributes`, `deleteCharacter`, `duplicateCharacter`, `importCharacter`, and `errors` (`CharacterDomainError`, `CharacterValidationError`, `CharacterNotFoundError`, `CharacterInvalidResourceError`, `CharacterForbiddenError`).
 
-### `context.storage`, `context.secrets`, `context.skills`, and `context.sync`
+### `context.storage`, `context.secrets`, and `context.sync`
 
 - `context.storage`:
   - Status helpers: `isInitialized()`, `isReadOnly()`, `getMode()`.
   - Repositories resolve lazily on method invocation and accept either a `PluginUserOwner` object or a bare `handle` string (`PluginOwnerOrHandle`). All write methods run through `runGatedWrite` when a user root directory is available:
     - `worldInfo`: read (`get`, `getVersion`, `exists`, `captureIdentity`, `list`, `listNames`, `resolveName`), write (`save`, `delete`, `patch`)
     - `groups`: read (`get`, `list`, `listWithChatStats`), write (`save`, `delete`)
-    - `presets`: read (`get`, `read`, `exists`, `getState`, `list`, `listWithDocs`, `listStateNamespaces`), write (`save`, `delete`, `patch`, `setState`, `deleteState`, `deleteAllStates`, `renameStates`), plus `PRESET_FOLDER_BY_API_ID`
+    - `presets`: read (`get`, `read`, `exists`, `list`, `listWithDocs`), write (`save`, `delete`, `patch`), plus `PRESET_FOLDER_BY_API_ID`
     - `settings`: read (`get`, `read`, `getField`, `getFieldType`), write (`save`, `patch`)
     - `namedDocs`: read (`get`, `read`, `list`, `listWithDocs`), write (`save`, `delete`, `patch`), plus `BUCKET_TO_DIR`
-    - `pluginState`: convenience facade over `namedDocs` bucket `'globalStates'` locked to namespace `plugin.${id}` (optional `subKey` maps to `plugin.${id}.${subKey}`): `get(ownerOrHandle, subKey?)`, `save(ownerOrHandle, doc, subKey?)`, `patch(ownerOrHandle, ops, subKey?)`, `delete(ownerOrHandle, subKey?)`, `listKeys(ownerOrHandle)`
     - `errors`: `ConflictError`, `NotFoundError`, `PatchTestFailedError`, `PatchMissingParentError`, `UnsupportedPatchOpError`, `UnsafePatchPathError`, `StorageReadOnlyError`, `InvalidArgumentError`, `RestoreDumpInvalidError`, `UnreadableResourceError`
 - `context.secrets`:
   - Exposes `SECRET_KEYS` and `async` methods requiring an `owner` with `directories.root`: `read(owner, key, id?)`, `write(owner, key, value, label?)`, `delete(owner, key, id?)`, `rotate(owner, key, id)`, `rename(owner, key, id, label)`, `getState(owner)`. All write methods execute inside `runGatedWrite`. `getState` returns an all-`null` masked map when `secrets.json` does not exist yet without creating files on disk.
-- `context.skills`:
-  - `forOwner(owner)` validates `owner.directories.root` and returns a frozen repository with read methods (`list`, `get`, `previewInstall`, `readFile`, `listFiles`, `listFileStats`, `search`) and sync-gated write methods (`install`, `delete`, `rename`, `moveScope`, `writeFile`, `editFile`, `deleteFile`, `renameFile`, `deleteScope`, `renameScope`, `copyScope`) that automatically invalidate the user's skill memory index.
 - `context.sync`:
   - `runGatedWrite(owner, fn, options?)` executes custom filesystem or database mutations under the per-user reader/writer sync lock and notifies the sync dirty listener unless `{ dirty: false }` is passed.
 
@@ -499,7 +495,7 @@ router.post('/save', async (req, res, next) => {
     if (!owner) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    await context.storage.pluginState.save(owner, req.body);
+    await context.storage.settings.patch(owner, [{ op: 'add', path: '/workspaceTools', value: req.body }]);
     return res.json({ ok: true });
   } catch (err) {
     return next(err);
@@ -559,7 +555,7 @@ Visit `/api/plugins/hello-world/hello` after starting Luker to inspect the JSON 
 
 ### Host Context Integration Example
 
-Complete ESM example demonstrating host detection, persistent plugin directory paths, lifecycle cleanup, user lookup, domain services, sync-gated plugin state, secrets, skills, and `runGatedWrite`:
+Complete ESM example demonstrating host detection, persistent plugin directory paths, lifecycle cleanup, user lookup, domain services, sync-gated settings storage, secrets, and `runGatedWrite`:
 
 ```js
 // plugins/workspace-tools/index.mjs
@@ -603,12 +599,11 @@ export async function init(router, context) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const [state, characters, recentChats, secretState, skills] = await Promise.all([
-        context.storage.pluginState.get(owner),
+      const [stateField, characters, recentChats, secretState] = await Promise.all([
+        context.storage.settings.getField(owner, '/workspaceTools'),
         context.characters.getCharactersSnapshot(owner, { shallow: true }),
         context.chats.getRecentChats(owner, { max: maxRecent }),
         context.secrets.getState(owner),
-        context.skills.forOwner(owner).list({ scope: 'all' }),
       ]);
 
       return res.json({
@@ -618,11 +613,10 @@ export async function init(router, context) {
           storageMode: context.host.storageMode,
         },
         pluginDir: context.plugin.dir,
-        state,
+        state: stateField.exists ? stateField.value : null,
         characterCount: characters.length,
         recentChatsCount: recentChats.length,
         hasOpenAiSecret: Boolean(secretState[context.secrets.SECRET_KEYS.OPENAI]),
-        skillCount: skills.length,
       });
     } catch (err) {
       return next(err);
@@ -636,10 +630,13 @@ export async function init(router, context) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      await context.storage.pluginState.save(owner, {
-        note: String(req.body?.note || ''),
-        updatedAt: Date.now(),
-      });
+      await context.storage.settings.patch(owner, [
+        {
+          op: 'add',
+          path: '/workspaceTools',
+          value: { note: String(req.body?.note || ''), updatedAt: Date.now() },
+        },
+      ]);
 
       const syncedValue = await context.sync.runGatedWrite(owner, async () => {
         return { savedAt: new Date().toISOString() };

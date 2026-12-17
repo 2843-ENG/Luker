@@ -13,14 +13,13 @@ Luker 在 SillyTavern 的基础上改造了数据保存、预设组织、生成�
 | 功能 | [角色卡绑定预设与人设](/zh-CN/improvements/card-bound-presets) | 角色卡携带作者推荐的生成配置 |
 | 功能 | [请求检查器](/zh-CN/improvements/request-inspector) | 查看每次请求的输入、输出与 Token 用量 |
 | 功能 | [预设关联世界书](/zh-CN/improvements/preset-world-info) | 切换预设时自动激活对应世界书 |
-| 功能 | [Skills](/zh-CN/features/skills/) | 把长提示词拆成按需读取的知识包 |
 | 基础设施 | [统一生成层](/zh-CN/improvements/generation-layer) | 不同后端共享同一套请求处理 |
 | 基础设施 | [性能优化](/zh-CN/improvements/performance) | 更快的启动、加载与日常操作 |
 | 基础设施 | [WebSocket 代理](/zh-CN/improvements/ws-proxy) | 不稳定网络中保持生成不中断 |
 | 基础设施 | [认证与配额](/zh-CN/improvements/auth-and-quota) | 多人共享实例时的登录与容量管理 |
 | 基础设施 | [其他改进](/zh-CN/improvements/other) | 连接管理、分组、动态模型列表等 |
 
-CardApp、TTS NPC 对白归属、函数调用运行时等属于 Luker 的独有功能，见 独有功能。
+TTS NPC 对白归属、图像生成、聊天合并与拆分等属于 Luker 的独有功能，见独有功能。
 
 ## 架构改进
 
@@ -70,12 +69,6 @@ Luker 提供统一的函数调用运行时：原生支持时使用模型自带�
 
 详见[请求检查器](/zh-CN/improvements/request-inspector)。
 
-### Skills
-
-系统提示词会随着规则增多而膨胀。Skills 把可复用的写作规则、评审方法和工作流拆成独立知识包，Agent 需要时按名称读取。
-
-Skill 可以随角色卡或预设一起分发，接收方不需要单独安装。概念见 [Skills 概览](/zh-CN/features/skills/)，写法见[创作 Skill](/zh-CN/features/skills/authoring)。
-
 ## 基础设施
 
 ### 统一生成层
@@ -92,4 +85,4 @@ Skill 可以随角色卡或预设一起分发，接收方不需要单独安装�
 
 ### 其他改进
 
-API 连接配置、WebSocket 代理、HTTP 代理、预设与提示词分组、撤销提示、动态模型列表、扩展钩子排序、角色与预设状态、启动性能等改动，汇总在[其他改进](/zh-CN/improvements/other)。
+API 连接配置、WebSocket 代理、HTTP 代理、预设与提示词分组、撤销提示、动态模型列表、扩展钩子排序、启动性能等改动，汇总在[其他改进](/zh-CN/improvements/other)。

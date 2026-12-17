@@ -150,17 +150,6 @@ export function registerTransientCleanup(session, cleanup) {
     return () => session.cleanupHandlers.delete(cleanup);
 }
 
-export function runTransientStateWrite(request, namespace, write) {
-    const session = getTransientSession(request);
-    if (!session) return write();
-    if (![...session.promotions.values()].some(promotion => promotion.namespace === namespace)) {
-        throw new TransientSessionError(403, 'TRANSIENT_STATE_FORBIDDEN', 'This state namespace has no pending image promotion in the temporary media session.');
-    }
-    // Closing waits for accepted commits before checking which final images are
-    // referenced. A request arriving after close cannot acquire this authority.
-    return trackTransientOperation(session, Promise.resolve().then(write));
-}
-
 function absoluteClientPath(directories, imagePath) {
     if (typeof imagePath !== 'string' || !imagePath || /^[a-z][a-z0-9+.-]*:/i.test(imagePath)) {
         throw new TransientSessionError(400, 'INVALID_MEDIA_PATH', 'Expected a managed image path.');
@@ -307,13 +296,12 @@ function referencedImages(document, session, images) {
 }
 
 async function readReferenceDocument(session, namespace) {
-    const { getNamedDocRepo } = await import('./storage/index.js');
-    const result = await getNamedDocRepo().read(session.userHandle, 'globalStates', namespace);
-    if (!result.exists) return null;
-    if (!result.valid) {
-        throw new Error(`Cannot read reference state "${namespace}": ${result.detail}`);
-    }
-    return result.value;
+    const { getSettingsRepo } = await import('./storage/index.js');
+    const settings = await getSettingsRepo().get(session.userHandle);
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return null;
+    const localState = settings?.extension_settings?.sd?.localState;
+    if (!localState || typeof localState !== 'object' || Array.isArray(localState)) return null;
+    return localState[namespace] ?? null;
 }
 
 function assertPromotionPaths(session, promotion) {

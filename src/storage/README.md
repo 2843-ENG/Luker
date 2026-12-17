@@ -58,12 +58,11 @@ router.post('/something', async function (req, res) {
 
 | Endpoint family | Handlers routed through Repo |
 |---|---|
-| `/api/chats` | `/get`, `/save`, `/append`, `/patch`, `/delete`, `/rename`, `/state/get`, `/state/get-batch`, `/state/patch`, `/state/delete` |
+| `/api/chats` | `/get`, `/save`, `/append`, `/patch`, `/delete`, `/rename` |
 | `/api/settings` | `/get`, `/bootstrap`, `/save`, `/patch` |
-| `/api/presets` | `/save`, `/patch`, `/delete`, `/state/get`, `/state/get-batch`, `/state/patch`, `/state/delete`, `/state/delete-all`, `/state/rename` |
+| `/api/presets` | `/save`, `/patch`, `/delete` |
 | `/api/worldinfo` | `/list`, `/list-lite`, `/get`, `/get-batch`, `/delete`, `/import`, `/edit`, `/patch` |
 | `/api/themes`, `/api/moving-ui`, `/api/quick-replies` | `/save`, `/delete` |
-| `/api/state` | `/get`, `/get-batch`, `/set`, `/patch`, `/delete` |
 | `/api/groups` | `/all`, `/create`, `/edit`, `/delete` (also `getGroupsSnapshot` consumed by `/api/bootstrap`) |
 | `/api/stats` | internal IO only (`init`, `saveStatsToFile`); endpoints unchanged because they read/write the in-memory `STATS` Map |
 

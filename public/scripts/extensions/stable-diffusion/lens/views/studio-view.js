@@ -181,7 +181,7 @@ export function createStudioView(app) {
 
     async function refreshLists() {
         const ctx = getCtx();
-        if (typeof ctx?.getGlobalState !== 'function') return;
+        if (!ctx) return;
         const sessionStore = createStudioSessionStore(ctx);
         const profileStore = createCharacterProfileStore(ctx);
         [sessions, profiles] = await Promise.all([
@@ -217,7 +217,7 @@ export function createStudioView(app) {
 
     async function saveCurrentSession(target = session) {
         const ctx = getCtx();
-        if (!target || typeof ctx?.updateGlobalState !== 'function') return;
+        if (!target || !ctx) return;
         if (target.messages.length === 0 && target.images.length === 0) {
             return;
         }
@@ -415,7 +415,7 @@ export function createStudioView(app) {
             // Character archive refs (v2 character_refs)
             if (Array.isArray(val.characterRefs) && val.characterRefs.length > 0) {
                 let profileMap = new Map(profiles.map(p => [p.id, p]));
-                if (typeof ctx?.getGlobalState === 'function') {
+                if (ctx) {
                     const liveProfiles = await createCharacterProfileStore(ctx).listProfiles();
                     profiles = liveProfiles;
                     profileMap = new Map(liveProfiles.map(p => [p.id, p]));
@@ -889,7 +889,7 @@ export function createStudioView(app) {
                         reconstructedRefs.push({ imagePath: '', role: 'character' });
                     } else {
                         let profileMap = new Map(profiles.map(p => [p.id, p]));
-                        if (typeof ctx?.getGlobalState === 'function') {
+                        if (ctx) {
                             const liveProfiles = await createCharacterProfileStore(ctx).listProfiles();
                             profiles = liveProfiles;
                             profileMap = new Map(liveProfiles.map(p => [p.id, p]));

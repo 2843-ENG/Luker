@@ -10,7 +10,7 @@
  *                          readable, so it must never feed an attribute.
  *
  * Both coerce with `String(value ?? '')`. Import-free so every layer
- * (lib, iteration-library, skills, plugins) can use it.
+ * (lib, iteration-library, plugins) can use it.
  */
 
 const HTML_ESCAPE_MAP = Object.freeze({

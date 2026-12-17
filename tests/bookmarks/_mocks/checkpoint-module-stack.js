@@ -35,7 +35,6 @@ const record = (label, impl) => jest.fn(async (...args) => {
     return impl ? impl(...args) : undefined;
 });
 
-export const settleSpy = record('settle');
 export const emitSpy = record('emit');
 export const saveChatSpy = record('saveChat');
 export const saveGroupSpy = record('saveGroup');
@@ -91,16 +90,6 @@ jest.unstable_mockModule('../../public/script.js', () => ({
     getMaxResponseTokens: () => 512,
     extension_prompts: {},
     getCurrentChatId: () => 'chat-main',
-}));
-
-jest.unstable_mockModule('../../public/scripts/floor-state.js', () => ({
-    settleMessageDeleted: record('settleMessageDeleted'),
-    settleMessageSwiped: record('settleMessageSwiped'),
-    settleMessageSwipeDeleted: record('settleMessageSwipeDeleted'),
-    settleChatChanged: record('settleChatChanged'),
-    settleBranchCreated: settleSpy,
-    createFloorState: () => ({}),
-    createFloorStateWithDeps: () => ({}),
 }));
 
 // Mirror the full export surface of group-chats.js (re-export block +

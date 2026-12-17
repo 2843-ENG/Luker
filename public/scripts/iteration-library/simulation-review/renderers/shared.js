@@ -92,7 +92,7 @@ export const appendShared = {
  * dispatch:
  *   - `result.simulated === true && result.unvalidated === true` →
  *     unvalidated noop fallback (orange). The tool had no simulate()
- *     handler so the orchestrator returned `{ok:true, simulated:true,
+ *     handler so the runtime returned `{ok:true, simulated:true,
  *     unvalidated:true}` without touching state.
  *   - `result.simulated === true` (no `unvalidated`) → validated
  *     simulate path (yellow). The tool's `simulate()` ran args

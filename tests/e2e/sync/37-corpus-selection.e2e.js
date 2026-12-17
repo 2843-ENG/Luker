@@ -1,6 +1,6 @@
 import { test, expect } from '../../harness/playwright.js';
 import { s3Fixture } from '../_lib/sync-s3.js';
-import { restoreChatCorpus, openCorpusChat, readChat, COMPANIONS, closeChatPopups } from '../_lib/s3-chat.js';
+import { restoreChatCorpus, openCorpusChat, readChat, closeChatPopups } from '../_lib/s3-chat.js';
 import { openTopDrawer } from '../_lib/page.js';
 
 const fixture = s3Fixture(test);
@@ -11,7 +11,7 @@ test('corpus selection addresses the card avatar rather than the first identical
     const device = await fixture.device(browser, 'corpus-card-identity');
     const { page } = device;
     const rel = 'chats/Seraphina/Forest Path.jsonl';
-    await restoreChatCorpus(device, testInfo, { companions: { iter_studio: COMPANIONS.iter_studio } });
+    await restoreChatCorpus(device, testInfo);
     await closeChatPopups(page);
     await openTopDrawer(page, 'rightNavHolder');
     await page.locator('#rm_button_characters').click();

@@ -2,7 +2,7 @@
 
 `context.imageGeneration` 依三層一致性暴露 Luker 結構化圖像生成能力，涵蓋預設層使用者參考開關與後端底層協定探測、生圖預設切換、參考圖多協定路由、多角色分區提示詞以及圖像歸屬控制。
 
-## 三層 API 暴露
+## API 暴露
 
 ```js
 // Layer 1 —— 核心模組直接 ESM 匯入
@@ -12,11 +12,7 @@ import { imageGenerationApi } from '/scripts/image-generation/registry.js';
 const imageGen = Luker.getContext().imageGeneration;
 const sdApi = Luker.getContext().getExtensionApi('sd');
 
-// Layer 3 —— CardApp 沙箱上下文
-const cardImageGen = ctx.imageGeneration;
 ```
-
-CardApp 內的 `ctx.imageGeneration.generate` 預設將 `attribution` 設為 `'active_chat'`；生成獨立於目前聊天的資產時可顯式傳入 `attribution: 'none'`。
 
 ## 可用性與後端能力探測
 

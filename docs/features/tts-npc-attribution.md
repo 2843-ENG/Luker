@@ -17,7 +17,7 @@ Both English and CJK quotes count as dialogue (`"…"`, `“…”`, `「…」`
 3. Pick the connection and preset the AI pass should use:
 
    - **Attribution API connection** — which API connection runs the attribution pass. Leave it on the current API config if you only have one.
-   - **Attribution completion preset** — which chat completion preset the pass uses. Defaults to **Default (Built-in plugin-only)**, or pick **Follow active main preset** or a user preset. Click **View built-in plugin-only** to inspect or copy it, or click **Derive from an existing preset** to open the preset workspace with **Built-in · plugin-only** as the reference.
+   - **Attribution completion preset** — which chat completion preset the pass uses. Defaults to **Default (Built-in plugin-only)**, or pick **Follow default preset** or a user preset. Click **View built-in plugin-only** to inspect or copy it.
    - **Attribution retry count** — how many times to retry when the model returns an unusable answer. Default is 2.
 
 ## Play a single line
@@ -70,7 +70,7 @@ The first play-button click on an old message runs the same pass on demand.
 
 ### Cache and invalidation
 
-Results are stored per message in the chat's floor-state file, keyed by a hash of the message content. Editing or swiping a message invalidates its cache automatically; the next playback re-runs the pass. Attribution only affects voice selection during playback — message text and chat history are never modified.
+Results are cached per message in memory for the current session, keyed by a hash of the message content. Editing or swiping a message invalidates its cache automatically; the next playback re-runs the pass. Attribution only affects voice selection during playback — message text and chat history are never modified.
 
 Failed passes are not cached as failures: after retries run out, the line falls back to the author's voice and a warning is logged to the console.
 

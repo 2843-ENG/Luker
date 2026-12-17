@@ -134,7 +134,7 @@ export function createCharactersView(app) {
 
     async function reload({ keepSelected = true, selectProfileId = '' } = {}) {
         const ctx = getCtx();
-        if (typeof ctx?.getGlobalState !== 'function') {
+        if (!ctx) {
             profiles = [];
             savedProfileSnapshot = null;
             draftProfile = null;

@@ -330,7 +330,7 @@ const { renderLukerTabs } = SillyTavern.getContext();
 | `scope` | `string` | 面板 scope 鍵；不同 scope 各自保存獨立的持久化選擇 |
 | `tabs` | `Array<{key,label,contentHtml}>` | 依顯示順序排列的分頁定義 |
 | `defaultTab` | `string?` | 無持久化狀態時的初始分頁 key |
-| `moduleName` | `string` | `extension_settings` 的 bucket 鍵（如 `'memory_graph'`） |
+| `moduleName` | `string` | `extension_settings` 的 bucket 鍵（如 `'stable_diffusion'`） |
 
 ```js
 const ctx = Luker.getContext();

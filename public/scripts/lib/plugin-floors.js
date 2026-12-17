@@ -2,7 +2,7 @@
  * plugin-floors.js — chat floor accessor for plugin-driven LLM requests.
  *
  * Role in the regex lane-semantics refactor:
- *   Plugins (iter-studio, card-app, ...) need
+ *   Plugins (iter-studio, ...) need
  *   the chat history as prompt messages. Before this module each
  *   consumer hand-rolled its own walk over `chat`, so regex cooking,
  *   depth computation and system-floor handling drifted between entry

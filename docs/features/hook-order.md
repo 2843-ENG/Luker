@@ -26,10 +26,10 @@ Hook Order is grouped by event type in the extensions panel. Each extension has 
 direction: right
 
 EVT: "generation_after_world_info_scan fires"
-H1: "memory-graph finishes memory recall" {
+H1: "Extension A runs its handler" {
   style.fill: "#e1f5ff"
 }
-H2: "search-tools writes search results to World Info" {
+H2: "Extension B runs its handler" {
   style.fill: "#fff3e0"
 }
 NEXT: "Move to next stage"
@@ -37,7 +37,7 @@ NEXT: "Move to next stage"
 EVT -> H1 -> H2 -> NEXT
 ```
 
-The diagram corresponds to the World Info post-scan event: Memory Graph runs before Search Tools, so recall happens first and search results are written afterwards. That turn's recall does not see World Info entries Search Tools writes in the same turn. To include them, move Search Tools above Memory Graph.
+The diagram corresponds to the World Info post-scan event: the extension higher in the list runs first. If one extension depends on data another writes in the same event, place the producer above the consumer.
 
 ## Sorting Interface Elements
 
@@ -50,6 +50,3 @@ The diagram corresponds to the World Info post-scan event: Memory Graph runs bef
 Ordering configuration is persistently saved to settings. After restarting the application, extension execution order is restored according to your last configuration — no need to reconfigure.
 
 ## Related Features
-
-- Multi-Agent Orchestration — The Orchestrator's multiple Agent nodes also have execution order
-- Memory Graph — Memory retrieval timing is affected by hook order

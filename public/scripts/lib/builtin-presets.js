@@ -12,12 +12,10 @@ const BUILTIN_REF_PREFIX = 'luker:builtin:';
 
 export const BUILTIN_PRESET_IDS = Object.freeze({
     pluginOnly: 'plugin-only',
-    agentDirector: 'agent-director',
 });
 
 export const BUILTIN_PRESET_REFS = Object.freeze({
     pluginOnly: `${BUILTIN_REF_PREFIX}${BUILTIN_PRESET_IDS.pluginOnly}`,
-    agentDirector: `${BUILTIN_REF_PREFIX}${BUILTIN_PRESET_IDS.agentDirector}`,
 });
 
 export const CURRENT_PRESET_SENTINEL = 'luker:current-preset';
@@ -31,15 +29,6 @@ const BUILTIN_METAS = Object.freeze([
         defaultDeriveMode: 'jailbreak-only',
         titleKey: 'Built-in plugin-only',
         descriptionKey: 'Minimal assistant preset with neutral framing and no roleplay persona.',
-    }),
-    Object.freeze({
-        id: BUILTIN_PRESET_IDS.agentDirector,
-        ref: BUILTIN_PRESET_REFS.agentDirector,
-        url: '/presets/agent-director.json',
-        defaultCopyName: 'agent-director',
-        defaultDeriveMode: 'orchestrator-optimize',
-        titleKey: 'Built-in agent-director',
-        descriptionKey: 'Preset tailored for Orchestrator Director mode with full narrative permission.',
     }),
 ]);
 
@@ -89,7 +78,7 @@ function throwIfAborted(signal) {
 
 /**
  * List metadata for all built-in plugin presets.
- * @returns {ReadonlyArray<{ id: string, ref: string, url: string, defaultCopyName: string, defaultDeriveMode: 'jailbreak-only'|'orchestrator-optimize', titleKey: string, descriptionKey: string }>}
+ * @returns {ReadonlyArray<{ id: string, ref: string, url: string, defaultCopyName: string, defaultDeriveMode: 'jailbreak-only', titleKey: string, descriptionKey: string }>}
  */
 export function listBuiltinPresetMetas() {
     return BUILTIN_METAS;
@@ -98,7 +87,7 @@ export function listBuiltinPresetMetas() {
 /**
  * Look up metadata by built-in ref (`luker:builtin:<id>`) or id.
  * @param {string} refOrId
- * @returns {{ id: string, ref: string, url: string, defaultCopyName: string, defaultDeriveMode: 'jailbreak-only'|'orchestrator-optimize', titleKey: string, descriptionKey: string } | null}
+ * @returns {{ id: string, ref: string, url: string, defaultCopyName: string, defaultDeriveMode: 'jailbreak-only', titleKey: string, descriptionKey: string } | null}
  */
 export function getBuiltinPresetMeta(refOrId) {
     const id = parseBuiltinPresetId(refOrId);
@@ -128,7 +117,7 @@ export function isAnyBuiltinPresetRefSyntax(value) {
 /**
  * Parse a built-in ref or id into its canonical id, or `''` if unknown.
  * @param {string} refOrId
- * @returns {'plugin-only' | 'agent-director' | ''}
+ * @returns {'plugin-only' | ''}
  */
 export function parseBuiltinPresetId(refOrId) {
     if (typeof refOrId !== 'string') return '';
@@ -159,7 +148,7 @@ export function isCurrentPresetSentinel(value) {
  * resolves to `''` (active main preset); literal user names stay verbatim.
  *
  * @param {unknown} rawValue
- * @param {{ defaultBuiltin?: 'plugin-only' | 'agent-director' | string }} [opts]
+ * @param {{ defaultBuiltin?: 'plugin-only' | string }} [opts]
  * @returns {string}
  */
 export function resolvePluginPresetRef(rawValue, opts = {}) {

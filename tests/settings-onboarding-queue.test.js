@@ -98,9 +98,9 @@ afterEach(() => {
 });
 
 describe('SETTINGS_ONBOARDING_IDS & persistOnboardingCompleted', () => {
-    test('exposes WORKBENCH_QUICK_SETUP and includes it in ALL_V1_IDS', () => {
-        expect(SETTINGS_ONBOARDING_IDS.WORKBENCH_QUICK_SETUP).toBe('workbench_quick_setup');
-        expect(SETTINGS_ONBOARDING_IDS.ALL_V1_IDS).toContain('workbench_quick_setup');
+    test('exposes stable v1 IDs without the removed workbench id', () => {
+        expect(SETTINGS_ONBOARDING_IDS).not.toHaveProperty('WORKBENCH_QUICK_SETUP');
+        expect(SETTINGS_ONBOARDING_IDS.ALL_V1_IDS).not.toContain('custom_prompt');
         expect(SETTINGS_ONBOARDING_IDS.ALL_V1_IDS).toContain(SETTINGS_ONBOARDING_IDS.MESSAGE_NOTIFICATION);
     });
 
@@ -113,14 +113,14 @@ describe('SETTINGS_ONBOARDING_IDS & persistOnboardingCompleted', () => {
 
         const result = await persistOnboardingCompleted({
             getPowerUser: () => powerUser,
-            id: SETTINGS_ONBOARDING_IDS.WORKBENCH_QUICK_SETUP,
+            id: 'custom_prompt',
             saveSettings,
         });
 
         expect(result).toEqual({ ok: true, persisted: true });
         expect(powerUser.luker_onboarding_completed).toEqual([
             'message_notification',
-            'workbench_quick_setup',
+            'custom_prompt',
         ]);
         expect(saveSettings).toHaveBeenCalledTimes(1);
     });
@@ -131,12 +131,12 @@ describe('SETTINGS_ONBOARDING_IDS & persistOnboardingCompleted', () => {
 
         const result = await persistOnboardingCompleted({
             getPowerUser: () => powerUser,
-            id: 'workbench_quick_setup',
+            id: 'custom_prompt',
             saveSettings,
         });
 
         expect(result).toEqual({ ok: true, persisted: false });
-        expect(powerUser.luker_onboarding_completed).toEqual(['workbench_quick_setup']);
+        expect(powerUser.luker_onboarding_completed).toEqual(['custom_prompt']);
     });
 
     test('rolls back only newly added ID when saveSettings returns { ok: false }', async () => {
@@ -145,7 +145,7 @@ describe('SETTINGS_ONBOARDING_IDS & persistOnboardingCompleted', () => {
 
         await expect(persistOnboardingCompleted({
             getPowerUser: () => powerUser,
-            id: 'workbench_quick_setup',
+            id: 'custom_prompt',
             saveSettings,
         })).rejects.toThrow(/disk full/);
 
@@ -161,7 +161,7 @@ describe('SETTINGS_ONBOARDING_IDS & persistOnboardingCompleted', () => {
 
         await expect(persistOnboardingCompleted({
             getPowerUser: () => powerUser,
-            id: 'workbench_quick_setup',
+            id: 'custom_prompt',
             saveSettings,
         })).rejects.toThrow('HTTP 503');
 
@@ -169,20 +169,20 @@ describe('SETTINGS_ONBOARDING_IDS & persistOnboardingCompleted', () => {
     });
 
     test('preserves already-completed ID if save fails on repeat call and avoids saving invalid inputs', async () => {
-        const powerUser = { luker_onboarding_completed: ['workbench_quick_setup'] };
+        const powerUser = { luker_onboarding_completed: ['custom_prompt'] };
         const failingSave = jest.fn(async () => ({ ok: false, status: 'failed', error: 'offline' }));
 
         await expect(persistOnboardingCompleted({
             getPowerUser: () => powerUser,
-            id: 'workbench_quick_setup',
+            id: 'custom_prompt',
             saveSettings: failingSave,
         })).rejects.toThrow('offline');
-        expect(powerUser.luker_onboarding_completed).toEqual(['workbench_quick_setup']);
+        expect(powerUser.luker_onboarding_completed).toEqual(['custom_prompt']);
 
         const unusedSave = jest.fn();
         expect(await persistOnboardingCompleted({
             getPowerUser: () => null,
-            id: 'workbench_quick_setup',
+            id: 'custom_prompt',
             saveSettings: unusedSave,
         })).toEqual({ ok: false, persisted: false });
         expect(await persistOnboardingCompleted({
@@ -359,12 +359,12 @@ describe('controller.registerPrompt while in-flight or after completion', () => 
         });
 
         controller.registerPrompt({
-            id: 'workbench_quick_setup',
+            id: 'custom_prompt',
             shouldPrompt: () => true,
             run: async () => {
-                events.push('workbench:start');
+                events.push('custom:start');
                 expect(document.querySelector('.lw-onb-backdrop')).toBeNull();
-                events.push('workbench:end');
+                events.push('custom:end');
             },
         });
 
@@ -377,8 +377,8 @@ describe('controller.registerPrompt while in-flight or after completion', () => 
         /** @type {HTMLButtonElement} */ (dialog.querySelector('button.lw-btn.is-ghost')).click();
 
         const result = await runPromise;
-        expect(events).toEqual(['workbench:start', 'workbench:end']);
-        expect(result.shown).toEqual(['message_notification', 'workbench_quick_setup']);
+        expect(events).toEqual(['custom:start', 'custom:end']);
+        expect(result.shown).toEqual(['message_notification', 'custom_prompt']);
     });
 
     test('registers while a built-in prompt modal is open and waits until it closes', async () => {

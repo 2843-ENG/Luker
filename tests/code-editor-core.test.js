@@ -17,12 +17,6 @@ describe('code-editor-core', () => {
             expect(resolveLanguageId('yml')).toBe('yaml');
         });
 
-        test('maps SKILL.md to markdown-frontmatter regardless of directory prefix', () => {
-            expect(resolveLanguageId({ filePath: 'SKILL.md' })).toBe('markdown-frontmatter');
-            expect(resolveLanguageId({ filePath: 'skills/demo/SKILL.md' })).toBe('markdown-frontmatter');
-            expect(resolveLanguageId({ filePath: 'a\\b\\SKILL.md' })).toBe('markdown-frontmatter');
-        });
-
         test('maps common file extensions accurately', () => {
             expect(resolveLanguageId({ filePath: 'config.yaml' })).toBe('yaml');
             expect(resolveLanguageId({ filePath: 'docker-compose.yml' })).toBe('yaml');

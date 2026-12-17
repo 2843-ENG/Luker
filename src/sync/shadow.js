@@ -119,7 +119,7 @@ export async function ensureShadowRepo({ userRoot, peerId }) {
  *     workdir walker treat them as non-data; the live walker emits a
  *     `console.warn` so a misconfigured user data dir is observable.
  *   - Nested `.git` directories are skipped at every depth —
- *     card-apps initialize per-character git repos and we must not pull their
+ *     directories may host independent git repos and we must not pull their
  *     `.git` internals into the shadow's index.
  *   - Change detection avoids `git.statusMatrix` (whose racy-git WORKDIR
  *     comparison can collide on rapid same-second rewrites) and avoids the
@@ -594,7 +594,7 @@ async function resolveHeadOidOrNull(dir, gitdir) {
  * Nested `.git` directories are skipped at every depth in both walks: in the
  * shadow walk that's defensive — the shadow's own `.git` is split off into
  * `paths.gitDir`, not inside the workdir — but a stray `.git` would corrupt
- * the desired set. In the live walk it protects `card-apps/`
+ * the desired set. In the live walk it protects per-character
  * which already has per-character git repos we must never overwrite.
  *
  * Symlinks and other non-file entries are silently ignored on both sides,
@@ -732,7 +732,7 @@ async function walkShadowForDesired(absDir, prefix, desired, directories) {
 async function walkLiveForDeletions(absDir, prefix, desired, deleted, directories) {
     const entries = await fs.promises.readdir(absDir, { withFileTypes: true });
     for (const entry of entries) {
-        // card-apps and any other live directory may host
+        // Any live directory may host
         // per-content git repos we must never touch.
         if (isGitMetadataSegment(entry.name) || isStagingEntryName(entry.name)) continue;
         const abs = path.join(absDir, entry.name);

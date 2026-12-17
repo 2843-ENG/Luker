@@ -23,14 +23,6 @@
 | POST | `/api/chats/group/get` | 取得群組聊天列表 |
 | POST | `/api/chats/group/delete` | 刪除群組聊天 |
 
-## 聊天狀態
-
-| 方法 | 路徑 | 說明 |
-|------|------|------|
-| POST | `/api/chats/state/get` | 批次讀取狀態 |
-| POST | `/api/chats/state/patch` | 增量更新狀態 |
-| POST | `/api/chats/state/delete` | 刪除狀態 |
-
 ## 設定
 
 | 方法 | 路徑 | 說明 |
@@ -94,4 +86,4 @@
 }
 ```
 
-`secret_id` 欄位允許在請求級別覆蓋使用的 API 金鑰，適用於多 Agent 編排等需要不同金鑰的場景。
+`secret_id` 欄位允許在請求級別覆蓋使用的 API 金鑰，適用於需要按請求使用不同金鑰的場景。

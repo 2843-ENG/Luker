@@ -2,8 +2,7 @@
  * Unit tests for the shared ctx + docs discovery executors
  * (`public/scripts/iteration-library/tools/ctx-and-docs-discovery.js`).
  *
- * These executors back BOTH CardApp Studio AI chat AND the orchestrator
- * iter-studio. Their behavior is critical because the iter-studio's
+ * These executors back plugin iteration studios. Their behavior is critical because the iter-studio's
  * doctrine block tells the AI to use these BEFORE writing any JS that
  * touches ctx — a regression here means the AI guesses ctx instead of
  * walking into it.
@@ -129,8 +128,8 @@ describe('listLukerDocs', () => {
             ok: true,
             json: async () => ({
                 files: [
-                    { path: 'features/orchestrator/custom-tools.md', size: 100 },
-                    { path: 'zh-CN/features/orchestrator/custom-tools.md', size: 100 },
+                    { path: 'features/image-generation.md', size: 100 },
+                    { path: 'zh-CN/features/image-generation.md', size: 100 },
                     { path: 'development/extension-api/chat-and-state.md', size: 200 },
                 ],
             }),
@@ -139,7 +138,7 @@ describe('listLukerDocs', () => {
         expect(out.ok).toBe(true);
         expect(out.hiddenTranslations).toBe(1);
         expect(out.files.map(f => f.path)).toEqual([
-            'features/orchestrator/custom-tools.md',
+            'features/image-generation.md',
             'development/extension-api/chat-and-state.md',
         ]);
         expect(fakeFetch).toHaveBeenCalledWith('/api/docs/list', expect.any(Object));
@@ -161,15 +160,15 @@ describe('listLukerDocs', () => {
         const fakeFetch = jest.fn(async () => ({
             ok: true,
             json: async () => ({ files: [
-                { path: 'features/orchestrator/custom-tools.md' },
-                { path: 'development/extension-api/orchestrator-tools.md' },
-                { path: 'features/cardapp.md' },
+                { path: 'features/image-generation.md' },
+                { path: 'development/extension-api/chat-and-state.md' },
+                { path: 'features/regex-provider.md' },
             ] }),
         }));
-        const out = await mod.listLukerDocs({ filter: 'orch', fetchImpl: fakeFetch });
+        const out = await mod.listLukerDocs({ filter: 'features', fetchImpl: fakeFetch });
         expect(out.files.map(f => f.path)).toEqual([
-            'features/orchestrator/custom-tools.md',
-            'development/extension-api/orchestrator-tools.md',
+            'features/image-generation.md',
+            'development/extension-api/chat-and-state.md',
         ]);
     });
 

@@ -4,7 +4,7 @@ import path from 'node:path';
 import git from 'isomorphic-git';
 import { s3Fixture, backendRow, registryOf, reloadS3Page, createReadyWorldBook, selectReadyWorldBook } from '../_lib/sync-s3.js';
 import { addWorldEntry } from '../_lib/ui-worldinfo.js';
-import { restoreChatCorpus, editCorpusChat, COMPANIONS } from '../_lib/s3-chat.js';
+import { restoreChatCorpus, editCorpusChat } from '../_lib/s3-chat.js';
 import { addS3Backend, waitForBackendSync, closeAllPopups, openLanSyncPanel, clickSyncNow, waitForSyncPopup, chooseConflictVersion, waitForStatusChecks, userRootOf, openAddBackend, conflictRow, noticeRow } from '../_lib/sync.js';
 import { accountWindow, windowToast } from '../_lib/account-window.js';
 
@@ -133,7 +133,7 @@ test('partial grouped notice dismissal retains an unknown row until the unreadab
             throw error;
         }
     };
-    await restoreChatCorpus(a, testInfo, { companions: { iter_studio: COMPANIONS.iter_studio } });
+    await restoreChatCorpus(a, testInfo);
     await openLanSyncPanel(a.page); await addS3Backend(a.page, options); await ready(a, 'Cloud');
     await addS3Backend(b.page, options); await ready(b, 'Cloud');
     const rel = 'chats/Seraphina/Forest Path.jsonl';

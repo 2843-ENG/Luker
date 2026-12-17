@@ -23,7 +23,7 @@
  *
  *   1. Plugin files: a target outside `extensions/` that is not in the Luker
  *      platform layer (`iteration-library/`, `lens-shared/`, `run-panel/`,
- *      `skills/`, `lib/`, `vendor/`) is a plugin → core
+ *      `lib/`, `vendor/`) is a plugin → core
  *      violation; a target in a sibling banned extension directory is a
  *      plugin → plugin violation.
  *   2. Platform-layer files (`lens-shared/`, `run-panel/` ban
@@ -45,9 +45,7 @@ const REPO_ROOT = process.env.LUKER_LINT_ROOT
     ? resolve(process.env.LUKER_LINT_ROOT)
     : resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-export const LUKER_PLUGIN_DIRS = new Set([
-    'card-app',
-]);
+export const LUKER_PLUGIN_DIRS = new Set([]);
 
 export const BANNED_EXTENSION_PEERS = new Set([
     ...LUKER_PLUGIN_DIRS,
@@ -58,7 +56,6 @@ export const LUKER_PLATFORM_DIRS = new Set([
     'iteration-library',
     'lens-shared',
     'run-panel',
-    'skills',
     'lib',
     'vendor',
 ]);

@@ -72,12 +72,11 @@ export interface PluginUserDirectories {
     backups: string;
     sysprompt: string;
     reasoning: string;
-    cardApps: string;
     states: string;
 }
 
 /**
- * User owner context accepted by `chats`, `characters`, `secrets`, `skills`, and `sync`.
+ * User owner context accepted by `chats`, `characters`, `secrets`, and `sync`.
  */
 export interface PluginUserOwner {
     handle: string;
@@ -372,16 +371,6 @@ export interface ServerPluginChatsApi {
         target: PluginChatTarget,
         format: string,
     ): Promise<{ contentType: string; content: string } | null>;
-    getChatState(
-        owner: PluginUserOwner,
-        target: PluginChatTarget,
-        namespace: string,
-    ): Promise<Record<string, unknown> | null>;
-    getChatStateBatch(
-        owner: PluginUserOwner,
-        target: PluginChatTarget,
-        namespaces: string[],
-    ): Promise<Record<string, Record<string, unknown> | null>>;
     saveChat(
         owner: PluginUserOwner,
         target: PluginChatTarget,
@@ -523,30 +512,6 @@ export interface ServerPluginChatsApi {
         owner: PluginUserOwner,
         options: { rawData: string; syncGate?: boolean },
     ): Promise<{ chatName: string }>;
-    patchChatState(
-        owner: PluginUserOwner,
-        target: PluginChatTarget,
-        options: {
-            namespace: string;
-            operations: JsonPatchOperation[] | JsonPatchOperation;
-            syncGate?: boolean;
-        },
-    ): Promise<{ applied: number; created: boolean }>;
-    setChatState(
-        owner: PluginUserOwner,
-        target: PluginChatTarget,
-        options: {
-            namespace: string;
-            data: Record<string, unknown>;
-            syncGate?: boolean;
-        },
-    ): Promise<{ ok: true }>;
-    deleteChatState(
-        owner: PluginUserOwner,
-        target: PluginChatTarget,
-        namespace: string,
-        options?: { syncGate?: boolean },
-    ): Promise<{ deleted: true }>;
     readonly errors: ServerPluginChatsErrors;
 }
 
@@ -656,7 +621,6 @@ export interface CharacterRuntimeMeta {
 export interface CharacterSnapshot {
     avatar_url: string;
     card: string;
-    states: Array<{ namespace: string; data: Record<string, unknown> }>;
 }
 
 /**
@@ -710,20 +674,10 @@ export interface ServerPluginCharactersApi {
         avatarUrl: string,
         options?: { simple?: boolean; metadata?: boolean },
     ): Promise<Array<ChatSummaryInfo | { file_id: string; file_name: string }>>;
-    getCharacterState(
-        owner: PluginUserOwner,
-        avatarUrl: string,
-        namespace: string,
-    ): Promise<Record<string, unknown> | null>;
-    getCharacterStateBatch(
-        owner: PluginUserOwner,
-        avatarUrl: string,
-        namespaces: string[],
-    ): Promise<Record<string, Record<string, unknown> | null>>;
     exportCharacter(
         owner: PluginUserOwner,
         avatarUrl: string,
-        options: { format: 'png' | 'json'; includeSkills?: boolean },
+        options: { format: 'png' | 'json' },
     ): Promise<{
         format: 'png' | 'json';
         contentType: string;
@@ -819,28 +773,6 @@ export interface ServerPluginCharactersApi {
             syncGate?: boolean;
         },
     ): Promise<{ fileName: string }>;
-    setCharacterState(
-        owner: PluginUserOwner,
-        options: {
-            avatarUrl: string;
-            namespace: string;
-            data: Record<string, unknown>;
-            syncGate?: boolean;
-        },
-    ): Promise<{ ok: true }>;
-    patchCharacterState(
-        owner: PluginUserOwner,
-        options: {
-            avatarUrl: string;
-            namespace: string;
-            operations: JsonPatchOperation[];
-            syncGate?: boolean;
-        },
-    ): Promise<{ ok: true; applied: number; created: boolean }>;
-    deleteCharacterState(
-        owner: PluginUserOwner,
-        options: { avatarUrl: string; namespace: string; syncGate?: boolean },
-    ): Promise<{ ok: true; deleted: boolean }>;
     readonly errors: ServerPluginCharactersErrors;
 }
 
@@ -1014,15 +946,8 @@ export interface ServerPluginPresetsApi {
         name: string,
     ): Promise<StorageReadResult<Record<string, unknown>>>;
     exists(ownerOrHandle: PluginOwnerOrHandle, apiId: PresetApiId, name: string): Promise<boolean>;
-    getState(
-        ownerOrHandle: PluginOwnerOrHandle,
-        apiId: PresetApiId,
-        name: string,
-        namespace: string,
-    ): Promise<Record<string, unknown> | null>;
     list(ownerOrHandle: PluginOwnerOrHandle, apiId: PresetApiId): Promise<PresetListItem[]>;
     listWithDocs(ownerOrHandle: PluginOwnerOrHandle, apiId: PresetApiId): Promise<PresetWithDoc[]>;
-    listStateNamespaces(ownerOrHandle: PluginOwnerOrHandle, apiId: PresetApiId, name: string): Promise<string[]>;
     save(
         ownerOrHandle: PluginOwnerOrHandle,
         apiId: PresetApiId,
@@ -1036,26 +961,6 @@ export interface ServerPluginPresetsApi {
         name: string,
         ops: JsonPatchOperation[],
     ): Promise<Record<string, unknown>>;
-    setState(
-        ownerOrHandle: PluginOwnerOrHandle,
-        apiId: PresetApiId,
-        name: string,
-        namespace: string,
-        doc: Record<string, unknown>,
-    ): Promise<void>;
-    deleteState(
-        ownerOrHandle: PluginOwnerOrHandle,
-        apiId: PresetApiId,
-        name: string,
-        namespace: string,
-    ): Promise<boolean>;
-    deleteAllStates(ownerOrHandle: PluginOwnerOrHandle, apiId: PresetApiId, name: string): Promise<number>;
-    renameStates(
-        ownerOrHandle: PluginOwnerOrHandle,
-        apiId: PresetApiId,
-        oldName: string,
-        newName: string,
-    ): Promise<number>;
 }
 
 /**
@@ -1132,25 +1037,6 @@ export interface ServerPluginNamedDocsApi {
 }
 
 /**
- * Plugin-scoped state API backed by `globalStates` under `plugin.${id}` and `plugin.${id}.${subKey}`.
- */
-export interface ServerPluginPluginStateApi {
-    get(ownerOrHandle: PluginOwnerOrHandle, subKey?: string | null): Promise<Record<string, unknown> | null>;
-    save(
-        ownerOrHandle: PluginOwnerOrHandle,
-        doc: Record<string, unknown>,
-        subKey?: string | null,
-    ): Promise<void>;
-    patch(
-        ownerOrHandle: PluginOwnerOrHandle,
-        operations: JsonPatchOperation[],
-        subKey?: string | null,
-    ): Promise<{ applied: number; created: boolean; state: Record<string, unknown> }>;
-    delete(ownerOrHandle: PluginOwnerOrHandle, subKey?: string | null): Promise<boolean>;
-    listKeys(ownerOrHandle: PluginOwnerOrHandle): Promise<string[]>;
-}
-
-/**
  * Lazy, sync-gated storage repositories and error classes (`context.storage`).
  */
 export interface ServerPluginStorageApi {
@@ -1162,7 +1048,6 @@ export interface ServerPluginStorageApi {
     readonly presets: ServerPluginPresetsApi;
     readonly settings: ServerPluginSettingsApi;
     readonly namedDocs: ServerPluginNamedDocsApi;
-    readonly pluginState: ServerPluginPluginStateApi;
     readonly errors: ServerPluginStorageErrors;
 }
 
@@ -1258,162 +1143,6 @@ export interface ServerPluginSecretsApi {
     getState(owner: PluginUserOwner): Promise<Record<string, SecretStateEntry[] | null>>;
 }
 
-export type SkillOrchPresetMode = 'spec' | 'agenda' | 'loop' | 'director';
-
-export type SkillScope =
-    | { kind: 'global' }
-    | { kind: 'preset'; name: string }
-    | { kind: 'orch-preset'; mode: SkillOrchPresetMode; name: string }
-    | { kind: 'character'; characterFile: string };
-
-export interface SkillEntry {
-    scope: SkillScope;
-    name: string;
-    description: string;
-    license: string | null;
-    metadata: {
-        author: string | null;
-        version: string | null;
-        tags: string[];
-    };
-    installedHash: string;
-    fileCount: number;
-    totalBytes: number;
-    hasScripts: boolean;
-    hasBinary: boolean;
-    installedAt: string;
-}
-
-export interface SkillInstallPayload {
-    files: Array<{
-        path: string;
-        content: string;
-        encoding?: 'utf8' | 'utf-8' | 'base64' | string;
-    }>;
-}
-
-export interface SkillPreviewInstallResult {
-    name: string;
-    conflict: 'new' | 'same' | 'different';
-    incomingHash: string;
-    existingHash: string | null;
-}
-
-export interface SkillInstallResult {
-    action: 'installed' | 'replaced' | 'already_installed' | 'skipped';
-    name: string;
-}
-
-export interface SkillReadFileResult {
-    content: string;
-    totalLines: number;
-    sha256: string;
-}
-
-export interface SkillFileContent {
-    path: string;
-    buffer: Buffer;
-    isBinary: boolean;
-}
-
-export interface SkillFileStats {
-    relPath: string;
-    sizeBytes: number;
-    isBinary: boolean;
-}
-
-export interface SkillSearchResult {
-    hits: Array<{
-        path: string;
-        lineStart: number;
-        lineEnd: number;
-        snippet: string;
-    }>;
-}
-
-/**
- * Sync-gated skill repository for a single user (`context.skills.forOwner(owner)`).
- * Write methods invalidate the user's skill memory index upon completion.
- */
-export interface ServerPluginSkillRepository {
-    list(options: { scope: SkillScope | 'all' }): Promise<SkillEntry[]>;
-    get(name: string, scope: SkillScope): Promise<SkillEntry | null>;
-    previewInstall(options: { scope: SkillScope; payload: SkillInstallPayload }): Promise<SkillPreviewInstallResult>;
-    readFile(options: {
-        scope: SkillScope;
-        name: string;
-        path?: string;
-        offset?: number;
-        limit?: number;
-    }): Promise<SkillReadFileResult>;
-    listFiles(options: { scope: SkillScope; name: string }): Promise<SkillFileContent[]>;
-    listFileStats(options: { scope: SkillScope; name: string }): Promise<SkillFileStats[]>;
-    search(options: {
-        scope: SkillScope;
-        name: string;
-        query: string;
-        path?: string;
-        limit?: number;
-        contextLines?: number;
-    }): Promise<SkillSearchResult>;
-    install(options: {
-        scope: SkillScope;
-        payload: SkillInstallPayload;
-        conflictStrategy?: 'skip' | 'replace';
-    }): Promise<SkillInstallResult>;
-    delete(
-        name: string,
-        scope: SkillScope,
-        options?: { expectedInstalledHash?: string },
-    ): Promise<void>;
-    rename(options: { scope: SkillScope; fromName: string; toName: string }): Promise<void>;
-    moveScope(options: { name: string; fromScope: SkillScope; toScope: SkillScope }): Promise<void>;
-    writeFile(options: {
-        scope: SkillScope;
-        name: string;
-        path: string;
-        content: string | Buffer;
-        expectedSha256?: string;
-        expectAbsent?: boolean;
-    }): Promise<{ sha256: string }>;
-    editFile(options: {
-        scope: SkillScope;
-        name: string;
-        path: string;
-        oldString: string;
-        newString: string;
-        replaceAll?: boolean;
-    }): Promise<{ sha256: string; changesApplied: number }>;
-    deleteFile(options: { scope: SkillScope; name: string; path: string }): Promise<{ ok: true }>;
-    renameFile(options: {
-        scope: SkillScope;
-        name: string;
-        fromPath: string;
-        toPath: string;
-    }): Promise<{ ok: true; path: string; sha256: string }>;
-    deleteScope(scope: SkillScope): Promise<void>;
-    renameScope(
-        scope: { kind: 'preset'; name: string } | { kind: 'character'; characterFile: string },
-        newName: string,
-    ): Promise<void>;
-    renameScope(
-        scope: { kind: 'orch-preset'; mode: SkillOrchPresetMode; name: string },
-        newName: { mode: SkillOrchPresetMode; name: string },
-    ): Promise<void>;
-    renameScope(
-        scope: SkillScope,
-        newName: string | { mode: SkillOrchPresetMode; name: string },
-    ): Promise<void>;
-    copyScope(fromScope: SkillScope, toScope: SkillScope): Promise<void>;
-}
-
-/**
- * Per-owner skill repository factory (`context.skills`).
- */
-export interface ServerPluginSkillsApi {
-    forOwner(owner: PluginUserOwner): ServerPluginSkillRepository;
-}
-
 /**
  * Sync write gate API (`context.sync`).
  */
@@ -1439,6 +1168,5 @@ export interface ServerPluginContext {
     readonly characters: ServerPluginCharactersApi;
     readonly storage: ServerPluginStorageApi;
     readonly secrets: ServerPluginSecretsApi;
-    readonly skills: ServerPluginSkillsApi;
     readonly sync: ServerPluginSyncApi;
 }

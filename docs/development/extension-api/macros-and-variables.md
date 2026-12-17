@@ -260,7 +260,7 @@ context.setVariable(
 
 Details when `floor` is set:
 
-- **The value is coerced to a string** — `extra.var_ops` entries only carry strings (since <span v-pre>`{{getvar}}`</span> also returns strings). For structured state, use `createFloorState` instead (see [floor-bound structured state](./chat-and-state.md#createfloorstate)).
+- **The value is coerced to a string** — `extra.var_ops` entries only carry strings (since <span v-pre>`{{getvar}}`</span> also returns strings). For structured state, serialize it to JSON and store it in a string variable.
 - **It's a replay, not an overwrite** — on swipe / delete / branch, the rebuilder walks every surviving var_op in write order and replays the keys those ops touch onto `chat_metadata.variables`. Keys that no surviving var_op writes (world-info side effects, slash commands, third-party extension writes) are left untouched. A floor write doesn't mutate storage directly; it contributes one instruction to every future replay.
 - **`floor` must be a valid floor index** (`0 <= floor < chat.length`); out-of-range throws.
 - **Dotted names work the same way for floor-bound writes** — `setVariable('roster.alice.hp', 50, { floor })` splits on the first `.` and forwards `path` into the op record. `op.key` stays as the top-level variable name, so replay treats the whole structure as one unit.
@@ -274,14 +274,3 @@ await ctx.setVariable('quest_stage', 'intro');
 // Bound to the last floor; replays alongside swipe / delete / branch
 await ctx.setVariable('hp', 42, { floor: ctx.chat.length - 1 });
 ```
-
-#### Floor writes vs `createFloorState`
-
-| | Floor write | `createFloorState` |
-|---|---|---|
-| Data shape | Scalar (string / number) | Structured object |
-| Bucket | Shares `chat_metadata.variables` with <span v-pre>`{{getvar::k}}`</span> | Independent namespace, never reaches macros |
-| Commit log | variable-op-log (floor `extra.var_ops`) | Floor structured commit log (`__floor_log`) |
-| Use for | Rollback-friendly scalars co-owned with AI-written <span v-pre>`{{setvar}}`</span> | Plugin- or CardApp-managed rollback-friendly structured state |
-
-These mechanisms have independent commit logs. **Don't write the same key from both** — replay order isn't guaranteed across them, and you'll see one clobber the other.

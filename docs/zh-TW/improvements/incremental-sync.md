@@ -56,7 +56,7 @@ Luker 新增了增量端點，覆蓋聊天資料的不同修改場景：
 
 ## Integrity Hash 並行衝突偵測
 
-寫入操作完成後，後端會生成一個新的 UUID，寫入[聊天狀態檔案](/zh-TW/improvements/backend-storage#chat-state-file)，同時在回應中回傳。前端快取該值，並在後續寫入請求中攜帶：
+寫入操作完成後，後端會生成一個新的 UUID，寫入[聊天中繼資料](/zh-TW/improvements/backend-storage#chat-state-file)，同時在回應中回傳。前端快取該值，並在後續寫入請求中攜帶：
 
 1. **匹配** —— 正常執行寫入，回傳新的 integrity UUID
 2. **不匹配** —— 回傳 `409 Conflict`，表示檔案在上次操作後已被其他來源修改
@@ -68,7 +68,7 @@ shape: sequence_diagram
 
 FE: "前端"
 BE: "後端"
-State: "聊天狀態檔"
+State: "聊天中繼資料"
 
 第一次寫入：integrity 匹配: {
   FE -> BE: "PATCH（攜帶 integrity=A）"

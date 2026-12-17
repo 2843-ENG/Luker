@@ -91,7 +91,7 @@ Replay only affects the top-level variable names named in the operation records.
 - For variables the AI should change during the story, let the AI write the assignment in its reply and do not also write the same name from a world book or Quick Reply.
 - For values initialized once at chat start, put the assignment in the first message or an alternate greeting.
 - For values recalculated every turn, keep them in a world book entry so prompt assembly overwrites them.
-- For panel data that advances with the story, model it as chat variables: initialize in the greeting, let a world book entry instruct the AI to update them, and have the CardApp read and render them.
+- For panel data that advances with the story, model it as chat variables: initialize in the greeting, let a world book entry instruct the AI to update them, and have an extension or prompt render them.
 
 ## Structured variables
 
@@ -121,4 +121,3 @@ Render it with <code v-pre>{{each}}</code>:
 
 - [Macros](/basics/macros) — the full variable macro syntax
 - [World Info basics](/basics/world-info) — using entries to instruct the AI to update variables
-- [CardApp](/features/cardapp) — reading variables and rendering them in an interface

@@ -3,6 +3,7 @@
 import { makeIllustrationId } from '../illustration/presets.js';
 import { i18n } from '../lens/i18n.js';
 import { normalizeLocalImagePath } from '../media-path.js';
+import { getLocalGlobalState, updateLocalGlobalState } from '../lens/local-state-store.js';
 
 export const CHARACTER_PROFILES_NAMESPACE = 'sd_character_profiles';
 export const CHARACTER_PROFILES_VERSION = 2;
@@ -330,10 +331,7 @@ function resolveExistingProfilesForWrite(current, now) {
 }
 
 async function readProfilesMap(context) {
-    if (typeof context?.getGlobalState !== 'function') {
-        throw new Error('GlobalState API (context.getGlobalState) is unavailable.');
-    }
-    const res = await context.getGlobalState(CHARACTER_PROFILES_NAMESPACE);
+    const res = await getLocalGlobalState(CHARACTER_PROFILES_NAMESPACE);
     if (!res?.ok) {
         throw new Error(`Failed to read character visual archive (${CHARACTER_PROFILES_NAMESPACE}): ${res?.hint || res?.reason || 'unknown error'}`);
     }
@@ -347,8 +345,8 @@ async function readProfilesMap(context) {
 
     const now = Date.now();
     const migrated = normalizeProfilesObject(rawMap, entry => migrateV1ProfileToV2(entry, now));
-    if (Object.keys(rawMap).length > 0 && typeof context?.updateGlobalState === 'function') {
-        const writeRes = await context.updateGlobalState(CHARACTER_PROFILES_NAMESPACE, (current) => {
+    if (Object.keys(rawMap).length > 0) {
+        const writeRes = await updateLocalGlobalState(CHARACTER_PROFILES_NAMESPACE, (current) => {
             if (current?.version === CHARACTER_PROFILES_VERSION) {
                 return null;
             }
@@ -412,12 +410,9 @@ export function createCharacterProfileStore(context) {
         },
 
         async upsertProfile(input, now = Date.now(), { expectedVersion, transientSessionId } = {}) {
-            if (typeof context?.updateGlobalState !== 'function') {
-                throw new Error('GlobalState API (context.updateGlobalState) is unavailable.');
-            }
             let savedProfile = null;
             const definedInput = stripUndefinedFields(input);
-            const res = await context.updateGlobalState(CHARACTER_PROFILES_NAMESPACE, (current) => {
+            const res = await updateLocalGlobalState(CHARACTER_PROFILES_NAMESPACE, (current) => {
                 const existingProfiles = resolveExistingProfilesForWrite(current, now);
                 const requestedId = String(definedInput.id ?? '').trim();
                 const exists = Boolean(requestedId && Object.hasOwn(existingProfiles, requestedId));
@@ -462,12 +457,9 @@ export function createCharacterProfileStore(context) {
             if (!target) {
                 return false;
             }
-            if (typeof context?.updateGlobalState !== 'function') {
-                throw new Error('GlobalState API (context.updateGlobalState) is unavailable.');
-            }
             let deleted = false;
             const now = Date.now();
-            const res = await context.updateGlobalState(CHARACTER_PROFILES_NAMESPACE, (current) => {
+            const res = await updateLocalGlobalState(CHARACTER_PROFILES_NAMESPACE, (current) => {
                 const existingProfiles = resolveExistingProfilesForWrite(current, now);
                 const exists = Object.hasOwn(existingProfiles, target);
                 const previous = exists

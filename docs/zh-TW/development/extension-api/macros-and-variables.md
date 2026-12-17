@@ -260,7 +260,7 @@ context.setVariable(
 
 帶 `floor` 時的幾點細節：
 
-- **值會被強轉成字串**——`extra.var_ops` 的格式只承載字串（<span v-pre>`{{getvar}}`</span> 取回的也是字串）。需要存結構化物件請改用 `createFloorState`（見 [樓層級結構化 state](./chat-and-state.md#createfloorstate)）。
+- **值會被強轉成字串**——`extra.var_ops` 的格式只承載字串（<span v-pre>`{{getvar}}`</span> 取回的也是字串）。需要存結構化物件請序列化成 JSON 存進字串變數。
 - **是重放，不是覆寫**——swipe / 刪樓 / 建分支時，rebuilder 會按當前活動 swipe 上所有 var_ops 的寫入順序，把它們觸碰過的 key 在 `chat_metadata.variables` 上重放一遍；沒被任何 var_op 寫過的 key（world-info 副作用、slash 命令、其他擴充寫的值）會原樣保留。所以一次 floor 寫入並不直接修改儲存，而是為後續每次重放貢獻一條指令。
 - **`floor` 必須是有效樓層索引**(`0 <= floor < chat.length`)，越界會拋錯。
 - **點號路徑名同樣支援樓層級寫入**——`setVariable('roster.alice.hp', 50, { floor })` 會在第一個 `.` 處拆分，把 `path` 透傳進 op 記錄。`op.key` 仍然是頂層變數名，重播時把整個結構當成一個單位。
@@ -274,14 +274,3 @@ await ctx.setVariable('quest_stage', 'intro');
 // 綁定到最後一樓,跟著 swipe / 刪樓 / 建分支一起重放
 await ctx.setVariable('hp', 42, { floor: ctx.chat.length - 1 });
 ```
-
-#### floor 寫入 vs `createFloorState`
-
-| | floor 寫入 | `createFloorState` |
-|---|---|---|
-| 資料形狀 | 標量（字串 / 數字） | 結構化物件 |
-| 桶 | 跟 <span v-pre>`{{getvar::k}}`</span> 共用 `chat_metadata.variables` | 獨立 namespace，不進 macro 系統 |
-| 提交日誌 | variable-op-log（樓層 `extra.var_ops`） | 樓層結構化提交日誌（`__floor_log`） |
-| 適合 | 跟 AI 寫的 <span v-pre>`{{setvar}}`</span> 共享儲存的可回滾標量 | CardApp / 外掛自己管理的可回滾結構化狀態 |
-
-這些機制各有獨立的提交日誌，**同一個 key 不要兩邊均寫**——重建順序無保證，容易互相覆蓋。

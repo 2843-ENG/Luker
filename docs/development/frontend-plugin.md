@@ -144,11 +144,9 @@ The context object includes APIs in the following major categories:
 - **Chat Data** — `context.chat`, `context.characters`, `context.groups`, etc.
 - **Messages** — `addMessages()`, `updateMessages()`, `deleteMessages()`, `getMessage()`, `getMessageCount()`
 - **Chat Persistence** — `saveChatMetadata()`, etc. (low-level `appendChatMessages()`, `patchChatMessages()` are deprecated — use the Messages API)
-- **Chat State** — `getChatState()`, `updateChatState()`, etc.
 - **Presets** — `context.presets.list()`, `context.presets.resolve()`, etc.
 - **Prompt / World Info Assembly** — `buildPresetAwarePromptMessages()`, `simulateWorldInfoActivation()`, etc.
 - **Event System** — `context.eventSource`, `context.eventTypes`
-- **Character State** — `getCharacterState()`, `setCharacterState()`
 - **Inter-Extension Communication** — `registerExtensionApi()`
 
 For the complete API list, see the [Extension API Reference](/development/extension-api/).
@@ -334,59 +332,6 @@ This contract covers all backends routed through the built-in image-generation e
 
 `APP_READY` is a special event with an auto-trigger behavior. If a listener is registered after the application has already started, it will immediately receive the arguments from the last `APP_READY` emission. This ensures that lazily loaded plugins can still initialize correctly.
 
-## Chat State
-
-Luker provides a chat state mechanism that allows plugins to bind data to a specific chat, rather than stuffing it into `chat_metadata`.
-
-### Basic Usage
-
-```js
-const context = Luker.getContext();
-const NAMESPACE = 'my-plugin';
-
-// Read state
-const state = await context.getChatState(NAMESPACE);
-
-// Update state (recommended approach)
-await context.updateChatState(NAMESPACE, (current = {}) => ({
-  ...current,
-  lastUpdated: Date.now(),
-  counter: (current.counter || 0) + 1,
-}));
-
-// Delete state
-await context.deleteChatState(NAMESPACE);
-```
-
-### Best Practices
-
-- Use `updateChatState()` for read-modify-write operations instead of manually chaining `getChatState()` + `patchChatState()`
-- Keep namespace payloads as plain JSON-serializable objects
-- For large plugin data, prefer chat state over `chat_metadata`
-- Handle `ok: false` return values to keep your plugin UI resilient
-
-### Handling State During Branching
-
-```js
-context.eventSource.on(context.eventTypes.CHAT_BRANCH_CREATED, async (payload) => {
-  const sourceState = await context.getChatState(NAMESPACE, {
-    target: payload.sourceTarget,
-  });
-  if (!sourceState) return;
-
-  await context.updateChatState(NAMESPACE, () => ({
-    ...sourceState,
-    branch: {
-      sourceMesId: payload.mesId,
-      branchName: payload.branchName,
-      copiedAt: Date.now(),
-    },
-  }), {
-    target: payload.targetTarget,
-  });
-});
-```
-
 ## UI Integration
 
 ### Settings Panel
@@ -492,5 +437,4 @@ During development, you can trigger a reload by disabling/enabling the plugin th
 
 - [Server Plugin Development](/development/server-plugin) — Server-side plugin development guide (filesystem, API proxy, credential storage)
 - [Extension API Reference](/development/extension-api/) — Complete API list with detailed parameter descriptions
-- [Card Developer Guide](/development/card-developers) — Character card extension fields and CardApp development
 - [Contributing](/development/contributing) — How to submit code to Luker

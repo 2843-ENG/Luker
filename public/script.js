@@ -158,7 +158,6 @@ import { invalidateCharacterResource, loadCharacterResource } from './scripts/ch
 import {
     createChatIntegrityStore,
     decideChatConflictRecovery,
-    getChatStateTargetKey,
     isPlainObject,
     parseServerChatPayload,
     summarizeAppendedMessages,
@@ -252,16 +251,7 @@ import { debounce_timeout, extension_prompt_roles, extension_prompt_types, GENER
 import { downloadFromServer } from './scripts/luker-download.js';
 
 import { bootstrapExtensions, cancelDebouncedMetadataSave, doDailyExtensionUpdatesCheck, extension_settings, initExtensions, primeExtensionSettings, runGenerationInterceptors, saveMetadataDebounced } from './scripts/extensions.js';
-import { STATE_ERROR_REASONS, makeStateError, makeStateOk } from './scripts/lib/state-errors.js';
-import { invalidateStateResources, normalizeStateNamespace, readStateEnvelope } from './scripts/state-resource.js';
-import { BACKGROUND_PRELOAD_CONCURRENCY, BULK_RESOURCE_READ_CONCURRENCY, mapWithConcurrency } from './scripts/util/concurrent-map.js';
-import {
-    formatHttpErrorHint,
-    formatTransportErrorHint,
-    formatConflictHint,
-    formatValidationArgsHint,
-    formatValidationTargetHint,
-} from './scripts/lib/state-errors-format.js';
+import { BACKGROUND_PRELOAD_CONCURRENCY, BULK_RESOURCE_READ_CONCURRENCY } from './scripts/util/concurrent-map.js';
 import { COMMENT_NAME_DEFAULT, CONNECT_API_MAP, consumeEphemeralScriptInjectsForMainGeneration, executeSlashCommandsOnChatInput, initDefaultSlashCommands, initSlashCommandAutoComplete, isExecutingCommandsFromChatInput, pauseScriptExecution, processChatSlashCommands, stopScriptExecution, UNIQUE_APIS } from './scripts/slash-commands.js';
 import {
     tag_map,
@@ -370,8 +360,6 @@ import { ensureAllSystemPromptsHydrated, initSystemPrompts } from './scripts/sys
 import { registerExtensionSlashCommands as initExtensionSlashCommands } from './scripts/extensions-slashcommands.js';
 import { ToolManager } from './scripts/tool-calling.js';
 import { classifyInvocationSummary, getOpenToolTaskTailStart } from './scripts/tool-invocation-hide.js';
-import { registerSkillEmbedLifecycle } from './scripts/skills/embed-lifecycle.js';
-import { confirmCharacterSkillsExport } from './scripts/skills/embed-export-hook.js';
 import { describeCharacterExportWarnings } from './scripts/character/export-warnings.js';
 import { addShowdownPatch } from './scripts/util/showdown-patch.js';
 import { applyBrowserFixes } from './scripts/browser-fixes.js';
@@ -406,12 +394,6 @@ import {
 } from './scripts/luker-keep-alive.js';
 import { formatLukerDisplayVersion } from './scripts/util/version-display.js';
 import { event_types, eventSource } from './scripts/events.js';
-import {
-    settleChatChanged,
-    settleMessageDeleted,
-    settleMessageSwipeDeleted,
-    settleMessageSwiped,
-} from './scripts/floor-state.js';
 import { initAccessibility } from './scripts/a11y.js';
 import { applyStreamFadeIn } from './scripts/util/stream-fadein.js';
 import { initDomHandlers } from './scripts/dom-handlers.js';
@@ -2168,30 +2150,6 @@ async function firstLoadInit() {
         { name: 'initAccessibility', run: () => initAccessibility() },
         { name: 'initSwipePicker', run: () => initSwipePicker() },
         { name: 'addDebugFunctions', run: () => addDebugFunctions() },
-        {
-            name: 'registerSkillEmbedLifecycle',
-            run: () => {
-                // Hook the skills embed lifecycle (import dialogs, preset export
-                // bundling, delete cascades) into the core boot sequence so it
-                // works whether or not the orchestrator extension is enabled.
-                registerSkillEmbedLifecycle({ context: getContext(), t: translate });
-            },
-        },
-        {
-            name: 'bindPresetDeleteCacheInvalidation',
-            run: () => {
-                // Drop the batched preset-state read cache for a preset the
-                // moment PRESET_DELETED fires. The server-side PresetRepo.delete
-                // is now atomic (main doc + every sidecar in one transaction),
-                // so this is purely local cleanup so subsequent
-                // getPresetStateBatch calls don't return stale rows for a name
-                // that has just been deleted (or reused for a new preset).
-                eventSource.on(event_types.PRESET_DELETED, async ({ apiId, name } = {}) => {
-                    if (!apiId || !name) return;
-                    await invalidateAllPresetStateRequestCache({ apiId, name });
-                });
-            },
-        },
     ], { diagnostics: startupDiagnostics, onTaskError: onStartupTaskError });
     console.debug('[init] startup tasks core-ui done');
     performance.mark('[init] core-ui done');
@@ -3037,7 +2995,6 @@ async function getCharacterDeletionUndoSnapshot(characterId, { includeChats = fa
         avatarUrl: character.avatar,
         characterName: String(getCharacterName(character) || ''),
         cardBase64: String(snapshotData.card),
-        states: Array.isArray(snapshotData.states) ? structuredClone(snapshotData.states) : [],
         chats,
         hadTagMap: Object.hasOwn(tag_map, character.avatar),
         tagMap: structuredClone(tag_map[character.avatar] || []),
@@ -3083,28 +3040,6 @@ async function restoreDeletedCharacterSnapshot(snapshot, { refreshCharacters = t
         importedAvatarUrl = await importCharacter(cardFile, { preserveFileName: avatarUrl, suppressToast: true });
         if (!importedAvatarUrl) {
             return false;
-        }
-
-        for (const state of snapshot.states || []) {
-            const namespace = String(state?.namespace || '').trim();
-            if (!namespace || !state?.data || typeof state.data !== 'object' || Array.isArray(state.data)) {
-                continue;
-            }
-
-            const response = await fetch('/api/characters/state/set', {
-                method: 'POST',
-                headers: getRequestHeaders(),
-                cache: 'no-cache',
-                body: JSON.stringify({
-                    avatar_url: avatarUrl,
-                    namespace,
-                    data: structuredClone(state.data),
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to restore character state sidecar: ${namespace}`);
-            }
         }
 
         for (const chatSnapshot of snapshot.chats || []) {
@@ -3638,7 +3573,6 @@ export async function deleteLastMessage() {
         : null;
     chat.length = chat.length - 1;
     chatElement.children('.mes').last().remove();
-    await settleMessageDeleted(chat.length);
     await eventSource.emit(event_types.MESSAGE_DELETED, chat.length, {
         kind: 'delete',
         deletedFromIndex: chat.length,
@@ -4012,7 +3946,6 @@ export async function deleteMessage(id, swipeDeletionIndex = undefined, askConfi
 
     refreshSwipeButtons();
 
-    await settleMessageDeleted(firstMessageId);
     await eventSource.emit(event_types.MESSAGE_DELETED, chat.length, {
         kind: 'delete',
         deletedFromIndex: firstMessageId,
@@ -4047,7 +3980,6 @@ export async function reloadCurrentChatUnsafe() {
         // preset-scoped regex rules.
         await maybeApplyCharacterBoundPreset();
         await printMessages();
-        await settleChatChanged();
         await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
     }
 
@@ -8244,7 +8176,6 @@ async function generateInternalAfterCommands({ type, automatic_trigger, force_na
             if (!patchedRemove) {
                 await saveChatConditional();
             }
-            await settleMessageDeleted(chat.length);
             await eventSource.emit(event_types.MESSAGE_DELETED, chat.length, {
                 kind: 'delete',
                 deletedFromIndex: chat.length,
@@ -10278,8 +10209,8 @@ function unblockGeneration(type, { suppress = false } = {}) {
     // flag. Most generation paths reach a `notifyMessageComplete` or
     // `notifyMessageFailure` call (each of which already clears the
     // flag internally) before they get here, but plugin-takeover paths
-    // (e.g. orchestrator director mode) bypass those notify entry
-    // points and would otherwise leave the flag set — the in-page
+    // bypass those notify entry points and would otherwise leave the
+    // flag set — the in-page
     // "X: reply being generated" notification kept firing on every
     // focus loss until the next generate cycle. Idempotent for paths
     // that already cleared.
@@ -10598,7 +10529,6 @@ export async function sendMessageAsUser(messageText, messageBias, insertAt = nul
             await saveChatConditional();
         }
         extractMessageById(insertAt);
-        await settleMessageDeleted(insertAt);
         await eventSource.emit(event_types.MESSAGE_SENT, insertAt);
         await reloadCurrentChat();
         await eventSource.emit(event_types.USER_MESSAGE_RENDERED, insertAt);
@@ -11582,7 +11512,6 @@ async function rollbackTakeoverPlaceholder(messageId, type, origText, origReason
         chat.splice(messageId, 1);
         const patched = await patchChatMessages([{ op: 'remove', path: `/${messageId}` }]);
         if (!patched) await saveChatConditional();
-        await settleMessageDeleted(messageId);
         await reloadCurrentChat();
         return;
     }
@@ -12734,120 +12663,6 @@ export function resolveChatStateTarget(target = null) {
         : null;
 }
 
-const chatStateRequestCache = new Map();
-const presetStateRequestCache = new Map();
-const chatStateRequestGeneration = new Map();
-const presetStateRequestGeneration = new Map();
-
-function normalizePresetStateApiId(apiId = '') {
-    const normalized = String(apiId || (main_api === 'koboldhorde' ? 'kobold' : main_api) || '').trim();
-    if (!normalized) {
-        return '';
-    }
-    return normalized === 'koboldhorde' ? 'kobold' : normalized;
-}
-
-function resolvePresetStateTarget(target = null) {
-    if (target && typeof target === 'object') {
-        const apiId = normalizePresetStateApiId(target.collection || target.apiId || target.type || '');
-        const requestedName = String(target.name || '').trim();
-        if (!apiId || !requestedName) {
-            return null;
-        }
-        const manager = getPresetManager(apiId);
-        const resolvedName = typeof manager?.resolvePresetName === 'function'
-            ? manager.resolvePresetName(requestedName)
-            : (findCanonicalNameInList(manager?.getAllPresets?.() || [], requestedName) || requestedName);
-        return resolvedName
-            ? { apiId, name: resolvedName }
-            : { apiId, name: requestedName };
-    }
-
-    const apiId = normalizePresetStateApiId();
-    const manager = getPresetManager(apiId);
-    const name = String(manager?.getSelectedPresetName?.() || '').trim();
-    return apiId && name ? { apiId, name } : null;
-}
-
-function getPresetStateTargetKey(target) {
-    if (!target || typeof target !== 'object') {
-        return '';
-    }
-    const apiId = normalizePresetStateApiId(target.collection || target.apiId || target.type || '');
-    const name = String(target.name || '').trim();
-    return apiId && name
-        ? `preset:${apiId}:${name.toLowerCase()}`
-        : '';
-}
-
-function getPresetStateRequestKey(target, namespace) {
-    return `${getPresetStateTargetKey(target)}::${normalizeStateNamespace(namespace)}`;
-}
-
-async function invalidatePresetStateRequestCache(target, namespaces = []) {
-    const targetKey = getPresetStateTargetKey(target);
-    if (!targetKey) {
-        return;
-    }
-
-    const normalizedNamespaces = [...new Set((Array.isArray(namespaces) ? namespaces : [namespaces])
-        .map(normalizeStateNamespace)
-        .filter(Boolean))];
-    for (const namespace of normalizedNamespaces) {
-        const key = getPresetStateRequestKey(target, namespace);
-        presetStateRequestCache.delete(key);
-        presetStateRequestGeneration.set(key, (presetStateRequestGeneration.get(key) || 0) + 1);
-    }
-    await invalidateStateResources('/api/presets/state/get', {
-        apiId: normalizePresetStateApiId(target.collection || target.apiId || target.type),
-        name: target.name,
-    }, normalizedNamespaces);
-}
-
-async function invalidateAllPresetStateRequestCache(target) {
-    const targetKey = getPresetStateTargetKey(target);
-    if (!targetKey) {
-        return;
-    }
-
-    for (const cacheKey of new Set([...presetStateRequestCache.keys(), ...presetStateRequestGeneration.keys()])) {
-        if (cacheKey.startsWith(`${targetKey}::`)) {
-            presetStateRequestCache.delete(cacheKey);
-            presetStateRequestGeneration.set(cacheKey, (presetStateRequestGeneration.get(cacheKey) || 0) + 1);
-        }
-    }
-    await invalidateStateResources('/api/presets/state/get', {
-        apiId: normalizePresetStateApiId(target.collection || target.apiId || target.type),
-        name: target.name,
-    });
-}
-
-function getChatStateRequestKey(target, namespace) {
-    return `${getChatStateTargetKey(target)}::${normalizeStateNamespace(namespace)}`;
-}
-
-async function invalidateChatStateRequestCache(target, namespaces = []) {
-    const targetKey = getChatStateTargetKey(target);
-    if (!targetKey) {
-        return;
-    }
-
-    const normalizedNamespaces = [...new Set((Array.isArray(namespaces) ? namespaces : [namespaces])
-        .map(normalizeStateNamespace)
-        .filter(Boolean))];
-    for (const namespace of normalizedNamespaces) {
-        const key = getChatStateRequestKey(target, namespace);
-        chatStateRequestCache.delete(key);
-        chatStateRequestGeneration.set(key, (chatStateRequestGeneration.get(key) || 0) + 1);
-    }
-    await invalidateStateResources('/api/chats/state/get', {
-        is_group: target.is_group ? 'true' : 'false',
-        id: target.id,
-        avatar_url: target.avatar_url,
-        file_name: target.file_name,
-    }, normalizedNamespaces);
-}
-
 export { cloneAsJsonWire, listPresetDocuments, readPresetDocument };
 
 function normalizeJsonObject(value) {
@@ -13620,754 +13435,6 @@ export async function setVariable(name, value, options = {}) {
     pushFloorVarOp(messageId, op);
     await saveChatConditional();
     return value;
-}
-
-/**
- * Gets chat-bound plugin state payloads from server side.
- * @param {string[]} namespaces Chat state namespaces.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit chat target.
- * @returns {Promise<{ok: boolean, results: Map<string, {ok: boolean, state: object|null, reason?: string, hint?: string}>, reason?: string, hint?: string}>}
- *          Envelope: top-level `ok` reflects whole-batch transport/validation success.
- *          `results` maps each requested namespace to a per-namespace envelope:
- *          `{ok: true, state}` for a hit or empty miss inside a successful batch,
- *          or `{ok: false, state: null, reason, hint}` for per-namespace failures.
- */
-export async function getChatStateBatch(namespaces, options = {}) {
-    const cleaned = Array.from(new Set(
-        (Array.isArray(namespaces) ? namespaces : [])
-            .map(n => String(n || '').trim().toLowerCase())
-            .filter(Boolean),
-    ));
-    if (cleaned.length === 0) {
-        return { ok: true, results: new Map() };
-    }
-    const target = resolveChatStateTarget(options?.target || null);
-    if (!target) {
-        return { ok: false, results: new Map(),
-            reason: STATE_ERROR_REASONS.VALIDATION_TARGET,
-            hint: formatValidationTargetHint('no active chat (chatId resolution failed)') };
-    }
-
-    const fromCache = new Map();
-    const need = [];
-    for (const ns of cleaned) {
-        const requestKey = getChatStateRequestKey(target, ns);
-        const cached = chatStateRequestCache.get(requestKey);
-        if (cached !== undefined) {
-            fromCache.set(ns, cached);
-        } else {
-            need.push(ns);
-        }
-    }
-    if (need.length === 0) {
-        return { ok: true, results: new Map(
-            cleaned.map(ns => [ns, { ok: true, state: fromCache.get(ns) ?? null }]),
-        ) };
-    }
-
-    const generations = new Map(need.map((ns) => {
-        const requestKey = getChatStateRequestKey(target, ns);
-        const generation = chatStateRequestGeneration.get(requestKey) || 0;
-        chatStateRequestGeneration.set(requestKey, generation);
-        return [requestKey, generation];
-    }));
-
-    let payloads;
-    try {
-        payloads = await mapWithConcurrency(
-            need,
-            BULK_RESOURCE_READ_CONCURRENCY,
-            (namespace, _index, signal) => readStateEnvelope('/api/chats/state/get', {
-                is_group: target.is_group ? 'true' : 'false',
-                id: target.id,
-                avatar_url: target.avatar_url,
-                file_name: target.file_name,
-                namespace,
-            }, { signal }),
-            { abortOnError: true },
-        );
-    } catch (error) {
-        if (error?.status) {
-            return { ok: false, results: new Map(),
-                reason: STATE_ERROR_REASONS.HTTP_ERROR,
-                hint: formatHttpErrorHint(error.status, '', error.message) };
-        }
-        console.warn('Chat state batch read failed (transport)', error);
-        return { ok: false, results: new Map(),
-            reason: STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            hint: formatTransportErrorHint(error?.message || error) };
-    }
-
-    const results = new Map();
-    for (const ns of cleaned) {
-        if (fromCache.has(ns)) {
-            results.set(ns, { ok: true, state: fromCache.get(ns) ?? null });
-            continue;
-        }
-        const index = need.indexOf(ns);
-        const payload = payloads[index];
-        const raw = payload && typeof payload === 'object' ? payload.data ?? null : null;
-        const requestKey = getChatStateRequestKey(target, ns);
-        if ((chatStateRequestGeneration.get(requestKey) || 0) === generations.get(requestKey)) {
-            chatStateRequestCache.set(requestKey, raw);
-        }
-        results.set(ns, { ok: true, state: raw });
-    }
-    return { ok: true, results };
-}
-
-/**
- * Gets chat-bound plugin state payload from server side.
- * @param {string} namespace Chat state namespace.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit chat target.
- * @returns {Promise<{ok: boolean, state: object|null, reason?: string, hint?: string}>}
- *          Envelope: `{ok: true, state}` on hit or empty miss; `{ok: false, state: null, reason, hint}` on failure.
- */
-export async function getChatState(namespace, options = {}) {
-    const stateNamespace = String(namespace || '').trim().toLowerCase();
-    if (!stateNamespace) {
-        return { ok: false, state: null,
-            reason: STATE_ERROR_REASONS.VALIDATION_ARGS,
-            hint: formatValidationArgsHint('namespace', 'must be a non-empty string') };
-    }
-    const results = await getChatStateBatch([stateNamespace], options);
-    if (!results.ok) {
-        return { ok: false, state: null, reason: results.reason, hint: results.hint };
-    }
-    const entry = results.results.get(stateNamespace);
-    // Per-namespace miss inside a successful batch is still ok:true with state:null.
-    return entry ?? { ok: true, state: null };
-}
-
-/**
- * Applies incremental patch operations to chat-bound plugin state payload.
- * @param {string} namespace Chat state namespace.
- * @param {object[]} operations Patch operations.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit chat target.
- * @returns {Promise<{ok: boolean, reason?: string, hint?: string}>} Result envelope: `{ok: true}` on success, or `{ok: false, reason, hint}` describing the failure mode.
- */
-export async function patchChatState(namespace, operations, options = {}) {
-    try {
-        const stateNamespace = String(namespace || '').trim();
-        if (!stateNamespace) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('namespace', 'must be a non-empty string'));
-        }
-        if (!Array.isArray(operations)) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('operations', 'must be an array'));
-        }
-        if (operations.length === 0) {
-            return makeStateOk();
-        }
-        const target = resolveChatStateTarget(options?.target || null);
-        if (!target) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_TARGET,
-                formatValidationTargetHint('no active chat (chatId resolution failed)'));
-        }
-        await invalidateChatStateRequestCache(target, [stateNamespace]);
-        const sourceOperations = operations.filter(op => op && typeof op === 'object');
-        const baseOperations = sourceOperations.filter(op => String(op.op || '').trim().toLowerCase() !== 'test');
-        if (baseOperations.length === 0) {
-            return makeStateOk();
-        }
-
-        const patchOnce = async (baseState) => {
-            const guardedOperations = attachObjectPatchTests(baseState || {}, baseOperations);
-            return fetch('/api/chats/state/patch', {
-                method: 'POST',
-                cache: 'no-cache',
-                headers: getRequestHeaders(),
-                body: JSON.stringify({
-                    ...target,
-                    namespace: stateNamespace,
-                    operations: guardedOperations,
-                }),
-            });
-        };
-
-        let current = await getChatState(stateNamespace, { target });
-        if (!current.ok) return makeStateError(current.reason, current.hint);
-        let response = await patchOnce(current.state);
-        let retries = 0;
-
-        if (response.status === 409) {
-            retries = 1;
-            await invalidateChatStateRequestCache(target, [stateNamespace]);
-            current = await getChatState(stateNamespace, { target });
-            if (!current.ok) return makeStateError(current.reason, current.hint);
-            response = await patchOnce(current.state);
-        }
-
-        if (response.ok) {
-            await invalidateChatStateRequestCache(target, [stateNamespace]);
-            return makeStateOk();
-        }
-
-        if (response.status === 409) {
-            return makeStateError(STATE_ERROR_REASONS.CONFLICT, formatConflictHint(retries));
-        }
-        const bodyText = await response.text().catch(() => '');
-        return makeStateError(
-            STATE_ERROR_REASONS.HTTP_ERROR,
-            formatHttpErrorHint(response.status, response.statusText, bodyText),
-        );
-    } catch (error) {
-        console.warn('Incremental chat state patch failed', error);
-        return makeStateError(
-            STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            formatTransportErrorHint(error?.message || error),
-        );
-    }
-}
-
-/**
- * Updates chat-bound plugin state by applying a reducer against the latest server state.
- * @param {string} namespace Chat state namespace.
- * @param {(currentState: object, meta?: { attempt: number, target: object, namespace: string }) => (object|null|undefined|Promise<object|null|undefined>)} updater
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit chat target.
- * @param {number} [options.maxOperations] Max patch ops before fallback replace patch is used.
- * @param {number} [options.maxRetries] Number of retry rounds when patch update fails.
- * @returns {Promise<{ ok: boolean, state: object|null, updated: boolean }>} Update result.
- */
-export async function updateChatState(namespace, updater, options = {}) {
-    try {
-        const stateNamespace = String(namespace || '').trim();
-        if (!stateNamespace) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('namespace', 'must be a non-empty string'));
-        }
-        if (typeof updater !== 'function') {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('updater', `must be a function (got: ${typeof updater})`));
-        }
-
-        const target = resolveChatStateTarget(options?.target || null);
-        if (!target) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_TARGET,
-                formatValidationTargetHint('no active chat (chatId resolution failed)'));
-        }
-        const maxOperations = Number.isInteger(options?.maxOperations) && options.maxOperations > 0
-            ? Number(options.maxOperations)
-            : 2000;
-        const maxRetries = Number.isInteger(options?.maxRetries) && options.maxRetries >= 0
-            ? Number(options.maxRetries)
-            : 1;
-
-        let lastFailure = null;
-        for (let attempt = 0; attempt <= maxRetries; attempt++) {
-            await invalidateChatStateRequestCache(target, [stateNamespace]);
-            const current = await getChatState(stateNamespace, { target });
-            if (!current.ok) return makeStateError(current.reason, current.hint);
-            const currentState = normalizeJsonObject(current.state);
-            let nextStateRaw;
-            try {
-                nextStateRaw = await updater(cloneAsJsonWire(currentState), {
-                    attempt,
-                    target: cloneAsJsonWire(target),
-                    namespace: stateNamespace,
-                });
-            } catch (reducerError) {
-                return makeStateError(
-                    STATE_ERROR_REASONS.VALIDATION_ARGS,
-                    `reducer threw: ${String(reducerError?.message || reducerError).slice(0, 80)}`,
-                );
-            }
-
-            if (nextStateRaw === undefined || nextStateRaw === null) {
-                return makeStateOk({ state: currentState, updated: false });
-            }
-
-            const nextState = normalizeJsonObject(nextStateRaw);
-            const operations = options?.asyncDiff === false
-                ? buildObjectPatchOperations(currentState, nextState, { maxOperations })
-                : await buildObjectPatchOperationsAsync(currentState, nextState, { maxOperations });
-            if (operations.length === 0) {
-                return makeStateOk({ state: nextState, updated: false });
-            }
-
-            const patchResult = await patchChatState(stateNamespace, operations, { target });
-            if (patchResult.ok) {
-                return makeStateOk({ state: nextState, updated: true });
-            }
-            lastFailure = patchResult;
-            // Only CONFLICT is retried — other failures short-circuit.
-            if (patchResult.reason !== STATE_ERROR_REASONS.CONFLICT) {
-                return patchResult;
-            }
-        }
-        return lastFailure ?? makeStateError(STATE_ERROR_REASONS.CONFLICT, formatConflictHint(maxRetries));
-    } catch (error) {
-        console.warn('Incremental chat state update failed', error);
-        return makeStateError(
-            STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            formatTransportErrorHint(error?.message || error),
-        );
-    }
-}
-
-/**
- * Deletes chat-bound plugin state payload for namespace.
- * @param {string} namespace Chat state namespace.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit chat target.
- * @returns {Promise<{ok: boolean, reason?: string, hint?: string}>} Result envelope: `{ok: true}` on success, or `{ok: false, reason, hint}` describing the failure mode.
- */
-export async function deleteChatState(namespace, options = {}) {
-    try {
-        const stateNamespace = String(namespace || '').trim();
-        if (!stateNamespace) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('namespace', 'must be a non-empty string'));
-        }
-        const target = resolveChatStateTarget(options?.target || null);
-        if (!target) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_TARGET,
-                formatValidationTargetHint('no active chat (chatId resolution failed)'));
-        }
-        await invalidateChatStateRequestCache(target, [stateNamespace]);
-        const response = await fetch('/api/chats/state/delete', {
-            method: 'POST',
-            cache: 'no-cache',
-            headers: getRequestHeaders(),
-            body: JSON.stringify({ ...target, namespace: stateNamespace }),
-        });
-        if (response.ok) {
-            await invalidateChatStateRequestCache(target, [stateNamespace]);
-            return makeStateOk();
-        }
-        const bodyText = await response.text().catch(() => '');
-        return makeStateError(
-            STATE_ERROR_REASONS.HTTP_ERROR,
-            formatHttpErrorHint(response.status, response.statusText, bodyText),
-        );
-    } catch (error) {
-        console.warn('Chat state delete failed', error);
-        return makeStateError(
-            STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            formatTransportErrorHint(error?.message || error),
-        );
-    }
-}
-
-/**
- * Gets preset-bound plugin state payloads from server side.
- * @param {string[]} namespaces Preset state namespaces.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit preset target.
- * @returns {Promise<{ok: boolean, results: Map<string, {ok: boolean, state: object|null, reason?: string, hint?: string}>, reason?: string, hint?: string}>}
- *          Envelope: top-level `ok` reflects whole-batch transport/validation success.
- *          `results` maps each requested namespace to a per-namespace envelope:
- *          `{ok: true, state}` for a hit or empty miss inside a successful batch,
- *          or `{ok: false, state: null, reason, hint}` for per-namespace failures.
- */
-export async function getPresetStateBatch(namespaces, options = {}) {
-    const cleaned = Array.from(new Set(
-        (Array.isArray(namespaces) ? namespaces : [])
-            .map(n => String(n || '').trim().toLowerCase())
-            .filter(Boolean),
-    ));
-    if (cleaned.length === 0) {
-        return { ok: true, results: new Map() };
-    }
-    const target = resolvePresetStateTarget(options?.target || null);
-    if (!target) {
-        return { ok: false, results: new Map(),
-            reason: STATE_ERROR_REASONS.VALIDATION_TARGET,
-            hint: formatValidationTargetHint('no active preset (apiId/name resolution failed)') };
-    }
-
-    const fromCache = new Map();
-    const need = [];
-    for (const ns of cleaned) {
-        const requestKey = getPresetStateRequestKey(target, ns);
-        const cached = presetStateRequestCache.get(requestKey);
-        if (cached !== undefined) {
-            fromCache.set(ns, cached);
-        } else {
-            need.push(ns);
-        }
-    }
-    if (need.length === 0) {
-        return { ok: true, results: new Map(
-            cleaned.map(ns => [ns, { ok: true, state: fromCache.get(ns) ?? null }]),
-        ) };
-    }
-
-    const generations = new Map(need.map((ns) => {
-        const requestKey = getPresetStateRequestKey(target, ns);
-        const generation = presetStateRequestGeneration.get(requestKey) || 0;
-        presetStateRequestGeneration.set(requestKey, generation);
-        return [requestKey, generation];
-    }));
-
-    let payloads;
-    try {
-        payloads = await mapWithConcurrency(
-            need,
-            BULK_RESOURCE_READ_CONCURRENCY,
-            (namespace, _index, signal) => readStateEnvelope('/api/presets/state/get', {
-                apiId: target.apiId,
-                name: target.name,
-                namespace,
-            }, { signal }),
-            { abortOnError: true },
-        );
-    } catch (error) {
-        if (error?.status) {
-            return { ok: false, results: new Map(),
-                reason: STATE_ERROR_REASONS.HTTP_ERROR,
-                hint: formatHttpErrorHint(error.status, '', error.message) };
-        }
-        console.warn('Preset state batch read failed (transport)', error);
-        return { ok: false, results: new Map(),
-            reason: STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            hint: formatTransportErrorHint(error?.message || error) };
-    }
-
-    const results = new Map();
-    for (const ns of cleaned) {
-        if (fromCache.has(ns)) {
-            results.set(ns, { ok: true, state: fromCache.get(ns) ?? null });
-            continue;
-        }
-        const index = need.indexOf(ns);
-        const payload = payloads[index];
-        const raw = payload && typeof payload === 'object' ? payload.data ?? null : null;
-        const requestKey = getPresetStateRequestKey(target, ns);
-        if ((presetStateRequestGeneration.get(requestKey) || 0) === generations.get(requestKey)) {
-            presetStateRequestCache.set(requestKey, raw);
-        }
-        results.set(ns, { ok: true, state: raw });
-    }
-    return { ok: true, results };
-}
-
-/**
- * Gets preset-bound plugin state payload from server side.
- * @param {string} namespace Preset state namespace.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit preset target.
- * @returns {Promise<{ok: boolean, state: object|null, reason?: string, hint?: string}>}
- *          Envelope: `{ok: true, state}` on hit or empty miss; `{ok: false, state: null, reason, hint}` on failure.
- */
-export async function getPresetState(namespace, options = {}) {
-    const stateNamespace = String(namespace || '').trim().toLowerCase();
-    if (!stateNamespace) {
-        return { ok: false, state: null,
-            reason: STATE_ERROR_REASONS.VALIDATION_ARGS,
-            hint: formatValidationArgsHint('namespace', 'must be a non-empty string') };
-    }
-    const results = await getPresetStateBatch([stateNamespace], options);
-    if (!results.ok) {
-        return { ok: false, state: null, reason: results.reason, hint: results.hint };
-    }
-    const entry = results.results.get(stateNamespace);
-    // Per-namespace miss inside a successful batch is still ok:true with state:null.
-    return entry ?? { ok: true, state: null };
-}
-
-/**
- * Applies incremental patch operations to preset-bound plugin state payload.
- * @param {string} namespace Preset state namespace.
- * @param {object[]} operations Patch operations.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit preset target.
- * @returns {Promise<{ok: boolean, reason?: string, hint?: string}>} Result envelope: `{ok: true}` on success, or `{ok: false, reason, hint}` describing the failure mode.
- */
-export async function patchPresetState(namespace, operations, options = {}) {
-    try {
-        const stateNamespace = String(namespace || '').trim();
-        if (!stateNamespace) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('namespace', 'must be a non-empty string'));
-        }
-        if (!Array.isArray(operations)) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('operations', 'must be an array'));
-        }
-        if (operations.length === 0) {
-            return makeStateOk();
-        }
-        const target = resolvePresetStateTarget(options?.target || null);
-        if (!target) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_TARGET,
-                formatValidationTargetHint('no active preset (apiId/name resolution failed)'));
-        }
-        await invalidatePresetStateRequestCache(target, [stateNamespace]);
-        const sourceOperations = operations.filter(op => op && typeof op === 'object');
-        const baseOperations = sourceOperations.filter(op => String(op.op || '').trim().toLowerCase() !== 'test');
-        if (baseOperations.length === 0) {
-            return makeStateOk();
-        }
-
-        const patchOnce = async (baseState) => {
-            const guardedOperations = attachObjectPatchTests(baseState || {}, baseOperations);
-            return fetch('/api/presets/state/patch', {
-                method: 'POST',
-                cache: 'no-cache',
-                headers: getRequestHeaders(),
-                body: JSON.stringify({
-                    apiId: target.apiId,
-                    name: target.name,
-                    namespace: stateNamespace,
-                    operations: guardedOperations,
-                }),
-            });
-        };
-
-        let current = await getPresetState(stateNamespace, { target });
-        if (!current.ok) return makeStateError(current.reason, current.hint);
-        let response = await patchOnce(current.state);
-        let retries = 0;
-
-        if (response.status === 409) {
-            retries = 1;
-            await invalidatePresetStateRequestCache(target, [stateNamespace]);
-            current = await getPresetState(stateNamespace, { target });
-            if (!current.ok) return makeStateError(current.reason, current.hint);
-            response = await patchOnce(current.state);
-        }
-
-        if (response.ok) {
-            await invalidatePresetStateRequestCache(target, [stateNamespace]);
-            return makeStateOk();
-        }
-
-        if (response.status === 409) {
-            return makeStateError(STATE_ERROR_REASONS.CONFLICT, formatConflictHint(retries));
-        }
-        const bodyText = await response.text().catch(() => '');
-        return makeStateError(
-            STATE_ERROR_REASONS.HTTP_ERROR,
-            formatHttpErrorHint(response.status, response.statusText, bodyText),
-        );
-    } catch (error) {
-        console.warn('Incremental preset state patch failed', error);
-        return makeStateError(
-            STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            formatTransportErrorHint(error?.message || error),
-        );
-    }
-}
-
-/**
- * Updates preset-bound plugin state by applying a reducer against the latest server state.
- * @param {string} namespace Preset state namespace.
- * @param {(currentState: object, meta?: { attempt: number, target: object, namespace: string }) => (object|null|undefined|Promise<object|null|undefined>)} updater
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit preset target.
- * @param {number} [options.maxOperations] Max patch ops before fallback replace patch is used.
- * @param {number} [options.maxRetries] Number of retry rounds when patch update fails.
- * @returns {Promise<{ ok: boolean, state: object|null, updated: boolean }>} Update result.
- */
-export async function updatePresetState(namespace, updater, options = {}) {
-    try {
-        const stateNamespace = String(namespace || '').trim();
-        if (!stateNamespace) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('namespace', 'must be a non-empty string'));
-        }
-        if (typeof updater !== 'function') {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('updater', `must be a function (got: ${typeof updater})`));
-        }
-
-        const target = resolvePresetStateTarget(options?.target || null);
-        if (!target) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_TARGET,
-                formatValidationTargetHint('no active preset (apiId/name resolution failed)'));
-        }
-        const maxOperations = Number.isInteger(options?.maxOperations) && options.maxOperations > 0
-            ? Number(options.maxOperations)
-            : 2000;
-        const maxRetries = Number.isInteger(options?.maxRetries) && options.maxRetries >= 0
-            ? Number(options.maxRetries)
-            : 1;
-
-        let lastFailure = null;
-        for (let attempt = 0; attempt <= maxRetries; attempt++) {
-            await invalidatePresetStateRequestCache(target, [stateNamespace]);
-            const current = await getPresetState(stateNamespace, { target });
-            if (!current.ok) return makeStateError(current.reason, current.hint);
-            const currentState = normalizeJsonObject(current.state);
-            let nextStateRaw;
-            try {
-                nextStateRaw = await updater(cloneAsJsonWire(currentState), {
-                    attempt,
-                    target: cloneAsJsonWire(target),
-                    namespace: stateNamespace,
-                });
-            } catch (reducerError) {
-                return makeStateError(
-                    STATE_ERROR_REASONS.VALIDATION_ARGS,
-                    `reducer threw: ${String(reducerError?.message || reducerError).slice(0, 80)}`,
-                );
-            }
-
-            if (nextStateRaw === undefined || nextStateRaw === null) {
-                return makeStateOk({ state: currentState, updated: false });
-            }
-
-            const nextState = normalizeJsonObject(nextStateRaw);
-            const operations = options?.asyncDiff === false
-                ? buildObjectPatchOperations(currentState, nextState, { maxOperations })
-                : await buildObjectPatchOperationsAsync(currentState, nextState, { maxOperations });
-            if (operations.length === 0) {
-                return makeStateOk({ state: nextState, updated: false });
-            }
-
-            const patchResult = await patchPresetState(stateNamespace, operations, { target });
-            if (patchResult.ok) {
-                return makeStateOk({ state: nextState, updated: true });
-            }
-            lastFailure = patchResult;
-            // Only CONFLICT is retried — other failures short-circuit.
-            if (patchResult.reason !== STATE_ERROR_REASONS.CONFLICT) {
-                return patchResult;
-            }
-        }
-        return lastFailure ?? makeStateError(STATE_ERROR_REASONS.CONFLICT, formatConflictHint(maxRetries));
-    } catch (error) {
-        console.warn('Incremental preset state update failed', error);
-        return makeStateError(
-            STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            formatTransportErrorHint(error?.message || error),
-        );
-    }
-}
-
-/**
- * Deletes preset-bound plugin state payload for namespace.
- * @param {string} namespace Preset state namespace.
- * @param {object} [options] Additional options.
- * @param {object|null} [options.target] Optional explicit preset target.
- * @returns {Promise<{ok: boolean, reason?: string, hint?: string}>} Result envelope: `{ok: true}` on success, or `{ok: false, reason, hint}` describing the failure mode.
- */
-export async function deletePresetState(namespace, options = {}) {
-    try {
-        const stateNamespace = String(namespace || '').trim();
-        if (!stateNamespace) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_ARGS,
-                formatValidationArgsHint('namespace', 'must be a non-empty string'));
-        }
-        const target = resolvePresetStateTarget(options?.target || null);
-        if (!target) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_TARGET,
-                formatValidationTargetHint('no active preset (apiId/name resolution failed)'));
-        }
-        await invalidatePresetStateRequestCache(target, [stateNamespace]);
-        const response = await fetch('/api/presets/state/delete', {
-            method: 'POST',
-            cache: 'no-cache',
-            headers: getRequestHeaders(),
-            body: JSON.stringify({
-                apiId: target.apiId,
-                name: target.name,
-                namespace: stateNamespace,
-            }),
-        });
-        if (response.ok) {
-            await invalidatePresetStateRequestCache(target, [stateNamespace]);
-            return makeStateOk();
-        }
-        const bodyText = await response.text().catch(() => '');
-        return makeStateError(
-            STATE_ERROR_REASONS.HTTP_ERROR,
-            formatHttpErrorHint(response.status, response.statusText, bodyText),
-        );
-    } catch (error) {
-        console.warn('Preset state delete failed', error);
-        return makeStateError(
-            STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            formatTransportErrorHint(error?.message || error),
-        );
-    }
-}
-
-/**
- * Deletes all preset-bound plugin state payloads for a preset target.
- * @param {object|null} target Explicit preset target.
- * @returns {Promise<{ok: boolean, reason?: string, hint?: string}>} Result envelope: `{ok: true}` on success, or `{ok: false, reason, hint}` describing the failure mode.
- */
-export async function deleteAllPresetState(target = null) {
-    try {
-        const resolvedTarget = resolvePresetStateTarget(target);
-        if (!resolvedTarget) {
-            return makeStateError(STATE_ERROR_REASONS.VALIDATION_TARGET,
-                'No active preset to resolve apiId/name from — select a preset before calling deleteAllPresetState.');
-        }
-        await invalidateAllPresetStateRequestCache(resolvedTarget);
-
-        const response = await fetch('/api/presets/state/delete-all', {
-            method: 'POST',
-            cache: 'no-cache',
-            headers: getRequestHeaders(),
-            body: JSON.stringify({
-                apiId: resolvedTarget.apiId,
-                name: resolvedTarget.name,
-            }),
-        });
-
-        if (response.ok) {
-            await invalidateAllPresetStateRequestCache(resolvedTarget);
-            return makeStateOk();
-        }
-        const bodyText = await response.text().catch(() => '');
-        return makeStateError(
-            STATE_ERROR_REASONS.HTTP_ERROR,
-            formatHttpErrorHint(response.status, response.statusText, bodyText),
-        );
-    } catch (error) {
-        console.warn('Preset state delete-all failed', error);
-        return makeStateError(
-            STATE_ERROR_REASONS.TRANSPORT_ERROR,
-            formatTransportErrorHint(error?.message || error),
-        );
-    }
-}
-
-/**
- * Renames all preset-bound plugin state payloads from one preset target to another.
- * @param {object|null} sourceTarget Source preset target.
- * @param {object|null} targetTarget Target preset target.
- * @returns {Promise<boolean>} True when rename request succeeded.
- */
-export async function renamePresetStateTarget(sourceTarget = null, targetTarget = null) {
-    try {
-        const source = resolvePresetStateTarget(sourceTarget);
-        const target = resolvePresetStateTarget(targetTarget);
-        if (!source || !target || source.apiId !== target.apiId) {
-            return false;
-        }
-        await invalidateAllPresetStateRequestCache(source);
-        await invalidateAllPresetStateRequestCache(target);
-
-        const response = await fetch('/api/presets/state/rename', {
-            method: 'POST',
-            cache: 'no-cache',
-            headers: getRequestHeaders(),
-            body: JSON.stringify({
-                apiId: source.apiId,
-                oldName: source.name,
-                newName: target.name,
-            }),
-        });
-
-        if (response.ok) {
-            await invalidateAllPresetStateRequestCache(source);
-            await invalidateAllPresetStateRequestCache(target);
-        }
-
-        return response.ok;
-    } catch (error) {
-        console.warn('Preset state rename failed', error);
-        return false;
-    }
 }
 
 export function invalidateChatWriteSnapshot(target = resolveChatStateTarget()) {
@@ -15975,7 +15042,6 @@ async function getChatResult(isCurrent = () => true) {
     if (!isCurrent()) return;
     select_selected_character(this_chid);
 
-    await settleChatChanged();
     if (!isCurrent()) return;
     await eventSource.emit(event_types.CHAT_CHANGED, (getCurrentChatId()));
     if (!isCurrent()) return;
@@ -17331,7 +16397,6 @@ async function messageEditMove(sourceId, targetId) {
     if (!patched) {
         await saveChatConditional();
     }
-    await settleMessageDeleted(Math.min(Number(sourceId), Number(targetId)));
     return true;
 }
 
@@ -17848,11 +16913,6 @@ export function select_selected_character(chid, { switchMenu = true } = {}) {
     $('#depth_prompt_role').val(getCharacterDepthPromptRole(character) ?? depth_prompt_role_default);
     $('#talkativeness_slider').val(getCharacterTalkativeness(character) ?? talkativeness_default);
     $('#mes_example_textarea').val(getCharacterMesExample(character));
-
-    // Populate CardApp settings
-    const cardAppConfig = character.data?.extensions?.card_app;
-    $('#card_app_enabled').prop('checked', !!cardAppConfig?.enabled);
-    $('#card_app_entry').val(cardAppConfig?.entry || 'index.js');
 
     $('#selected_chat_pole').val(character.chat);
     $('#create_date_pole').val(timestampToMoment(character.create_date).toISOString());
@@ -18435,7 +17495,6 @@ export async function deleteSwipe(swipeId = null, messageId = chat.length - 1) {
     messageId = Number(messageId);
     swipeId = Number(swipeId);
     message.swipe_id = newSwipeId;
-    await settleMessageSwipeDeleted({ messageId, swipeId, newSwipeId, wasActive: swipeId === currentSwipeId });
     await eventSource.emit(event_types.MESSAGE_SWIPE_DELETED, { messageId, swipeId, newSwipeId });
 
     if (swipeId === currentSwipeId) {
@@ -18894,7 +17953,7 @@ function getDotPath(target, dottedPath) {
  * and silently roll back data-driven writes.
  *
  * Only fields actually exposed in `#form_create` belong here. Deeply
- * nested data (e.g. `extensions.card_app.enabled`) doesn't have a
+ * nested data (e.g. extension blobs) doesn't have a
  * dedicated form field — those are round-tripped via the
  * `extensions` JSON blob and don't need DOM sync.
  */
@@ -18968,7 +18027,7 @@ function syncCharacterFormFromData(charId, keys) {
  * that may run while the editor is closed.
  *
  * Emits `event_types.CHARACTER_FIELDS_UPDATED` with `{ charId, keys }`
- * after the in-memory write so views (open popup, CardApp UI) can sync
+ * after the in-memory write so views (open popup) can sync
  * themselves from the canonical data.
  *
  * @param {number|string} charId Index into `characters[]`.
@@ -19751,7 +18810,6 @@ export async function swipe(event, direction, { source, repeated, message = chat
             appendMediaToMessage(chat[mesId], thisMesDiv);
         }
 
-        await settleMessageSwiped();
         await eventSource.emit(event_types.MESSAGE_SWIPED, mesId, {
             pendingGeneration: Boolean(run_generate),
             previousSwipeId: originalSwipeId,
@@ -20338,7 +19396,6 @@ export async function closeCurrentChat({ skipSwitchGuard = false } = {}) {
     selected_button = 'characters';
     $('#rm_button_selected_ch').children('h2').text('');
     select_rm_characters();
-    await settleChatChanged();
     await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
     return true;
 }
@@ -20671,7 +19728,6 @@ async function removeCharacterFromUI() {
     await maybeApplyCharacterBoundPreset();
     await printMessages();
     saveSettingsDebounced();
-    await settleChatChanged();
     await eventSource.emit(event_types.CHAT_CHANGED, getCurrentChatId());
 }
 
@@ -21330,33 +20386,6 @@ jQuery(async function () {
     $('#favorite_button').on('click', function () {
         updateFavButtonState(!fav_ch_checked);
         if (menu_type != 'create') {
-            saveCharacterDebounced();
-        }
-    });
-
-    // CardApp settings save handlers
-    $('#card_app_enabled').on('change', function () {
-        if (menu_type === 'create') {
-            if (!create_save.extensions) create_save.extensions = {};
-            if (!create_save.extensions.card_app) create_save.extensions.card_app = {};
-            create_save.extensions.card_app.enabled = !!$(this).prop('checked');
-        } else if (this_chid !== undefined && characters[this_chid]) {
-            if (!characters[this_chid].data.extensions) characters[this_chid].data.extensions = {};
-            if (!characters[this_chid].data.extensions.card_app) characters[this_chid].data.extensions.card_app = {};
-            characters[this_chid].data.extensions.card_app.enabled = !!$(this).prop('checked');
-            saveCharacterDebounced();
-        }
-    });
-    $('#card_app_entry').on('input', function () {
-        const entry = String($(this).val() || 'index.js').trim();
-        if (menu_type === 'create') {
-            if (!create_save.extensions) create_save.extensions = {};
-            if (!create_save.extensions.card_app) create_save.extensions.card_app = {};
-            create_save.extensions.card_app.entry = entry;
-        } else if (this_chid !== undefined && characters[this_chid]) {
-            if (!characters[this_chid].data.extensions) characters[this_chid].data.extensions = {};
-            if (!characters[this_chid].data.extensions.card_app) characters[this_chid].data.extensions.card_app = {};
-            characters[this_chid].data.extensions.card_app.entry = entry;
             saveCharacterDebounced();
         }
     });
@@ -22081,7 +21110,6 @@ jQuery(async function () {
             await saveChatConditional();
         }
 
-        await settleMessageDeleted(insertAt);
         await reloadCurrentChat();
 
         currentChatToolsSelectedIds.clear();
@@ -22493,7 +21521,6 @@ jQuery(async function () {
             chat_metadata.tainted = true;
             await saveChatConditional();
             chatElement.scrollTop(chatElement[0].scrollHeight);
-            await settleMessageDeleted(chat.length);
             await eventSource.emit(event_types.MESSAGE_DELETED, chat.length, {
                 kind: 'delete',
                 deletedFromIndex: chat.length,
@@ -22748,7 +21775,6 @@ jQuery(async function () {
 
         updateViewMessageIds();
         await saveChatConditional();
-        await settleMessageDeleted(insertAt);
         chatElement[0].scrollTop = oldScroll;
         showSwipeButtons();
     });
@@ -22829,14 +21855,6 @@ jQuery(async function () {
             return;
         }
         const body = { format, avatar_url: characters[this_chid].avatar };
-        try {
-            if (await confirmCharacterSkillsExport({ context: getContext(), characterFile: body.avatar_url, t: translate })) {
-                body.includeSkills = true;
-            }
-        } catch (err) {
-            console.error('Failed to check character skills for export:', err);
-            toastr.error(t`Failed to bundle this character's skills. The card was exported without them.`);
-        }
 
         const response = await fetch('/api/characters/export', {
             method: 'POST',
@@ -23380,7 +22398,7 @@ jQuery(async function () {
                 const result = await Popup.show.confirm(t`Replace Character`,
                     `<p>${t`Choose a new character card to replace this character with.`}</p>` +
                     `<p>${t`You can also replace this character with the one from the online source.`}${onlineUrl ? `<br />This character was downloaded from: <var>${onlineUrl}</var>` : ''}</p>` +
-                    `<p>${t`All chats, assets and group memberships will be preserved. Local bindings on this card (presets, personas, orchestration, memory graph, CardApp) are kept. If the new card brings conflicting bindings, you will be asked.`}<br />${t`Proceed?`}</p>`,
+                    `<p>${t`All chats, assets and group memberships will be preserved. Local bindings on this card (presets, personas, orchestration) are kept. If the new card brings conflicting bindings, you will be asked.`}<br />${t`Proceed?`}</p>`,
                     {
                         okButton: false,
                         customButtons: [{

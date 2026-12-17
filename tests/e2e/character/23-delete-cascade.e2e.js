@@ -1,14 +1,11 @@
 // #23 — Delete character via the real UI delete flow + verify the
-// embedded skill cascade fires and the bound WI book persists on disk.
+// bound WI book persists on disk.
 //
 // Real flow:
 //   1. seed Ash with a bound WI book via fs fixture
-//   2. install a character-scope skill via ctx.skills.executeExtractEmbed
-//      (the card import dialog path is covered by #38)
-//   3. click into Ash → click #delete_button → tick confirm checkbox
+//   2. click into Ash → click #delete_button → tick confirm checkbox
 //      → click popup OK
-//   4. assert: card gone from list; WI book file still on disk
-//   5. cascade: character-scope skills list is empty (or skill missing)
+//   3. assert: card gone from list; WI book file still on disk
 
 import { test, expect } from '../../harness/playwright.js';
 import { resolve } from 'node:path';
@@ -54,60 +51,14 @@ test.afterAll(async () => {
     await mock?.stop();
 });
 
-test.describe('#23 — Delete character via UI — embedded skill cascade + WI book persists', () => {
-    test('delete via #delete_button: character-scope skill is cascaded, bound WI book stays on disk', async ({ page }) => {
+test.describe('#23 — Delete character via UI — bound WI book persists', () => {
+    test('delete via #delete_button removes the card and its media, keeping the bound WI book on disk', async ({ page }) => {
         await awaitMainUI(page, server.baseURL);
 
         // Click into Ash via the card.
         await clickCharacterCard(page, ASH_NAME);
         await dismissAnyPopup(page);
         await openCharacterEditPanel(page);
-
-        const charScope = { kind: 'character', characterFile: avatar };
-
-        // Install a character-scope skill via the public skills API
-        // (there's no user-facing UI for "install a skill from arbitrary
-        // payload" — the card import dialog path is covered by #38).
-        const installSummary = await page.evaluate(async ({ scope }) => {
-            const ctx = window.Luker.getContext();
-            if (!ctx.skills?.executeExtractEmbed) return { ok: false, reason: 'skills API not exposed' };
-            const payload = {
-                version: 1,
-                items: [{
-                    bundleFormat: 'inline-files-v1',
-                    name: 'cartographer-protocol',
-                    files: [{
-                        path: 'SKILL.md',
-                        encoding: 'utf8',
-                        content: [
-                            '---',
-                            'name: cartographer-protocol',
-                            'description: "Protocol for reading the reef chart"',
-                            '---',
-                            '',
-                            'Body anchor: delete-cascade fixture v1.',
-                        ].join('\n'),
-                    }],
-                }],
-            };
-            const result = await ctx.skills.executeExtractEmbed({ payload, targetScope: scope, conflictStrategies: {} });
-            return { ok: true, result };
-        }, { scope: charScope });
-
-        // Install must succeed; the skills API is part of the public
-        // ctx surface that this test depends on. If install fails, that's
-        // a real product/setup bug — fail loud instead of skipping.
-        expect(installSummary.ok, `skills install failed: ${installSummary.reason}`).toBe(true);
-
-        // Confirm skill is present pre-delete.
-        const beforeSkills = await page.evaluate(async (scope) => {
-            const ctx = window.Luker.getContext();
-            const list = await ctx.skills.list({ scope });
-            return (list || []).map(s => s.name);
-        }, charScope);
-        expect(beforeSkills, 'character-scope skill installed').toContain('cartographer-protocol');
-        const skillDir = resolve(server.dataRoot, 'default-user', 'skills', 'character', avatar, 'cartographer-protocol');
-        expect(existsSync(skillDir), 'character-scope skill directory on disk before delete').toBe(true);
 
         // Confirm WI book on disk pre-delete.
         const bookPath = resolve(server.dataRoot, 'default-user', 'worlds', `${bookName}.json`);
@@ -143,17 +94,6 @@ test.describe('#23 — Delete character via UI — embedded skill cascade + WI b
         // leaves the list, so wait for the files to disappear.
         await expect.poll(() => existsSync(resolve(galleryDir, 'ash-portrait.png')), { message: 'gallery file removed with character', timeout: 10_000 }).toBe(false);
         await expect.poll(() => existsSync(resolve(spritesDir, 'happy.png')), { message: 'sprite file removed with character', timeout: 10_000 }).toBe(false);
-
-        // CHARACTER_DELETED fires once the undo-toast window (default
-        // 5000ms) expires and commitDeletedCharacterUndoSnapshot runs; the
-        // cascade then deletes the character-scope skill directory.
-        await expect.poll(() => existsSync(skillDir), { timeout: 20_000 }).toBe(false);
-        const afterSkills = await page.evaluate(async (scope) => {
-            const ctx = window.Luker.getContext();
-            const list = await ctx.skills.list({ scope });
-            return list.map(s => s.name);
-        }, charScope);
-        expect(afterSkills, 'cascade removed character-scope skill').not.toContain('cartographer-protocol');
 
         // WI book is preserved on disk — only the binding is gone.
         expect(existsSync(bookPath), 'bound WI book is preserved after delete').toBe(true);

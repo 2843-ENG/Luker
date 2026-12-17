@@ -14,8 +14,6 @@ export function describeCharacterExportWarnings(header, t) {
     return (Array.isArray(decoded) ? decoded : [decoded]).map((warning) => {
         const worldName = warning?.name || '';
         switch (warning?.reason) {
-            case 'skills_pack_failed':
-                return t`Failed to bundle this character's skills. The card was exported without them.`;
             case 'world_not_found':
                 return t`Linked world book "${worldName}" was not found. The card was exported without an embedded world book.`;
             case 'world_unreadable':

@@ -1,16 +1,11 @@
 // Solo scenario of checkpoint creation:
 //
 // A checkpoint chat is a new file truncated at mesId, copied from the current
-// chat — the same structural transition a branch makes. Chat-state sidecars
-// (floor-state commit logs, memory-graph stores) do NOT follow the chat file
-// automatically, so the host must replay the branch settle/emit pair:
-// settleBranchCreated(payload) BEFORE emitting CHAT_BRANCH_CREATED.
-//
-// Downstream handler behavior (log truncation, meta seeding) is covered by
-// tests/floor-state/instance.test.js and tests/memory-graph/adapter.test.js.
+// chat — the same structural transition a branch makes. The host must emit
+// CHAT_BRANCH_CREATED with the same payload contract a branch uses.
 
 import '@jest/globals';
-import { loadBookmarks, calls, settleSpy, emitSpy, saveChatSpy, saveConditionalSpy } from './_mocks/checkpoint-module-stack.js';
+import { loadBookmarks, calls, emitSpy, saveChatSpy, saveConditionalSpy } from './_mocks/checkpoint-module-stack.js';
 
 let bookmarks;
 beforeAll(async () => {
@@ -26,7 +21,7 @@ beforeAll(async () => {
     });
 });
 
-test('solo checkpoint settles floor-state and emits CHAT_BRANCH_CREATED', async () => {
+test('solo checkpoint emits CHAT_BRANCH_CREATED', async () => {
     const name = await bookmarks.createNewBookmark(1, { forceName: 'Ckpt A' });
     expect(name).toBe('Ckpt A');
 
@@ -50,13 +45,10 @@ test('solo checkpoint settles floor-state and emits CHAT_BRANCH_CREATED', async 
         sourceTarget: { is_group: false, avatar_url: 'chara.png', file_name: 'chat-main' },
         targetTarget: { is_group: false, avatar_url: 'chara.png', file_name: 'Ckpt A' },
     };
-    expect(settleSpy).toHaveBeenCalledTimes(1);
-    expect(settleSpy.mock.calls[0][0]).toEqual(expectedPayload);
     expect(emitSpy).toHaveBeenCalledTimes(1);
     expect(emitSpy.mock.calls[0][0]).toBe('chat_branch_created');
     expect(emitSpy.mock.calls[0][1]).toEqual(expectedPayload);
 
-    // Contract from docs: sidecars settle BEFORE the event fans out.
     const order = calls.map(([label]) => label);
-    expect(order).toEqual(['saveChat', 'settle', 'emit', 'saveConditional']);
+    expect(order).toEqual(['saveChat', 'emit', 'saveConditional']);
 });

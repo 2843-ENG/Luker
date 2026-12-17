@@ -28,7 +28,6 @@ import { router as assetsRouter } from './endpoints/assets.js';
 import { router as filesRouter } from './endpoints/files.js';
 import { router as charactersRouter } from './endpoints/characters.js';
 import { router as chatsRouter } from './endpoints/chats.js';
-import { router as stateRouter } from './endpoints/state.js';
 import { router as groupsRouter } from './endpoints/groups.js';
 import { router as worldInfoRouter } from './endpoints/worldinfo.js';
 import { router as statsRouter } from './endpoints/stats.js';
@@ -58,13 +57,7 @@ import { router as backupsRouter } from './endpoints/backups.js';
 import { router as imageMetadataRouter } from './endpoints/image-metadata.js';
 import { router as volcengineRouter } from './endpoints/volcengine.js';
 import { router as requestInspectorRouter } from './request-inspector.js';
-import { router as cardAppRouter } from './endpoints/card-app.js';
 import { router as docsRouter } from './endpoints/docs.js';
-import { createSkillsRouter } from './endpoints/skills.js';
-import { createSkillRepository } from './skills/repository.js';
-import { createMemoryIndex } from './skills/memory-index.js';
-import { ensureFreshInstallPopulate } from './skills/bundled.js';
-import { runGatedWrite } from './sync/in-progress-gate.js';
 import { wsTicketRouter } from './ws-ticket-router.js';
 import { generationControlRouter } from './endpoints/generation-control.js';
 
@@ -78,30 +71,6 @@ import { generationControlRouter } from './endpoints/generation-control.js';
  * @property {boolean} useIPv4 If use IPv4
  * @property {import('http').Server[]} servers The HTTP/HTTPS server instances
  */
-
-/**
- * The skillResourcesByUser cache stores one { repository, memoryIndex }
- * pair per user-handle for the lifetime of the server process.
- * @type {Map<string, { repository: ReturnType<typeof createSkillRepository>, memoryIndex: ReturnType<typeof createMemoryIndex> }>}
- */
-const skillResourcesByUser = new Map();
-
-/**
- * Invalidates the cached skill memory index for a user handle when present.
- * @param {string} handle User handle
- * @returns {void}
- */
-export function invalidateSkillMemoryIndex(handle) {
-    if (typeof handle !== 'string' || !handle) {
-        return;
-    }
-    const pending = skillResourcesByUser.get(handle)?.memoryIndex?.invalidate?.();
-    if (pending && typeof pending.catch === 'function') {
-        pending.catch((e) => {
-            console.warn(`[skills] memoryIndex invalidate failed for ${handle}:`, e?.message ?? e);
-        });
-    }
-}
 
 /**
  * Setup the routers for the endpoints.
@@ -132,7 +101,6 @@ export function setupPrivateEndpoints(app) {
     app.use('/api/files', filesRouter);
     app.use('/api/characters', charactersRouter);
     app.use('/api/chats', chatsRouter);
-    app.use('/api/state', stateRouter);
     app.use('/api/groups', groupsRouter);
     app.use('/api/worldinfo', worldInfoRouter);
     app.use('/api/stats', statsRouter);
@@ -162,81 +130,7 @@ export function setupPrivateEndpoints(app) {
     app.use('/api/backups', backupsRouter);
     app.use('/api/image-metadata', imageMetadataRouter);
     app.use('/api/request-inspector', requestInspectorRouter);
-    app.use('/api/card-app', cardAppRouter);
     app.use('/api/docs', docsRouter);
-    // Skills are scoped to the authenticated user's data root, mirroring the
-    // card-app pattern. Each request resolves a fresh SkillRepository because
-    // request.user.directories.root depends on the authenticated session.
-    //
-    // The skillResourcesByUser cache stores one { repository, memoryIndex }
-    // pair per user-handle for the lifetime of the server process. The memory
-    // index is lazily rebuilt on first lookup so cold starts don't pay the
-    // walk-the-filesystem cost up front; a failure during rebuild is logged
-    // and swallowed (the index becomes empty, getVisible returns []) so a
-    // broken filesystem state never blocks REST traffic. Writes go through
-    // `getMemoryIndex(req).invalidate()` in skills.js, which only touches the
-    // active user's index — other users' caches are unaffected.
-    //
-    // The populate middleware (mounted before the router) lazily mirrors
-    // default/skills/global/ → <userRoot>/skills/global/ on the first
-    // /api/skills request per user per server-process lifetime. Cache key is
-    // request.user.profile.handle — the per-user identifier used elsewhere
-    // in the server. ensureFreshInstallPopulate is itself a no-op if the
-    // user already has any skills in their global scope, so a corrupted
-    // populatedUsers cache (e.g. across server restarts) does not duplicate.
-    // Populate failures are logged and swallowed: a broken default/skills
-    // tree should never block the user from listing their existing skills.
-    const populatedUsers = new Set();
-
-    function getSkillResources(req) {
-        const handle = req.user?.profile?.handle;
-        const root = req.user?.directories?.root;
-        // Anonymous / pre-auth requests: build a one-shot repo with no index.
-        // These should be rare (the auth middleware normally runs before this
-        // router), but a missing handle must not blow up.
-        if (!handle || !root) {
-            return { repository: createSkillRepository(root || '/'), memoryIndex: null };
-        }
-        let entry = skillResourcesByUser.get(handle);
-        if (!entry) {
-            const repository = createSkillRepository(root);
-            const memoryIndex = createMemoryIndex(repository);
-            // Kick off the initial rebuild lazily; subsequent invalidate()s
-            // come from the REST write handlers. Failures don't block the
-            // request — they just leave the index empty until the next write.
-            memoryIndex.rebuild().catch((e) => {
-                console.warn(`[skills] memoryIndex rebuild failed for ${handle}:`, e?.message ?? e);
-            });
-            entry = { repository, memoryIndex };
-            skillResourcesByUser.set(handle, entry);
-        }
-        return entry;
-    }
-
-    app.use('/api/skills', async (req, res, next) => {
-        try {
-            const handle = req.user?.profile?.handle;
-            if (handle && !populatedUsers.has(handle)) {
-                populatedUsers.add(handle);
-                const defaultRoot = app.get('lukerDefaultRoot');
-                if (defaultRoot && req.user?.directories?.root) {
-                    const userRoot = req.user.directories.root;
-                    await runGatedWrite({ handle, userRoot }, () => ensureFreshInstallPopulate({
-                        defaultRoot,
-                        userRoot,
-                    }));
-                }
-            }
-        } catch (e) {
-            // Don't block the request on populate failure; bundled skills are
-            // a convenience, not a correctness requirement.
-            console.warn('[skills] ensureFreshInstallPopulate failed:', e?.message ?? e);
-        }
-        next();
-    }, createSkillsRouter({
-        getRepository: (req) => getSkillResources(req).repository,
-        getMemoryIndex: (req) => getSkillResources(req).memoryIndex,
-    }));
     app.use('/api/ws-ticket', wsTicketRouter);
     app.use('/api/generation', generationControlRouter);
 }

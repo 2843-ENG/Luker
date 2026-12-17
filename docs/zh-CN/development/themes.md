@@ -137,5 +137,5 @@ Luker 在 `<head>` 中维护固定的样式表加载顺序：
 - `POST /api/themes/delete` —— 删除用户主题文档。
 
 ::: tip 相关页面
-[主题系统](/zh-CN/features/themes) · [角色卡开发者指南](/zh-CN/development/card-developers) · [前端插件开发](/zh-CN/development/frontend-plugin)
+[主题系统](/zh-CN/features/themes) · [前端插件开发](/zh-CN/development/frontend-plugin)
 :::

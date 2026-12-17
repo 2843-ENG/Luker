@@ -1,6 +1,6 @@
 # Plugin Integration
 
-APIs that connect plugins to Luker's pipelines and to each other: regex processing, search tools, the cross-plugin API registry, the event system, and the background activity guard.
+APIs that connect plugins to Luker's pipelines and to each other: regex processing, the cross-plugin API registry, the event system, and the background activity guard.
 
 ## Regex Runtime API
 
@@ -124,7 +124,7 @@ Retrieves an API object registered by another extension. Returns `undefined` if 
 
 ### Typical Usage
 
-The most common use case is decoupling: one extension provides a capability, another consumes it, without a hard-coded import dependency. CardApp exposes its runtime API via `registerExtensionApi`, and other extensions can call it directly once CardApp is ready.
+The most common use case is decoupling: one extension provides a capability, another consumes it, without a hard-coded import dependency. For example, an extension can expose its runtime API via `registerExtensionApi`, and other extensions can call it directly once that extension is ready.
 
 
 ## Event System
@@ -723,7 +723,7 @@ context.embeddingService: {
 }
 ```
 
-Shared vector-embedding service used by the vectors / memory-graph subsystems. Routes through the configured embedding provider. Use when a plugin needs to embed text for similarity search but should not duplicate provider plumbing.
+Shared vector-embedding service used by the vectors subsystem. Routes through the configured embedding provider. Use when a plugin needs to embed text for similarity search but should not duplicate provider plumbing.
 
 ## Symbols & Constants
 

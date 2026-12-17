@@ -81,7 +81,7 @@ getCharaFilename(
 ): string | null
 ```
 
-Returns the avatar filename **without extension** for a character. Falls back to the current character when `chid` is omitted. Pass `manualAvatarKey` when only the avatar key string is available (e.g. from a state entry). Returns `null` if no avatar can be resolved.
+Returns the avatar filename **without extension** for a character. Falls back to the current character when `chid` is omitted. Pass `manualAvatarKey` when only the avatar key string is available (e.g. from a card entry). Returns `null` if no avatar can be resolved.
 
 ```js
 const ctx = Luker.getContext();
@@ -224,7 +224,7 @@ await ctx.updateCharacterData(ctx.characterId, { 'extensions.world': 'my_book' }
 
 Companion to the existing `saveCharacterDebounced` / form path — that route is still used when the popup *is* open (the form is the source of truth in that mode). `updateCharacterData` is the data-driven alternative for AI tools, slash commands, and any other caller that may run while the editor is closed.
 
-Emits [`event_types.CHARACTER_FIELDS_UPDATED`](#character_fields_updated-event) with `{ charId, keys }` after the in-memory write, so views (open popup, CardApp UI) can sync from canonical data.
+Emits [`event_types.CHARACTER_FIELDS_UPDATED`](#character_fields_updated-event) with `{ charId, keys }` after the in-memory write, so open views can sync from canonical data.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -253,7 +253,7 @@ Schedule a debounced `persistCharacterData(charId)` call (per-character — conc
 
 ### `character_fields_updated` event
 
-Fires after `updateCharacterData` mutates `characters[charId].data` and before persistence completes. Listeners receive `{ charId, keys }` where `keys` is the dotted-path array from the patch. Use this to sync views (popup form, CardApp panels) without polling.
+Fires after `updateCharacterData` mutates `characters[charId].data` and before persistence completes. Listeners receive `{ charId, keys }` where `keys` is the dotted-path array from the patch. Use this to sync views (popup form, editor panels) without polling.
 
 ```js
 const ctx = Luker.getContext();
@@ -311,43 +311,6 @@ Imports a character or lorebook from an external URL or content UUID. The server
 - otherwise → unknown-type toast
 
 `preserveFileName` overrides the response filename in the dispatch step.
-
-## Per-Character State
-
-For data that should follow a character across chats but **not** modify the card JSON, use the per-character state file. This is distinct from extension fields ([`writeExtensionField`](#writeextensionfield)) which are persisted inside the card itself.
-
-### getCharacterState
-
-```ts
-getCharacterState(avatar: string, namespace: string): Promise<any | null>
-```
-
-Reads state for the given character avatar and namespace. Returns `null` when no data exists.
-
-### setCharacterState
-
-```ts
-setCharacterState(avatar: string, namespace: string, data: any): Promise<void>
-```
-
-Writes state. Pass `data: null` to delete the state for that namespace.
-
-```js
-const ctx = Luker.getContext();
-const character = ctx.characters[ctx.characterId];
-
-await ctx.setCharacterState(character.avatar, 'my-plugin', {
-    initialized: true,
-    counter: 1,
-});
-
-const state = await ctx.getCharacterState(character.avatar, 'my-plugin');
-```
-
-::: tip Character State vs Extension Field
-- Extension field (`writeExtensionField` → `data.extensions.<key>`) is part of the card. It exports with the card and is visible to anyone who has the card.
-- Character state (`get/setCharacterState`) is a separate file kept next to the card. It does not export with the card.
-:::
 
 ## Proxy Semantics
 

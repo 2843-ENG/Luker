@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Shared DOM image attachment tray, message attachment grid, and lightbox
-// overlay for SD Lens, Character Builder, and CardApp Studio.
+// overlay for SD Lens and Character Builder.
 
 import { h, clear, put } from './util.js';
 import { sharedIcon } from './ui.js';
@@ -13,7 +13,7 @@ const i18n = (text) => globalThis.Luker?.getContext?.()?.translate?.(text) ?? St
 
 /**
  * Idempotently injects `lens-shared/image-attachments.css` into `document.head`
- * so lens views and standalone overlays (such as CardApp Studio) share
+ * so lens views and standalone overlays share
  * identical styles without requiring manual stylesheet imports.
  */
 export function ensureImageAttachmentsStyles(doc = globalThis.document) {

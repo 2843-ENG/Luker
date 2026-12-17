@@ -16,7 +16,6 @@ import {
     novelai_setting_names,
     novelai_settings,
     online_status,
-    renamePresetStateTarget,
     saveSettings,
     saveSettingsDebounced,
     requestAsyncDiffForNextSettingsSave,
@@ -1013,13 +1012,6 @@ class PresetManager {
         }
         try {
             await this.savePreset(newName);
-            const renamedState = await renamePresetStateTarget(
-                { apiId: this.apiId, name: oldName },
-                { apiId: this.apiId, name: newName },
-            );
-            if (!renamedState) {
-                throw new Error('Preset state sidecars could not be renamed');
-            }
             await this.deletePreset(oldName);
         } catch (error) {
             toastr.error(t`Check the server connection and reload the page to prevent data loss.`, t`Preset could not be renamed`);

@@ -17,24 +17,20 @@ Luker 通过后端实时存储彻底解决了这些问题。
 
 所有通过[增量同步](/zh-CN/improvements/incremental-sync)端点到达后端的数据变更，均会立即写入磁盘。后端不使用内存缓存或延迟写入——每次追加、修补或更新元数据操作完成后，数据已经安全地持久化到文件系统中。
 
-写入完成后，后端更新聊天状态文件，记录新的 integrity UUID 和时间戳，确保后续操作能正确检测并发冲突。
+写入完成后，后端更新聊天的完整性元数据，记录新的 integrity UUID 和时间戳，确保后续操作能正确检测并发冲突。
 
-## 聊天状态文件 {#chat-state-file}
+## 聊天元数据与完整性 {#chat-state-file}
 
-每个聊天文件均有一个对应的状态文件，存储在与聊天文件相同的目录中。状态文件记录：
+每个聊天的同步元数据与消息记录存放在一起，记录：
 
-- **integrity** —— 当前文件的 integrity UUID，用于[并发冲突检测](/zh-CN/improvements/incremental-sync#integrity-hash-并发冲突检测)
+- **integrity** —— 当前聊天的 integrity UUID，用于[并发冲突检测](/zh-CN/improvements/incremental-sync#integrity-hash-并发冲突检测)
 - **updated_at** —— 最后一次写入的时间戳
 
-状态文件与聊天文件分离存储，避免了在聊天文件中频繁更新 integrity 值导致的全文件重写。
+integrity UUID 存放在聊天自身元数据的 `chat_metadata.integrity` 字段中，不需要单独的状态侧车文件。旧版本遗留的 `.luker-state.*.json` 侧车文件会被忽略。
 
-每个聊天包含一份消息记录，以及与之绑定的同步状态和扩展状态。这些数据放在一起，随聊天一起移动、备份和恢复。
+每个聊天包含一份消息记录以及与之绑定的同步元数据。这些数据放在一起，随聊天一起移动、备份和恢复。
 
-- `{chat}.jsonl` —— 聊天主文件
-- `{chat}.luker-state.chat_sync.json` —— integrity + updated_at（同步元数据）
-- `{chat}.luker-state.<namespace>.json` —— 各插件的命名空间状态（每个插件一份独立状态文件）
-
-如果状态文件不存在（例如从旧版本迁移的聊天），系统会自动回退处理，并在首次写入时自动创建状态文件。
+如果聊天还没有 integrity 值（例如从旧版本迁移的聊天），系统会在首次写入时自动补上。
 
 ## Generation Acknowledge
 
@@ -73,7 +69,7 @@ BE."即使前端在收到 ack 后崩溃,数据已落盘"
 
 1. 前端将写入任务按到达顺序排队
 2. 按顺序逐个调用增量端点执行写入
-3. 每次写入成功后，后端更新聊天状态文件中的 integrity UUID
+3. 每次写入成功后，后端更新聊天元数据中的 integrity UUID
 4. 若排队中的请求携带过期 integrity，后端返回 `409 Conflict`
 
 这种“前端串行 + 后端校验”的组合可以保证写入顺序与一致性，而不依赖后端内存写队列。
@@ -84,7 +80,7 @@ BE."即使前端在收到 ack 后崩溃,数据已落盘"
 
 - 增量同步负责「传什么」— 只传输变更的数据
 - 后端实时存储负责「怎么存」— 确保数据安全持久化
-- 聊天状态文件是两者的桥梁 —— 通过 integrity UUID 协调前后端状态
+- integrity UUID 是两者的桥梁 —— 通过它协调前后端状态
 
 两者共同构成了 Luker 的数据安全基础设施。
 

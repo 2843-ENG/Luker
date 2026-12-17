@@ -88,15 +88,6 @@ function file(resolver) {
     return { kind: 'file', from: resolver };
 }
 
-/**
- * Skills live at `<user-root>/skills/`. The skills repository
- * (`src/skills/repository.js` `createSkillRepository`) constructs this
- * path itself instead of going through `UserDirectoryList`, so the field
- * is not present on `directories`. Resolved manually here for symmetry
- * with every other category.
- */
-const skillsDirectory = directories => path.join(directories.root, 'skills');
-
 /** Top-level file convenience: `<root>/<name>`. */
 const rootFile = name => directories => path.join(directories.root, name);
 
@@ -132,24 +123,6 @@ export const SYNC_CATEGORIES = [
         displayKey: 'sync.category.worlds',
         descriptionKey: 'sync.category.worlds.desc',
         paths: [directory(d => d.worlds)],
-        conflictMode: 'file',
-        syncDefault: 'on',
-        warnings: [],
-    },
-    {
-        id: 'card-apps',
-        displayKey: 'sync.category.card-apps',
-        descriptionKey: 'sync.category.card-apps.desc',
-        paths: [directory(d => d.cardApps)],
-        conflictMode: 'file',
-        syncDefault: 'on',
-        warnings: [],
-    },
-    {
-        id: 'skills',
-        displayKey: 'sync.category.skills',
-        descriptionKey: 'sync.category.skills.desc',
-        paths: [directory(skillsDirectory)],
         conflictMode: 'file',
         syncDefault: 'on',
         warnings: [],
@@ -343,17 +316,6 @@ export const SYNC_CATEGORIES = [
         syncDefault: 'on',
         warnings: [],
     },
-    {
-        id: 'global-states',
-        displayKey: 'sync.category.global-states',
-        descriptionKey: 'sync.category.global-states.desc',
-        paths: [directory(d => d.states)],
-        conflictMode: 'file',
-        syncDefault: 'on',
-        warnings: [],
-    },
-
-    // ── §3.2 Opt-in or on-with-warning ─────────────────────────────────────
     {
         // Default-on but warns: the single big file conflicts often. See
         // spec §6.2 for the textual-merge findings.

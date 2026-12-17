@@ -14,7 +14,7 @@ Unlike user-created static rules, plugin-registered rules are dynamic — plugin
 
 ## Use Cases
 
-- **Memory Graph**: The Memory Graph plugin uses this mechanism to inject graph node content into the regex processing pipeline
+- **Dynamic prompt injection**: A plugin can use this mechanism to inject generated content into the regex processing pipeline
 - **Custom formatting**: Plugins can dynamically adjust text formatting rules based on character settings
 - **Content filtering**: Plugins can dynamically add or remove filtering rules based on the scenario
 
@@ -24,6 +24,5 @@ If you are a plugin developer and want to register regex rules in your own plugi
 
 ## Related Pages
 
-- Memory Graph — The primary user of Plugin Regex Provider
 - [Extension API Reference](/development/extension-api/) — Complete extension API documentation
 - [Frontend Plugin Development](/development/frontend-plugin) — How to develop Luker plugins

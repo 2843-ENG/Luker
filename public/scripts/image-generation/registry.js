@@ -2,7 +2,7 @@
 //
 // Layer 1 platform registry for structured image generation.
 // Exposed on Layer 2 (`Luker.getContext().imageGeneration` / `lukerContext.imageGeneration` /
-// `getExtensionApi('sd')`) and Layer 3 (`card-app` `ctx.imageGeneration`).
+// `getExtensionApi('sd')`).
 
 function normalizeGenerateRequest(requestOrPrompt, options = {}) {
     if (typeof requestOrPrompt === 'string') {

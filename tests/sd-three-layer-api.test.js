@@ -468,13 +468,11 @@ describe('SD capabilities, attribution isolation, and three-layer imageGeneratio
         });
     });
 
-    test('imageGeneration is wired across st-context.js, card-app/context.js, and stable-diffusion/index.js with zero plugin boundary violations', () => {
+    test('imageGeneration is wired across st-context.js and stable-diffusion/index.js with zero plugin boundary violations', () => {
         const stContextSrc = fs.readFileSync(path.join(REPO_ROOT, 'public/scripts/st-context.js'), 'utf8');
-        const cardAppSrc = fs.readFileSync(path.join(REPO_ROOT, 'public/scripts/extensions/card-app/context.js'), 'utf8');
         const sdIndexSrc = fs.readFileSync(path.join(REPO_ROOT, 'public/scripts/extensions/stable-diffusion/index.js'), 'utf8');
 
         expect(stContextSrc).toMatch(/\bimageGeneration\s*:/);
-        expect(cardAppSrc).toMatch(/\bget\s+imageGeneration\s*\(/);
         expect(sdIndexSrc).toMatch(/registerExtensionApi\(\s*['"]sd['"]/);
 
         const { coreViolations, pluginViolations } = findPluginViolations(REPO_ROOT);

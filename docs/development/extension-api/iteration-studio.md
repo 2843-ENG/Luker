@@ -1,8 +1,8 @@
 # Iteration Library
 
-`context.iterationLibrary` provides shared building blocks for AI-driven iterative editing surfaces: LLM tool-call runners, message and diff rendering, zoom overlays, ProposalBus for reviewing proposed changes, and plugin-agnostic lorebook, skill, preset and discovery tool helpers.
+`context.iterationLibrary` provides shared building blocks for AI-driven iterative editing surfaces: LLM tool-call runners, message and diff rendering, zoom overlays, ProposalBus for reviewing proposed changes, and plugin-agnostic lorebook, preset and discovery tool helpers.
 
-To integrate an AI-editable target directly into Luker's unified **Workbench → AI iteration** tab, register an `IterateTarget` through `getExtensionApi('workbench').registerIterateTarget`. Use `context.iterationLibrary` directly when you own a standalone popup or full-viewport editor such as CardApp Studio.
+Use `context.iterationLibrary` directly when your plugin owns a standalone popup or full-viewport editor.
 
 ## Access
 
@@ -127,7 +127,7 @@ Sends one request through `context.generateTask`, or through `context.generateTa
 | `requiredFunctionName` | `''` | Function the provider is asked to call |
 | `reservedToolCallIds` | `null` | Iterable of tool-call ids the session already uses. When set, a returned call whose id is reserved, appears in `taskMessages` or repeats within the reply receives a fresh id. |
 | `rpmBucket` | `'default'` | Requests-per-minute window; callers passing the same key share one window |
-| `logLabel` | `'orchestrator'` | Prefix of retry warnings |
+| `logLabel` | `'tool-turn'` | Prefix of retry warnings |
 | `isControlCall` | `null` | `(call) => boolean`; matching calls go to `onControlCall` |
 | `onToolCall` | `null` | `(call)`, once per non-control call, in order |
 | `onControlCall` | `null` | `(call)`, once per control call |
@@ -229,7 +229,7 @@ Adds the shared `luker_lib_*` stylesheet once and installs the copy-button handl
 
 ## tools
 
-Each tool namespace provides tool names, OpenAI-style definitions to splice into a studio's catalog, a predicate and an executor. Executors take a runner call `{ id, name, args }` and resolve to `{ ok: true, result }` or `{ ok: false, error }`. Every failure of `runCharacterPresetReadTool`, failures of `runLorebookReadTool` raised during execution, and argument or target failures of the lorebook write and skill executors also carry `reason`, a state error code such as `VALIDATION_ARGS` or `CONFLICT`, and a short `hint`.
+Each tool namespace provides tool names, OpenAI-style definitions to splice into a studio's catalog, a predicate and an executor. Executors take a runner call `{ id, name, args }` and resolve to `{ ok: true, result }` or `{ ok: false, error }`. Every failure of `runCharacterPresetReadTool`, failures of `runLorebookReadTool` raised during execution, and argument or target failures of the lorebook write executors also carry `reason`, a state error code such as `VALIDATION_ARGS` or `CONFLICT`, and a short `hint`.
 
 ### `tools.lorebookReads`
 
@@ -260,19 +260,6 @@ A studio proposes the result on its ProposalBus with the `lorebookWrite` kind an
 | `isCharacterPresetReadTool(name)` | Predicate |
 | `runCharacterPresetReadTool(call, { context, avatar = '' })` | Lists or reads the presets embedded on a character card; `avatar` defaults to the current character |
 
-### `tools.skillIterStudio`
-
-| Member | Behavior |
-| --- | --- |
-| `SKILL_ITER_STUDIO_TOOL_NAMES`, `SKILL_ITER_STUDIO_TOOL_DEFS` | Skill inventory, authoring, policy and migration tools |
-| `isSkillIterStudioTool(name)` | Predicate |
-| `runSkillIterStudioTool(call, mutationCtx = {})` | Resolves to `{ ok: true, result }`, to `{ ok: true, result, pendingEdit }` for a working-profile edit, to `{ ok: true, result, pendingSkillEdit }` for an authoring proposal, or to `{ ok: false, error }`. `mutationCtx.getWorkingProfile()` returns the profile that policy and splice tools edit; `mutationCtx.defaultScope` is the skill scope used when a call omits `scope`, and the global scope when unset. |
-| `commitApprovedSkillProposal(op)` | Replays an approved authoring operation `{ name, args }` against the skills on disk. Throws on failure. Validation failures throw `SkillProposalError`; a missing `SKILL.md`, or a server refusal because the skill changed on disk after the proposal, throws it with `reason` `CONFLICT`. Other skills API errors propagate unchanged. |
-| `SkillProposalError` | Error with `reason` and `hint` |
-| `applyFrontmatterPatch(content, patch)` | Returns SKILL.md content with the patch keys assigned; a `null` value deletes the key |
-| `buildSkillVisibilityChange(beforeProfile, afterProfile, { kind, agentId, list })` | Describes how a policy edit changed the visible or denied skills of a mode or an agent |
-| `ensureSkillRegistryTarget()` | Registers the `skill-registry` ProposalBus target once. The target address is `{ type: 'skill-registry', name, path, _op }`; approving writes by replaying `_op` through `commitApprovedSkillProposal`. |
-
 ### `tools.ctxAndDocsDiscovery`
 
 Executors without tool definitions; the caller chooses tool names and schemas. Failures resolve to `{ ok: false, error }`.
@@ -293,14 +280,13 @@ ProposalBus holds the changes a studio's AI proposes until the user approves, re
 | Member | Behavior |
 | --- | --- |
 | `createProposalBus({ i18n, onChange, onCommitted } = {})` | Creates one bus per popup mount. `onChange()` runs after every mutation; `onCommitted(entry)` runs after each successful forward write. |
-| `profileEdit`, `lorebookWrite`, `skillAuthor`, `presetClone`, `customToolAuthor` | Kind descriptors `{ kind, targetType }`, listed below |
-| `createProfileEditHandler()`, `createLorebookWriteHandler()`, `createSkillAuthorHandler()`, `createPresetCloneHandler()`, `createCustomToolAuthorHandler()` | Return the matching descriptor |
+| `profileEdit`, `lorebookWrite`, `presetClone`, `customToolAuthor` | Kind descriptors `{ kind, targetType }`, listed below |
+| `createProfileEditHandler()`, `createLorebookWriteHandler()`, `createPresetCloneHandler()`, `createCustomToolAuthorHandler()` | Return the matching descriptor |
 
 | Descriptor | `kind` | `targetType` | Rollback |
 | --- | --- | --- | --- |
 | `profileEdit` | `profile-edit` | `profile` | yes |
 | `lorebookWrite` | `lorebook-write` | `orch-lorebook` | yes |
-| `skillAuthor` | `skill-author` | `skill-registry` | no |
 | `presetClone` | `preset-clone` | `preset` | no |
 | `customToolAuthor` | `custom-tool-author` | `orch-custom-tool` | no |
 
@@ -358,10 +344,9 @@ The Layer 1 module `/scripts/iteration-library/proposal-bus/targets/lorebook-ent
 
 ## Reference consumers
 
-- **Workbench targets** (`public/scripts/extensions/workbench/targets/`, `orchestrator/lens/iterate-target.js`, `memory-graph/lens/iterate-targets.js`) — consume `proposalBus`, `tools` and `runner` helpers while delegating window chrome, target switching and change history to Workbench.
-- **CardApp Studio** (`public/scripts/extensions/character-editor-assistant/studio/`) — owns its standalone full-viewport IDE while using `iterationLibrary` for runner retries, lorebook and discovery tools, diff rendering, and `edits-lib` apply and rollback.
+- **Stable Diffusion exploration and simulation** (`public/scripts/extensions/stable-diffusion/`) — reuse the lorebook read tools and simulation-review helpers.
+- **Regex AI fixer** (`public/scripts/extensions/regex/redos-ai-fixer.js`) — renders inline diffs with the shared text-diff helpers.
 
 ## Related pages
 
-- Workbench API — register AI iteration targets inside Workbench
 - [Edits Library](/development/extension-api/edits-lib) — op-typed patch engine and conflict resolution

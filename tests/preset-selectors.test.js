@@ -33,22 +33,11 @@ describe('preset-selectors plugin built-in helpers', () => {
         ]);
     });
 
-    test('buildPluginPresetSelectOptions supports agent-director root default', () => {
-        const opts = buildPluginPresetSelectOptions(['Custom'], {
-            mode: 'root',
-            defaultBuiltin: BUILTIN_PRESET_IDS.agentDirector,
-        });
-
-        expect(opts[0]).toEqual({ value: '', label: 'Default (Built-in agent-director)' });
-        expect(opts[1]).toEqual({ value: CURRENT_PRESET_SENTINEL, label: 'Follow active main preset' });
-    });
-
     test('buildPluginPresetSelectOptions never emits (missing) for empty, sentinel, or valid builtin refs', () => {
         for (const selectedName of [
             '',
             CURRENT_PRESET_SENTINEL,
             BUILTIN_PRESET_REFS.pluginOnly,
-            BUILTIN_PRESET_REFS.agentDirector,
         ]) {
             const opts = buildPluginPresetSelectOptions([], {
                 mode: 'root',
@@ -82,15 +71,14 @@ describe('preset-selectors plugin built-in helpers', () => {
     test('buildPluginPresetSelectOptions in inherit mode puts inheritLabel, explicit builtin overrides, sentinel, then user presets', () => {
         const opts = buildPluginPresetSelectOptions(['Alpha', 'Beta'], {
             mode: 'inherit',
-            inheritLabel: 'Follow orchestration default',
-            includeBuiltinOverrides: ['plugin-only', 'agent-director'],
-            selectedName: BUILTIN_PRESET_REFS.agentDirector,
+            inheritLabel: 'Follow default preset',
+            includeBuiltinOverrides: ['plugin-only'],
+            selectedName: BUILTIN_PRESET_REFS.pluginOnly,
         });
 
         expect(opts).toEqual([
-            { value: '', label: 'Follow orchestration default' },
+            { value: '', label: 'Follow default preset' },
             { value: BUILTIN_PRESET_REFS.pluginOnly, label: 'Built-in · plugin-only' },
-            { value: BUILTIN_PRESET_REFS.agentDirector, label: 'Built-in · agent-director' },
             { value: CURRENT_PRESET_SENTINEL, label: 'Follow active main preset' },
             { value: 'Alpha', label: 'Alpha' },
             { value: 'Beta', label: 'Beta' },
@@ -123,12 +111,6 @@ describe('preset-selectors plugin built-in helpers', () => {
             kind: 'default-builtin',
         });
 
-        expect(formatPluginPresetDisplayName('', { defaultBuiltin: 'agent-director' })).toEqual({
-            text: 'Default (Built-in agent-director)',
-            missing: false,
-            kind: 'default-builtin',
-        });
-
         expect(formatPluginPresetDisplayName('', { inheritLabel: 'Follow orchestration default' })).toEqual({
             text: 'Follow orchestration default',
             missing: false,
@@ -143,12 +125,6 @@ describe('preset-selectors plugin built-in helpers', () => {
 
         expect(formatPluginPresetDisplayName(BUILTIN_PRESET_REFS.pluginOnly, { userNames: [] })).toEqual({
             text: 'Built-in · plugin-only',
-            missing: false,
-            kind: 'builtin',
-        });
-
-        expect(formatPluginPresetDisplayName(BUILTIN_PRESET_REFS.agentDirector, { userNames: [] })).toEqual({
-            text: 'Built-in · agent-director',
             missing: false,
             kind: 'builtin',
         });
@@ -374,15 +350,14 @@ describe('preset-selectors grouped model helpers', () => {
         };
         const model = buildPluginGroupedPresetModel(context, ['Structured', 'Casual'], {
             mode: 'inherit',
-            inheritLabel: 'Follow orchestration default',
-            includeBuiltinOverrides: ['plugin-only', 'agent-director'],
+            inheritLabel: 'Follow default preset',
+            includeBuiltinOverrides: ['plugin-only'],
             selectedName: 'GhostPreset',
         });
 
         expect(model.pinned).toEqual([
-            { value: '', label: 'Follow orchestration default' },
+            { value: '', label: 'Follow default preset' },
             { value: BUILTIN_PRESET_REFS.pluginOnly, label: 'Built-in · plugin-only' },
-            { value: BUILTIN_PRESET_REFS.agentDirector, label: 'Built-in · agent-director' },
             { value: CURRENT_PRESET_SENTINEL, label: 'Follow active main preset' },
         ]);
         expect(model.ungrouped).toEqual([

@@ -13,7 +13,6 @@ import { createIllustrationPipeline } from '../public/scripts/extensions/stable-
 import { runIllustrationAgent } from '../public/scripts/extensions/stable-diffusion/illustration/agent.js';
 import { createSandboxProfileStore } from '../public/scripts/extensions/stable-diffusion/lens/simulation-sandbox.js';
 import { attachImageActivityDock } from '../public/scripts/extensions/stable-diffusion/activity.js';
-import { attachWorkbench } from './_wb-ctx.js';
 
 function createMemoryGlobalStateContext(extra = {}) {
     const namespaces = new Map();
@@ -1006,16 +1005,14 @@ describe('dual-agent illustration loop and deterministic reference binding', () 
 });
 
 describe('attachImageActivityDock shared Run Dock integration', () => {
-    test('attaches image activity store to context.runPanel.attachDock with source sd and workbench handlers', () => {
+    test('attaches image activity store to context.runPanel.attachDock with source sd and inert inspect handlers', () => {
         const attachDock = jest.fn();
-        const openWorkbench = jest.fn();
         const fakeStore = { subscribe: jest.fn(), getCurrentRun: () => null };
-        const fakeContext = attachWorkbench({
+        const fakeContext = {
             chatId: 'chat_42',
             name2: 'Lyra',
             runPanel: { attachDock },
-            workbench: { open: openWorkbench },
-        });
+        };
 
         attachImageActivityDock(fakeStore, fakeContext);
 
@@ -1024,16 +1021,8 @@ describe('attachImageActivityDock shared Run Dock integration', () => {
         expect(storeArg).toBe(fakeStore);
         expect(opts.source).toBe('sd');
         expect(opts.getRunContext()).toEqual({ chatId: 'chat_42', chatLabel: 'Lyra' });
-
-        opts.onInspect('sd:run_1');
-        expect(openWorkbench).toHaveBeenCalledWith({ ws: 'sd', subview: 'run', runKey: 'sd:run_1' });
-
-        opts.onDiagnose('sd:run_1');
-        expect(openWorkbench).toHaveBeenCalledWith(expect.objectContaining({
-            page: 'ai',
-            ws: 'sd',
-            draft: expect.stringContaining('sd:run_1'),
-        }));
+        expect(opts.onInspect('sd:run_1')).toBeUndefined();
+        expect(opts.onDiagnose('sd:run_1')).toBeUndefined();
     });
 });
 

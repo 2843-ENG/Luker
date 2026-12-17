@@ -4,7 +4,7 @@
 
 ## 发送 LLM 请求
 
-推荐使用 `context.generateTask` —— 一次调用同时处理 profile 解析、世界书激活、prompt 组装、分发与响应归一化。Luker 内置的 search-tools、completion-preset-assistant、character-editor-assistant、记忆图、orchestrator 均通过它发起 LLM 请求。第三方插件也应该用这个 API，而不是自己拼装 `sendOpenAIRequest` + `buildPresetAwarePromptMessages` + `connectionProfiles.resolve`。
+推荐使用 `context.generateTask` —— 一次调用同时处理 profile 解析、世界书激活、prompt 组装、分发与响应归一化。Luker 内置的功能均通过它发起 LLM 请求。第三方插件也应该用这个 API，而不是自己拼装 `sendOpenAIRequest` + `buildPresetAwarePromptMessages` + `connectionProfiles.resolve`。
 
 ::: info 为什么要统一成一个 API
 手动拼装意味着每个插件均得自行实现 profile 解析、世界书激活、家族分发（openai vs kobold/novel/textgen）、响应解析。`generateTask` 把这些均收敛到一处，无论底层 API 家族是哪种，均返回归一化的结果结构。
@@ -92,7 +92,6 @@ context.generateTask({
 - 角色卡编辑器 —— AI 在改包含 <span v-pre>`{{user}}`</span> / <span v-pre>`{{char}}`</span> 占位符的卡字段。
 - 世界书 diff 分析 —— diff payload 里的世界书条目里那些 <span v-pre>`{{...}}`</span> 本身就是分析对象。
 - 预设编辑器 —— AI 在改给最终用户使用的提示词预设正文，正文里携带 <span v-pre>`{{...}}`</span> 宏。
-- CardApp Studio AI —— 对话里可能引用源文本片段供助手修改。
 
 判断原则：
 
@@ -332,7 +331,7 @@ context.resolveTaskAi(options?: {
 }
 ```
 
-- **`role: 'auxiliary'`（默认）** —— 适用于后台辅助任务（记忆图抽取、联网搜索、AI 迭代等）：
+- **`role: 'auxiliary'`（默认）** —— 适用于后台辅助任务（图像生成、AI 迭代等）：
   - 连接按「单任务覆写 `ownConnection` → 插件默认 `pluginConnection` → 回退项 `fallbackConnection` → 全局后台辅助模型（`connectionManager.auxiliaryProfile`）→ 当前主对话连接（`''`，`connectionSource: 'main'`）」依次解析。
   - 预设按「单任务覆写 `ownPreset` → 插件默认 `pluginPreset` → 回退项 `fallbackPreset` → 全局后台预设覆写（`connectionManager.auxiliaryPreset`）→ 官方内置干净预设（`defaultBuiltin` 或 `plugin-only`）」依次解析，避免后台任务留空时误用主对话 RP 预设。
 - **`role: 'main'`** —— 适用于主笔或导演任务：

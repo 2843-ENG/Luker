@@ -7,7 +7,7 @@
  *
  * Currently:
  *   - lorebook-reads.js — lorebook discovery + retrieval tools used by the
- *     orchestrator iter-studio and the memory-graph schema iter (and any
+ *     orchestrator iter-studio and other schema-mode iterators (and any
  *     future iter popup that needs the AI to read world-book content).
  *   - lorebook-writes.js — lorebook entry edit tools (update + str_replace)
  *     used by popups that need the AI to adjust the active character's

@@ -20,7 +20,7 @@
  *
  * Shared by every plugin that exposes an exact-anchor prompt patch tool
  * — the orchestrator's per-agent `luker_orch_patch_*_system_prompt`
- * tools (director / loop / agenda) and the memory-graph config prompt
+ * tools (director / loop / agenda) and the config prompt
  * patch tool — so they all share a single semantics: incremental edits
  * instead of full rewrites, with the same drift-detection guarantees
  * the message-takeover patches already give the director.

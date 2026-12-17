@@ -3,7 +3,7 @@
 
 /**
  * Lorebook read tools shared by iter popups (orchestrator iter-studio,
- * memory-graph schema iter, CEA editor, etc).
+ * CEA editor, etc).
  *
  * Why shared: each popup needs the AI to read the active character's world
  * books while shaping its artifact — orchestrator agents that reference

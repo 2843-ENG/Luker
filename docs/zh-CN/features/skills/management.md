@@ -51,7 +51,7 @@ Skill 管理顶部包含标签页，并在**已安装**工具栏中提供导入�
 顶部的**安装全部内置 Skills** 按钮会安装全部内置 Skill，并以内置版本覆盖内容不同的本地副本。
 
 ::: warning 覆盖操作不可合并
-**安装全部内置 Skills** 会直接覆盖同名本地副本。本地修改过 `event-summary-rules-zh` 时，安装内置版本会替换本地修改。
+**安装全部内置 Skills** 会直接覆盖同名本地副本。本地修改过 `canon-scout-method-zh` 时，安装内置版本会替换本地修改。
 :::
 
 ## 导入
@@ -85,7 +85,7 @@ Skill 管理顶部包含标签页，并在**已安装**工具栏中提供导入�
 `SKILL.md` 可在编辑器中修改，不可从编辑器删除；删除整个 Skill 请使用行内**删除**操作。
 
 ::: tip 用 AI 编辑 Skill
-[编排 AI 迭代](/zh-CN/features/orchestrator/iteration-studio#用工作台编写-skill) 也能编写与修改 Skill，直接描述变更即可通过相同安装路径起草，适用于新建或改写已有 Skill。
+编排 AI 迭代 也能编写与修改 Skill，直接描述变更即可通过相同安装路径起草，适用于新建或改写已有 Skill。
 :::
 
 ## 嵌入导出 —— 到预设和角色卡
@@ -146,6 +146,6 @@ Skill 与依赖它的预设或角色卡一同分发时最有价值。导出预�
 
 - [Skills 概览](/zh-CN/features/skills/) —— 介绍 Skill 的定义与作用域
 - [创作 Skill](/zh-CN/features/skills/authoring) —— 编写自定义 Skill
-- [多智能体编排集成](/zh-CN/features/skills/orchestrator-integration) —— 在编排配置中绑定 Skill
+- 多智能体编排集成 —— 在编排配置中绑定 Skill
 - [Skill 扩展 API](/zh-CN/development/extension-api/skills) —— 通过扩展编程管理 Skill
-- [聊天补全预设助手](/zh-CN/features/preset-assistant) —— 派生 `-orchestrator` 预设并打开对应预设作用域的 Skill 管理弹窗
+- 聊天补全预设助手 —— 派生 `-orchestrator` 预设并打开对应预设作用域的 Skill 管理弹窗

@@ -220,19 +220,19 @@ describe('toStoredV2Character legacy root extensions', () => {
     test('a merge-attributes update on a card with both copies keeps the new value', () => {
         const stored = {
             spec: 'chara_card_v2',
-            extensions: { orchestrator: { activePresetIds: { single: 'old' } } },
-            data: { name: 'A', extensions: { orchestrator: { activePresetIds: { single: 'old' } } } },
+            extensions: { sample_ext: { activePresetIds: { single: 'old' } } },
+            data: { name: 'A', extensions: { sample_ext: { activePresetIds: { single: 'old' } } } },
         };
-        const update = { data: { extensions: { orchestrator: { activePresetIds: { single: 'new' } } } } };
+        const update = { data: { extensions: { sample_ext: { activePresetIds: { single: 'new' } } } } };
         const written = toStoredV2Character(deepMerge(stored, update));
-        expect(written.data.extensions.orchestrator.activePresetIds.single).toBe('new');
+        expect(written.data.extensions.sample_ext.activePresetIds.single).toBe('new');
         expect(written.extensions).toBeUndefined();
     });
 });
 
 describe('applyCharacterMergeUpdate on a card with a legacy root extensions copy', () => {
     const makeStored = () => {
-        const orchestrator = {
+        const sample_ext = {
             presetLibraries: { loop: { reef_watch: { name: 'Reef Watch' }, tide_log: { name: 'Tide Log' } } },
             activePresetIds: { loop: 'reef_watch' },
         };
@@ -240,8 +240,8 @@ describe('applyCharacterMergeUpdate on a card with a legacy root extensions copy
             spec: 'chara_card_v2',
             spec_version: '2.0',
             name: 'A',
-            extensions: structuredClone({ orchestrator, legacy_plugin: { a: 1 } }),
-            data: { name: 'A', extensions: structuredClone({ orchestrator }) },
+            extensions: structuredClone({ sample_ext, legacy_plugin: { a: 1 } }),
+            data: { name: 'A', extensions: structuredClone({ sample_ext }) },
         };
     };
 
@@ -249,28 +249,28 @@ describe('applyCharacterMergeUpdate on a card with a legacy root extensions copy
         const update = {
             data: {
                 extensions: {
-                    orchestrator: {
+                    sample_ext: {
                         presetLibraries: { loop: { tide_log: { name: 'Tide Log' } } },
                         activePresetIds: { loop: 'tide_log' },
                     },
                 },
             },
         };
-        const merged = applyCharacterMergeUpdate(makeStored(), update, ['data.extensions.orchestrator']);
+        const merged = applyCharacterMergeUpdate(makeStored(), update, ['data.extensions.sample_ext']);
         const written = toStoredV2Character(merged);
-        expect(Object.keys(written.data.extensions.orchestrator.presetLibraries.loop)).toEqual(['tide_log']);
-        expect(written.data.extensions.orchestrator.activePresetIds.loop).toBe('tide_log');
+        expect(Object.keys(written.data.extensions.sample_ext.presetLibraries.loop)).toEqual(['tide_log']);
+        expect(written.data.extensions.sample_ext.activePresetIds.loop).toBe('tide_log');
         expect(written.data.extensions.legacy_plugin).toEqual({ a: 1 });
         expect(written.extensions).toBeUndefined();
     });
 
     test('an unset sentinel inside a merged extension key keeps the sub-key removed', () => {
         const update = {
-            data: { extensions: { orchestrator: { presetLibraries: { loop: { reef_watch: '__@@UNSET@@__' } } } } },
+            data: { extensions: { sample_ext: { presetLibraries: { loop: { reef_watch: '__@@UNSET@@__' } } } } },
         };
         const merged = applyCharacterMergeUpdate(makeStored(), update, []);
         const written = toStoredV2Character(merged);
-        expect(Object.keys(written.data.extensions.orchestrator.presetLibraries.loop)).toEqual(['tide_log']);
+        expect(Object.keys(written.data.extensions.sample_ext.presetLibraries.loop)).toEqual(['tide_log']);
     });
 
     test('an unset replace of a key present in the root copy keeps the key removed', () => {
@@ -283,10 +283,10 @@ describe('applyCharacterMergeUpdate on a card with a legacy root extensions copy
     test('a card without a root copy merges as before', () => {
         const stored = makeStored();
         delete stored.extensions;
-        const update = { data: { extensions: { orchestrator: { activePresetIds: { loop: 'tide_log' } } } } };
+        const update = { data: { extensions: { sample_ext: { activePresetIds: { loop: 'tide_log' } } } } };
         const merged = applyCharacterMergeUpdate(stored, update, []);
-        expect(merged.data.extensions.orchestrator.activePresetIds.loop).toBe('tide_log');
-        expect(Object.keys(merged.data.extensions.orchestrator.presetLibraries.loop)).toEqual(['reef_watch', 'tide_log']);
+        expect(merged.data.extensions.sample_ext.activePresetIds.loop).toBe('tide_log');
+        expect(Object.keys(merged.data.extensions.sample_ext.presetLibraries.loop)).toEqual(['reef_watch', 'tide_log']);
     });
 
     test('merging data.character_book without extensions on a V2-only card passes TavernCardValidator', () => {

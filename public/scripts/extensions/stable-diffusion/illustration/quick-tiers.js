@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Declarative Workbench Simple-edition adapter (`quickTiers` and
+// Declarative simple-edition settings metadata (`quickTiers` and
 // `wasSdConfiguredAtStartup`) for AI Illustration / Stable Diffusion.
 // Drives modern `sd.illustration` settings cleanly without touching
 // `wand_visible`, `command_visible`, or any DOM elements.

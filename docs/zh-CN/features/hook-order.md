@@ -10,7 +10,7 @@
 
 - 翻译扩展处理用户输入，内容过滤扩展检查结果：翻译在过滤之前执行。
 - 提示词格式化扩展与上下文扩展同时运行：格式化在添加上下文之后执行。
-- [记忆图](/zh-CN/features/memory-graph)在[多 Agent 编排](/zh-CN/features/orchestrator/)之前完成记忆检索。
+- 记忆图在多 Agent 编排之前完成记忆检索。
 
 ### 第三方扩展兼容
 
@@ -51,5 +51,5 @@ EVT -> H1 -> H2 -> NEXT
 
 ## 相关功能
 
-- [多 Agent 编排](/zh-CN/features/orchestrator/) —— 编排器的多个 Agent 节点也有执行顺序
-- [记忆图](/zh-CN/features/memory-graph) —— 记忆检索的时机受钩子顺序影响
+- 多 Agent 编排 —— 编排器的多个 Agent 节点也有执行顺序
+- 记忆图 —— 记忆检索的时机受钩子顺序影响

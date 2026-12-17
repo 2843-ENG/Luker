@@ -103,14 +103,6 @@ When debugging complex world info setups, you might wonder "why was this entry a
 
 If recursive scanning is used, you can also see the complete activation chain — for example, "keyword A in the message activated Entry 1, and keyword B in Entry 1's content then activated Entry 2."
 
-### Search Plugin Auto-Created Entries
-
-Luker's search plugin can automatically search the web during the pre-request phase and organize search results into World Info entries written to a dedicated shared lorebook (`__SEARCH_TOOLS__`). These entries are automatically assigned appropriate keywords and activation methods based on the nature of the information, serving as reference material injected into context during subsequent conversations.
-
-### Memory Graph Auto-Created Entries
-
-[Memory Graph](/features/memory-graph) turns memory nodes into World Info entries. It creates and manages those entries itself, and they take part in prompt construction through the World Info activation mechanism.
-
 ### Preset-Associated World Info
 
 Luker supports associating World Info with presets. When switching presets, the associated World Info is automatically activated. This is very convenient when different usage scenarios require different World Info configurations.

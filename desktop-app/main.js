@@ -2,11 +2,8 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nati
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { Readable, Transform } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 
-import { replaceRunningAppImage } from './appimage-update.js';
 import { buildContextMenuTemplate } from './context-menu.js';
 import {
     POINTER_VERSION,
@@ -160,32 +157,6 @@ const backendRequire = createRequire(path.join(backendRoot, 'package.json'));
 
 const httpAuthStore = new HttpAuthStore(path.join(userData, 'http-auth.json'));
 
-const UPDATE_PROGRESS_CHANNEL = 'luker:update-progress';
-
-const updatesDirectory = path.join(userData, 'updates');
-
-// The renderer can only name the asset; the main process fetches it over the
-// network and writes it under the data root. Streamed through a counting
-// transform so the renderer sees `{ received, total }` while it downloads.
-async function downloadUpdate(url, destination, onProgress) {
-    const response = await net.fetch(url);
-    if (!response.ok) {
-        throw new Error(`The update download failed (HTTP ${response.status}).`);
-    }
-    const total = Number(response.headers.get('content-length')) || 0;
-    let received = 0;
-    const counter = new Transform({
-        transform(chunk, _encoding, callback) {
-            received += chunk.length;
-            onProgress(received, total);
-            callback(null, chunk);
-        },
-    });
-    await pipeline(Readable.fromWeb(response.body), counter, fs.createWriteStream(destination));
-}
-
-// The renderer cannot read the filesystem, so the shell resolves how it was
-// installed once at startup and hands that answer over on request.
 const installFlavour = detectInstallFlavour({
     appImagePath: process.env.APPIMAGE,
     packageTypePath: path.join(process.resourcesPath, 'package-type'),
@@ -232,54 +203,6 @@ ipcMain.handle('luker:get-data-directory', (event) => {
 ipcMain.handle('luker:external-link-policy', (event, enabled) => {
     assertAppFrame(event, 'The external link setting');
     openExternalLinksInBrowser = enabled !== false;
-});
-
-ipcMain.handle('luker:install-update', async (event, payload) => {
-    assertAppFrame(event, 'The update download');
-
-    const rawUrl = String(payload?.url || '');
-    const updateUrl = new URL(rawUrl);
-    if (updateUrl.protocol !== 'http:' && updateUrl.protocol !== 'https:') {
-        throw new Error(`Refusing to download an update from a non-HTTP URL: ${rawUrl}`);
-    }
-
-    const name = path.basename(String(payload?.name || ''));
-    if (!name || name === '.' || name === '..') {
-        throw new Error(`The update download has no usable file name: ${String(payload?.name || '')}`);
-    }
-
-    fs.mkdirSync(updatesDirectory, { recursive: true });
-    const finalPath = path.join(updatesDirectory, name);
-    const partialPath = `${finalPath}.part`;
-
-    try {
-        await downloadUpdate(updateUrl.href, partialPath, (received, total) => {
-            if (!event.sender.isDestroyed()) {
-                event.sender.send(UPDATE_PROGRESS_CHANNEL, { received, total });
-            }
-        });
-        fs.renameSync(partialPath, finalPath);
-    } catch (error) {
-        fs.rmSync(partialPath, { force: true });
-        throw error;
-    }
-
-    // A self-contained bundle runs from a mount, so the download is put in
-    // place of the file this process was started from rather than handed to the
-    // OS. The renderer's progress dialog reports the saved path; the user
-    // restarts the app to run the replacement.
-    if (installFlavour === 'appimage') {
-        await replaceRunningAppImage({ appImagePath: process.env.APPIMAGE, downloadPath: finalPath });
-    } else if (process.env.LUKER_DESKTOP_SKIP_OPEN_INSTALLER !== '1') {
-        // The e2e harness sets this so a test run never hands a file to the real
-        // OS installer.
-        const openError = await shell.openPath(finalPath);
-        if (openError) {
-            throw new Error(openError);
-        }
-    }
-
-    return { path: finalPath };
 });
 
 // The backend is imported into this process, so a crash during module
@@ -1695,7 +1618,6 @@ if (hasSingleInstanceLock) {
         routeExternalNavigation(win);
 
         startLogTee();
-        fs.rmSync(updatesDirectory, { recursive: true, force: true });
 
         const httpAuth = createHttpAuthController({
             store: httpAuthStore,

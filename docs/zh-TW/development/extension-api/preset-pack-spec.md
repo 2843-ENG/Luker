@@ -83,4 +83,4 @@
 ## 儲存與擴充套件接入
 
 - 使用者儲存的自訂預設包以 ID 鍵對應形式寫入伺服器全域狀態命名空間 `workbench_preset_packs`，透過 `ctx.getGlobalState` 與 `ctx.updateGlobalState` 讀寫，與 `settings.json` 及瀏覽器本機儲存隔離。
-- 擴充套件透過 `workbench.registerSettings(def)` 宣告 `hooks.presetPack` 與 `hooks.backup`，並透過 `ctx.getExtensionApi('workbench')?.openPresetPackModal?.({ kind })` 開啟對應模組視角的預設包管理器。鉤子簽名請參閱[工作台 API](/zh-TW/development/extension-api/workbench)。
+- 擴充套件透過 `workbench.registerSettings(def)` 宣告 `hooks.presetPack` 與 `hooks.backup`，並透過 `ctx.getExtensionApi('workbench')?.openPresetPackModal?.({ kind })` 開啟對應模組視角的預設包管理器。鉤子簽名請參閱工作台 API。

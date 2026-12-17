@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Shared UI primitives for the lens and workbench surfaces. All DOM nodes are
+// Shared UI primitives for the lens surfaces. All DOM nodes are
 // built with h() using textContent / createTextNode — never innerHTML.
 
 import { h } from './util.js';
@@ -450,10 +450,6 @@ export function confirmDialog(hostOrOptions, maybeOptions) {
     const hasCodeBlock = cleanCode.trim().length > 0;
 
     const returnFocus = doc?.activeElement ?? null;
-    const fromWorkbench = Boolean(
-        (host instanceof Element && host.closest('.wbench'))
-        || (returnFocus instanceof Element && returnFocus.closest('.wbench')),
-    );
     let settled = false;
     let busy = false;
     let pointerDownInsideDialog = false;
@@ -518,7 +514,6 @@ export function confirmDialog(hostOrOptions, maybeOptions) {
 
         const dataset = {};
         if (resolvedTheme) dataset.theme = resolvedTheme;
-        if (fromWorkbench) dataset.fromWorkbench = 'true';
 
         const backdrop = h('div', {
             class: hasSurfaceAncestor ? 'lw-dialog-backdrop' : 'lw-dialog-backdrop lw-surface',
@@ -594,10 +589,6 @@ export function promptDialog(hostOrOptions, maybeOptions) {
         .filter(Boolean);
 
     const returnFocus = doc?.activeElement ?? null;
-    const fromWorkbench = Boolean(
-        (host instanceof Element && host.closest('.wbench'))
-        || (returnFocus instanceof Element && returnFocus.closest('.wbench')),
-    );
     let settled = false;
     let pointerDownInsideDialog = false;
     let detachLifecycle = null;
@@ -688,7 +679,6 @@ export function promptDialog(hostOrOptions, maybeOptions) {
 
         const dataset = {};
         if (resolvedTheme) dataset.theme = resolvedTheme;
-        if (fromWorkbench) dataset.fromWorkbench = 'true';
 
         const backdrop = h('div', {
             class: hasSurfaceAncestor ? 'lw-dialog-backdrop' : 'lw-dialog-backdrop lw-surface',

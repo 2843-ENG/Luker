@@ -22,24 +22,8 @@ export function findLastAssistantIllustrationMessage(chat) {
     return null;
 }
 
-async function readMemoryRecallSnapshot(context, onWarning = null) {
-    const api = context?.getExtensionApi?.('memory-graph');
-    if (!api || typeof api.getLastRecallProjection !== 'function') {
-        return '';
-    }
-    let projection;
-    try {
-        projection = await api.getLastRecallProjection(context);
-    } catch (error) {
-        onWarning?.(error);
-        return '';
-    }
-    if (!projection?.blocks) {
-        return '';
-    }
-    const core = String(projection.blocks.corePacket || '').trim();
-    const focus = String(projection.blocks.focusPacket || '').trim();
-    return stripIllustrationMarkup([core, focus].filter(Boolean).join('\n\n'));
+async function readMemoryRecallSnapshot() {
+    return '';
 }
 
 async function readImageBackendState(context, imageService) {

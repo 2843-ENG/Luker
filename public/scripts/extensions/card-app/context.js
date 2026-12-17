@@ -42,20 +42,6 @@ const getCharaAuxWorlds = __ctx.getCharaAuxWorlds;
 const uuidv4 = __ctx.uuidv4;
 const getCharaFilename = __ctx.getCharaFilename;
 
-/**
- * Look up a sibling plugin's published Extension API. Returns the API
- * object if the plugin is loaded, or throws a clear error otherwise so
- * the caller surfaces "needs plugin X installed" instead of a generic
- * undefined-method crash.
- */
-function requireExtensionApi(name) {
-    const api = __ctx.getExtensionApi(name);
-    if (!api) {
-        throw new Error(`[CardApp] requires the '${name}' extension to be installed and enabled`);
-    }
-    return api;
-}
-
 function getRegexApi() {
     const api = (getContext?.() || __ctx)?.regex;
     if (!api) {
@@ -1209,10 +1195,9 @@ export function buildContext(container, charId, config) {
          *
          * Always writes to `character.data.extensions.regex_scripts` (via
          * Luker's `writeExtensionField`) — ctx intentionally has no path to
-         * mutate the user's global regex list (`extension_settings.regex`),
-         * matching the same character-scoped boundary applied to the
-         * orchestrator and memory-graph overrides. To create a global
-         * regex script, the user goes through the Regex extension's own UI
+         * mutate the user's global regex list (`extension_settings.regex`).
+         * To create a global regex script, the user goes through the Regex
+         * extension's own UI
          * (or any tool the user explicitly invokes outside CardApp init).
          *
          * Pass any subset of script fields in `fields` — anything omitted
@@ -1310,173 +1295,6 @@ export function buildContext(container, charId, config) {
                 throw new Error(`[CardApp] Regex script "${idStr}" not found on this character`);
             }
             await saveScriptsByType(next, scriptType);
-        },
-
-        // ==================== Orchestrator (per-character preset) ====================
-
-        /**
-         * Get the orchestrator preset state for the active character.
-         * Returns a `{ mode, enabled }` view per active mode (or `null`
-         * when no per-character preset library exists for that mode);
-         * `enabled` reports whether the card's active slot is non-empty
-         * (single-scope model — a non-empty slot means the card's preset
-         * runs). Always character-scoped — never reads the global
-         * `extension_settings.orchestrator`. The full per-mode preset
-         * payload is read separately through the preset-library
-         * accessors.
-         *
-         * @returns {object|null}
-         */
-        getOrchestratorOverride() {
-            const lukerCtx = getContext();
-            const avatar = resolveBoundCharacter(lukerCtx)?.avatar || '';
-            if (!avatar) return null;
-            const orch = requireExtensionApi('orchestrator');
-            const savedMode = orch.getCharacterSavedExecutionModeByAvatar(lukerCtx, avatar);
-            if (!savedMode) return null;
-            return {
-                mode: savedMode,
-                enabled: orch.getRuntimePresetScope(lukerCtx, avatar, savedMode) === 'character',
-            };
-        },
-
-        /**
-         * Switch which preset runs for the saved execution mode.
-         * Single-scope model: pass the card preset id to activate, or
-         * `''` to fall back to the global active preset (the card's
-         * preset library is preserved either way). Always
-         * character-scoped.
-         *
-         * The mode must already have a preset library on the card
-         * (otherwise there is nothing to switch between). Use the
-         * orchestrator editor to populate it first.
-         *
-         * @param {{presetId:string}} options card preset id, or '' for global
-         * @returns {Promise<boolean>} true when the card was switched and saved
-         */
-        async setOrchestratorOverride(options) {
-            if (!options || typeof options !== 'object' || typeof options.presetId !== 'string') {
-                throw new Error('[CardApp] setOrchestratorOverride requires { presetId: string }');
-            }
-            const { lukerCtx, avatar } = requireActiveWriteTarget('set orchestrator override');
-            if (!avatar) throw new Error('[CardApp] No active character');
-            const orch = requireExtensionApi('orchestrator');
-            const result = await orch.setCharacterActivePresetForSavedMode(
-                lukerCtx,
-                extension_settings?.orchestrator,
-                avatar,
-                options.presetId,
-            );
-            if (result.reason === 'character_not_found') throw new Error('[CardApp] Character not found in context');
-            return result.ok;
-        },
-
-        /**
-         * Remove the orchestrator override from the active character card
-         * so it falls back to global orchestrator settings. Wipes every
-         * mode's preset library, active-preset id, enabled flag, and
-         * the saved-mode pin. Always character-scoped.
-         * @returns {Promise<boolean>} true on success
-         */
-        async clearOrchestratorOverride() {
-            const { lukerCtx, avatar } = requireActiveWriteTarget('clear orchestrator override');
-            if (!avatar) throw new Error('[CardApp] No active character');
-            const orch = requireExtensionApi('orchestrator');
-            const characterIndex = orch.getCharacterIndexByAvatar(lukerCtx, avatar);
-            if (characterIndex < 0) throw new Error('[CardApp] Character not found in context');
-            const previous = orch.getCharacterExtensionDataByAvatar(lukerCtx, avatar);
-            const nextPayload = { ...previous };
-            delete nextPayload.override;
-            delete nextPayload.presetLibraries;
-            delete nextPayload.activePresetIds;
-            delete nextPayload.overrideEnabled;
-            // If nothing else is left on the orchestrator blob, pass null
-            // so persistOrchestratorCharacterExtension removes the whole
-            // key server-side instead of leaving an empty {} behind.
-            const finalPayload = Object.keys(nextPayload).length === 0 ? null : nextPayload;
-            const ok = await orch.persistOrchestratorCharacterExtension(lukerCtx, characterIndex, finalPayload);
-            if (ok) {
-                orch.applyCharacterExecutionModeForAvatar(lukerCtx, extension_settings?.orchestrator, avatar);
-            }
-            return ok;
-        },
-
-        // ==================== Memory Graph (per-character override) ====================
-
-        /**
-         * Get the memory-graph configuration that will be in effect for this
-         * character: the node-type schema (with character override applied
-         * if present) and the advanced settings (global merged with the
-         * character override). The `scope` field on each block reports
-         * whether the value originated from a character-bound override
-         * (`'character'`) or fell back to the global config (`'global'`).
-         *
-         * Always character-scoped — this returns the EFFECTIVE config for
-         * the active card, never mutates the global memory-graph settings.
-         *
-         * @returns {{
-         *   schema: { scope: 'global'|'character', hasOverride: boolean, schema: any[] },
-         *   advanced: { scope: 'global'|'character', hasOverride: boolean, settings: object }
-         * }}
-         */
-        getMemoryGraphSchema() {
-            const lukerCtx = getContext();
-            const mg = requireExtensionApi('memory-graph');
-            const schemaInfo = mg.getSchemaScopeInfo(lukerCtx);
-            const advancedInfo = mg.getAdvancedScopeInfo(lukerCtx);
-            return {
-                schema: {
-                    scope: schemaInfo.scope,
-                    hasOverride: !!schemaInfo.hasOverride,
-                    schema: schemaInfo.schema,
-                },
-                advanced: {
-                    scope: advancedInfo.scope,
-                    hasOverride: !!advancedInfo.hasOverride,
-                    settings: advancedInfo.settings,
-                },
-            };
-        },
-
-        /**
-         * Set or clear the memory-graph node-type schema override on the
-         * active character card. Pass `null` to remove the override and
-         * fall back to the global schema. The schema is sanitized through
-         * memory-graph's `normalizeNodeTypeSchema` before write.
-         * Always character-scoped — never touches the global schema.
-         *
-         * @param {Array|null} schema - Node-type descriptor array, or null to clear
-         * @returns {Promise<boolean>}
-         */
-        async setMemoryGraphSchema(schema) {
-            const { lukerCtx, avatar } = requireActiveWriteTarget('set memory graph schema');
-            if (!avatar) throw new Error('[CardApp] No active character');
-            const mg = requireExtensionApi('memory-graph');
-            if (schema === null || schema === undefined) {
-                return await mg.removeCharacterSchemaOverride(lukerCtx, avatar);
-            }
-            return await mg.persistCharacterSchemaOverride(lukerCtx, avatar, schema);
-        },
-
-        /**
-         * Set or clear the memory-graph advanced-settings override on the
-         * active character card. Pass `null` to remove the override and
-         * fall back to global advanced settings. The patch is normalized
-         * through memory-graph's `normalizeAdvancedSettings` before write.
-         * Always character-scoped — never touches the global advanced
-         * settings.
-         *
-         * @param {object|null} advanced - Advanced settings patch, or null to clear
-         * @returns {Promise<boolean>}
-         */
-        async setMemoryGraphAdvanced(advanced) {
-            const { lukerCtx, avatar } = requireActiveWriteTarget('set memory graph advanced settings');
-            if (!avatar) throw new Error('[CardApp] No active character');
-            const mg = requireExtensionApi('memory-graph');
-            if (advanced === null || advanced === undefined) {
-                return await mg.removeCharacterAdvancedOverride(lukerCtx, avatar);
-            }
-            return await mg.persistCharacterAdvancedOverride(lukerCtx, avatar, advanced);
         },
 
         // ==================== Rendering ====================

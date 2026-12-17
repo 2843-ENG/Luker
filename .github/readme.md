@@ -26,63 +26,22 @@
 Luker is a next-generation roleplay chat platform.
 
 - Early story details are quoted accurately when a reply calls for them
-- Multiple agents explore the context and draft the message body
-- Edit character cards by talking to the AI, with diffs approved item by item
-- Look up fan material and source lore on the web mid-roleplay
 
 ### What is Luker
 
-Luker is a purpose-built environment for roleplay with large language models. It ships a unified Workbench (`Alt+W`) for prompt diagnostics and AI-assisted editing, a graph-based long-term memory, a multi-agent scene planner with a reusable skill library and live Run Panel, an AI-assisted character-card studio, a preset assistant, native LAN sync, and a real Android app that runs the whole backend on your phone — all in one install, no third-party extensions required.
+Luker is a purpose-built environment for roleplay with large language models. It ships a reusable skill library with a live Run Panel, native LAN sync, and a real Android app that runs the whole backend on your phone — all in one install, no third-party extensions required.
 
 Luker is built on [SillyTavern](https://github.com/SillyTavern/SillyTavern) and stays **100% data-compatible** with it. Character cards, world info, presets, and chats move both ways with zero migration cost.
 
 ## Highlights
 
-### Workbench — inspect, diagnose, and iterate in one window
-
-Open **Workbench** (`Alt+W`, wand menu, or the bottom-right entry pill) to break down prompt tokens, run zero-AI local health checks, ask a read-only diagnostic assistant why a reply or request behaved the way it did, and edit presets, character cards, world books, memory structures, and orchestration profiles through conversation with diff review and per-change undo.
-
-→ [Workbench documentation](https://luker.cups.moe/features/workbench)
-
-### Memory Graph — your characters actually remember
-
-A knowledge-graph long-term memory. Chat content distills into typed nodes (characters, locations, events, plotlines) with links between them. Before a reply, a recall pass walks the graph and injects the most relevant memories — so when the protagonist returns to a place they visited earlier, an early character who has long been off-stage is recalled.
-
-![Memory Graph demo](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/memory-graph-demo.gif)
-
-→ [Memory Graph documentation](https://luker.cups.moe/features/memory-graph)
-
-### Multi-Agent Orchestrator — multiple agents explore the context and draft the message body
-
-A configurable team of agents runs first and hands off to the writer LLM: distiller condenses recent context, planner sketches the next scene, critic reviews. The final reply arrives with a runtime trace you can inspect. Choose from the execution modes — Spec (a fixed pipeline), Single Agent, Agenda (the flow dispatches agents dynamically), Loop (a single agent iterates on tool calls until the task is complete), or Director (a main agent and a sub-agent team explore the context and draft the message body).
-
-![Orchestrator demo](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/orchestrator-demo.gif)
-
-→ [Orchestrator documentation](https://luker.cups.moe/features/orchestrator/)
-
 ### Skills — reusable knowledge packs, loaded on demand
 
-Reusable knowledge packs an agent reads on demand: writing rules, voice conventions, anti-cliché checklists. The format is compatible with Anthropic's Claude Skills. The orchestrator's default Director profile ships with bundled skills, and skills can be distributed with a character card or a preset.
+Reusable knowledge packs an agent reads on demand: writing rules, voice conventions, anti-cliché checklists. The format is compatible with Anthropic's Claude Skills. Skills can be distributed with a character card or a preset.
 
 <img alt="Skill manager with installed and bundled skills" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/skills/manager-installed-tab.png" width="720">
 
 → [Skills documentation](https://luker.cups.moe/features/skills/)
-
-### CardApp Studio & AI Card Editor — edit cards by talking to an AI
-
-Edit character cards and world books directly inside **Workbench**, or open **CardApp Studio** — a full IDE for character cards with a CodeMirror-6 editor, an AI chat panel, file tree, live preview, history, and item-by-item diff approval.
-
-![CardApp Studio demo](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/cardapp-studio-demo.gif)
-
-→ [Card Editor Assistant](https://luker.cups.moe/features/card-editor/) · [CardApp Studio](https://luker.cups.moe/features/card-editor/studio)
-
-### Preset Assistant — build a preset from a description
-
-Open **Workbench → AI iteration → Preset** (or click the wand icon on the preset toolbar) and tell the assistant what you want a chat-completion preset to do. It iterates on the preset with you, presenting changes as diffs for review, until it matches — reading parameters, editing prompt entries, comparing against a reference preset, and extracting reusable skills.
-
-<img alt="Preset Assistant" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/preset-assistant/cpa-overview.png" width="720">
-
-→ [Preset Assistant documentation](https://luker.cups.moe/features/preset-assistant)
 
 ### Native Android APK — the full platform on your phone
 
@@ -113,12 +72,6 @@ The Luker backend also runs *inside* an iOS app. Install the unsigned IPA, sign 
 The Luker backend also runs *inside* a packaged desktop app. Download the installer or the archive for your platform from Releases, open it, allow it past the first-launch security prompt on macOS and Windows, and the full server and UI run in a native window — no terminal, no Node install, no port forwarding.
 
 → [Desktop app guide](https://luker.cups.moe/guide/desktop)
-
-### Search Tools — characters can search the web
-
-Give the writer LLM a live web-search tool (DuckDuckGo, SearXNG, Brave), or run a pre-request search agent that writes results into world info before the reply starts. Backed by real search engines, not just a training-data lookup.
-
-→ [Search Tools documentation](https://luker.cups.moe/features/search-tools)
 
 ### LAN Sync
 
@@ -156,19 +109,6 @@ Generation runs on the backend, streamed to the UI over WebSocket. Reload the ta
 
 A long tail of smaller conveniences rounds it out — grouping for presets and prompts, personas carried by Character Cards, undo toasts, a trace of which World Info entries fired and why, model lists fetched live from each provider. All of them are documented on the [docs site](https://luker.cups.moe).
 
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><img alt="Memory Graph inspector" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/memory-graph/memory-graph-view.png"></td>
-    <td width="50%"><img alt="Orchestrator runtime trace" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/orchestrator/orch-runtime-trace.png"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img alt="CardApp Studio workspace" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/cardapp-studio/studio-overview.png"></td>
-    <td width="50%"><img alt="Preset Assistant" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/preset-assistant/cpa-overview.png"></td>
-  </tr>
-</table>
-
 ## Getting Started
 
 - **Desktop (Node.js)** — `git clone https://github.com/funnycups/Luker.git && cd Luker && npm install && node server.js`. Requires Node.js 24 or newer. → [Getting Started](https://luker.cups.moe/guide/getting-started)
@@ -179,7 +119,7 @@ A long tail of smaller conveniences rounds it out — grouping for presets and p
 
 ## From SillyTavern?
 
-Luker is 100% data-compatible with SillyTavern in both directions. Copy your `data/` folder over and you're done — cards, world info, presets, chats, personas, settings. Global third-party extensions are stored outside `data/`, in `public/scripts/extensions/third-party/`, so copy them separately. If you decide to go back, copy it in the other direction; Luker-exclusive data (memory graphs, orchestrator configs) sits in separate state files that SillyTavern ignores. **Back up before you migrate anyway.**
+Luker is 100% data-compatible with SillyTavern in both directions. Copy your `data/` folder over and you're done — cards, world info, presets, chats, personas, settings. Global third-party extensions are stored outside `data/`, in `public/scripts/extensions/third-party/`, so copy them separately. If you decide to go back, copy it in the other direction. **Back up before you migrate anyway.**
 
 → [Migration guide](https://luker.cups.moe/guide/migration)
 

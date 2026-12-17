@@ -117,28 +117,7 @@ imageGeneration.getAvailableLoras(): Promise<{ names: string[], includeWeight: b
 
 生圖預設綁定了連線設定後，若對應連線設定被刪除，`generate()` 會直接報錯提示重新綁定。
 
-## 跨外掛圖片搜尋與網頁圖片擷取介面
-
-需要聯網檢索視覺參考圖的擴充功能可透過 `getExtensionApi('search-tools')` 呼叫搜尋外掛能力：
-
-```js
-const searchApi = Luker.getContext().getExtensionApi('search-tools');
-if (searchApi) {
-    const capabilities = searchApi.getActiveProviderCapabilities();
-    if (capabilities.supportsImageSearch) {
-        const { results } = await searchApi.searchImages({
-            query: '角色設定圖',
-            max_results: 8,
-        });
-    }
-    const { images } = await searchApi.extractPageImages({
-        url: 'https://example.com/character-entry',
-    });
-}
-```
-
 ## 相關頁面
 
-- [圖像生成與 AI 插圖](/zh-TW/features/image-generation) —— 生圖後端、全域角色庫與工作台畫室使用說明
-- [工作台 API](/zh-TW/development/extension-api/workbench) —— 嵌入式工作區與迭代目標註冊參考
+- [圖像生成與 AI 插圖](/zh-TW/features/image-generation) —— 生圖後端、全域角色庫與畫室使用說明
 - [外掛整合](/zh-TW/development/extension-api/plugin-integration) —— `registerExtensionApi` 與執行時正則註冊參考

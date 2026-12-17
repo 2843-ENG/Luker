@@ -10,7 +10,6 @@ const MOBILE_KEEP_ALIVE_PREFIX = 'mobile_keep_alive:';
 
 export const SETTINGS_ONBOARDING_IDS = Object.freeze({
     MESSAGE_NOTIFICATION: 'message_notification',
-    WORKBENCH_QUICK_SETUP: 'workbench_quick_setup',
     MOBILE_KEEP_ALIVE_PREFIX,
     mobileKeepAliveId(platform) {
         return `${MOBILE_KEEP_ALIVE_PREFIX}${String(platform || '').trim().toLowerCase()}`;
@@ -21,7 +20,6 @@ export const SETTINGS_ONBOARDING_IDS = Object.freeze({
         'mobile_keep_alive:ios',
         'mobile_keep_alive:harmony',
         'mobile_keep_alive:web',
-        'workbench_quick_setup',
     ]),
 });
 

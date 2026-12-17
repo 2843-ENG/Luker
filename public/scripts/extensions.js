@@ -60,7 +60,7 @@ const extensionApis = {};
 
 /**
  * Register a public API for an extension.
- * @param {string} name - Unique extension identifier (e.g. 'card-app', 'memory-graph')
+ * @param {string} name - Unique extension identifier (e.g. 'card-app', 'stable-diffusion')
  * @param {object} api - Object containing the public API methods/properties
  */
 export function registerExtensionApi(name, api) {

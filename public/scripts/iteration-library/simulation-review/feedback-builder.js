@@ -1,4 +1,4 @@
-// Pure functions that build the tagged-text tool result a workbench LLM
+// Pure functions that build the tagged-text tool result an iteration LLM
 // will read after a simulate call. No DOM, no side effects. Test surface:
 // tests/iteration-library/simulation-review/feedback-builder.test.js
 

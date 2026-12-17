@@ -31,6 +31,3 @@
 ## 相关功能
 
 - [用户设置新增功能](/zh-CN/features/user-settings-additions) —— 用户设置里 Luker 独有的控制项，外加备份、迁移与存储工具
-- [搜索插件](/zh-CN/features/search-tools) —— AI 联网搜索能力
-- [角色卡编辑助手](/zh-CN/features/card-editor/) —— 增强的角色卡编辑体验
-- [记忆图](/zh-CN/features/memory-graph) —— 基于知识图谱的记忆系统

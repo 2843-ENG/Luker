@@ -38,7 +38,7 @@ function formatActionableRejectionError(reason) {
 
 /**
  * Shared execution kernel for message illustration. Used by both the formal
- * chat pipeline and isolated workbench simulations.
+ * chat pipeline and isolated simulations.
  *
  * @param {object} options
  * @param {object} options.context

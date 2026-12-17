@@ -101,7 +101,6 @@ import {
     validateBoundProfileForModelRefresh,
 } from './connection-binding.js';
 import { createSdGenerationTracker } from './generation-tracking.js';
-import { getWorkbenchApi } from '../../lens-shared/workbench-api.js';
 
 export { MODULE_NAME };
 
@@ -6008,13 +6007,7 @@ async function onComfyOpenWorkflowEditorClick() {
 }
 
 function onComfyIterateWorkflowClick() {
-    const context = getContext();
-    const wfName = String(extension_settings.sd.comfy_workflow || 'Default_Comfy_Workflow.json');
-    void getWorkbenchApi(context)?.open?.({
-        page: 'ai',
-        ws: 'sd',
-        draft: t`Inspect ComfyUI workflow "${wfName}" and help me update it: `,
-    });
+    // ComfyUI workflow AI iteration is no longer available.
 }
 
 async function onComfyNewWorkflowClick() {

@@ -10,7 +10,7 @@ When several extensions listen to the same event, their order determines the res
 
 - A translation extension processes user input while a filter checks the result: translation runs before filtering.
 - A prompt-formatting extension and a context extension both run: formatting runs after context is added.
-- [Memory Graph](/features/memory-graph) completes retrieval before [Multi-Agent Orchestration](/features/orchestrator/).
+- One context extension completes its work before another runs.
 
 ### Third-Party Extension Compatibility
 
@@ -51,5 +51,5 @@ Ordering configuration is persistently saved to settings. After restarting the a
 
 ## Related Features
 
-- [Multi-Agent Orchestration](/features/orchestrator/) — The Orchestrator's multiple Agent nodes also have execution order
-- [Memory Graph](/features/memory-graph) — Memory retrieval timing is affected by hook order
+- Multi-Agent Orchestration — The Orchestrator's multiple Agent nodes also have execution order
+- Memory Graph — Memory retrieval timing is affected by hook order

@@ -6,7 +6,6 @@ import { serializeRunTrace } from '../../../../run-panel/recorder.js';
 import { buildSdDiagnoseDraft } from '../../activity.js';
 import { icon } from '../icons.js';
 import { i18n, i18nFormat } from '../i18n.js';
-import { getWorkbenchApi } from '../../../../lens-shared/workbench-api.js';
 
 export function createRunView(app) {
     const el = h('div', { class: 'sdlens-runs', dataset: { sdView: 'run' } });
@@ -44,10 +43,8 @@ export function createRunView(app) {
         setTimeout(() => URL.revokeObjectURL(url), 0);
     }
 
-    function diagnoseRun(run) {
-        const ctx = app.getContext();
-        const draft = buildSdDiagnoseDraft(run.runKey, ctx);
-        void getWorkbenchApi(ctx)?.open?.({ page: 'ai', ws: 'sd', draft });
+    function diagnoseRun() {
+        // AI diagnosis is no longer available.
     }
 
     function statusBadgeKind(status) {

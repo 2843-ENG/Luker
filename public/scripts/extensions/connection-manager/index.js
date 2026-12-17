@@ -61,8 +61,7 @@ import {
     buildConnClaudeCacheSummary,
     buildConnGeminiCacheSummary,
 } from './behavior-summary-models.js';
-import { getWorkbenchApi } from '../../lens-shared/workbench-api.js';
-import { createConnectionManagerWorkbenchApi, serializePublicProfile } from './workbench-api.js';
+import { serializePublicProfile } from './public-profile.js';
 
 const MODULE_NAME = 'connection-manager';
 const NONE = '<None>';
@@ -74,17 +73,6 @@ const DEFAULT_SETTINGS = {
     auxiliaryProfile: '',
     auxiliaryPreset: '',
 };
-
-/**
- * 通知工作台刷新视图（用于顶栏插头与工作台连接状态双向实时同步）。
- */
-function notifyWorkbench() {
-    try {
-        getWorkbenchApi(getContext())?.notify?.();
-    } catch {
-        // 静默忽略未挂载工作台时的通知异常
-    }
-}
 
 const FANCY_NAMES = {
     'gemini-enable-history-cache': 'Cache stable Gemini history',
@@ -540,7 +528,6 @@ async function deleteConnectionProfilesWithUndo(profileIds, refresh) {
     }
 
     await refresh();
-    notifyWorkbench();
 
     showUndoToast({
         message: t`Connection profiles deleted.`,
@@ -575,7 +562,6 @@ async function deleteConnectionProfilesWithUndo(profileIds, refresh) {
             if (removedAuxiliary) {
                 await eventSource.emit(event_types.SETTINGS_UPDATED);
             }
-            notifyWorkbench();
         },
         onCommit: async () => {
             for (const profile of snapshots) {
@@ -591,7 +577,6 @@ async function deleteConnectionProfilesWithUndo(profileIds, refresh) {
             if (removedAuxiliary) {
                 await eventSource.emit(event_types.SETTINGS_UPDATED);
             }
-            notifyWorkbench();
         },
     });
 }
@@ -760,7 +745,7 @@ function renderConnectionProfiles(profiles) {
 
     // The main API-drawer picker only governs the active chat connection.
     // Embedding/rerank profiles live in the same registry but are managed by
-    // their consumer plugins (vectors, memory-graph) — keep them out of this list.
+    // their consumer plugins (vectors) — keep them out of this list.
     const visibleProfiles = extension_settings.connectionManager.profiles
         .filter(p => {
             const mode = resolveProfileMode(p);
@@ -1975,7 +1960,6 @@ export async function init() {
                 }
                 toggleProfileSpecificButtons();
                 await eventSource.emit(event_types.CONNECTION_PROFILE_LOADED, NONE);
-                notifyWorkbench();
                 return null;
             }
 
@@ -1993,7 +1977,6 @@ export async function init() {
                     await renderDetailsContent(detailsContent);
                     if (switchSeq === mainSwitchSeq) {
                         toggleProfileSpecificButtons();
-                        notifyWorkbench();
                     }
                 }
                 if (throwOnError) {
@@ -2028,7 +2011,6 @@ export async function init() {
                     await renderDetailsContent(detailsContent);
                     if (switchSeq === mainSwitchSeq) {
                         toggleProfileSpecificButtons();
-                        notifyWorkbench();
                     }
                 }
                 if (throwOnError) {
@@ -2053,7 +2035,6 @@ export async function init() {
                 return null;
             }
             await eventSource.emit(event_types.CONNECTION_PROFILE_LOADED, profile.name);
-            notifyWorkbench();
             return profile;
         } finally {
             inFlightMainSwitches--;
@@ -2224,7 +2205,7 @@ export async function init() {
 
     // ---- Embedding & Rerank tab pickers ----
     // Selection inside these tabs is purely "which profile to edit" — it is
-    // never a globally active connection. Consumer plugins (vectors, memory-graph)
+    // never a globally active connection. Consumer plugins (vectors)
     // pick their own profile via their own dropdown. Editing happens inline below
     // the picker; saves persist on field blur.
     /** @type {HTMLSelectElement} */
@@ -2320,7 +2301,6 @@ export async function init() {
         eventSource.on(evt, () => {
             if (embedSelect) renderProfileSelect(embedSelect, 'embed', editingEmbedId);
             if (rerankSelect) renderProfileSelect(rerankSelect, 'rerank', editingRerankId);
-            notifyWorkbench();
         });
     });
 
@@ -2393,36 +2373,9 @@ export async function init() {
         return true;
     }
 
-    const workbenchApi = createConnectionManagerWorkbenchApi({
-        getSettings: () => extension_settings.connectionManager,
-        saveSettings,
-        writeSecret,
-        SECRET_KEYS,
-        applySelectedMainProfile,
-        deleteConnectionProfile,
-        deleteEmbeddingProfile,
-        deleteRerankProfile,
-        listEmbeddingModels: (options) => EmbeddingService.listModels(options),
-        eventSource,
-        event_types,
-        uuidv4,
-        fetch: (...args) => globalThis.fetch(...args),
-        getRequestHeaders,
-        refreshProfiles: async () => {
-            renderConnectionProfiles(profiles);
-            await renderDetailsContent(detailsContent);
-            toggleProfileSpecificButtons();
-        },
-        refreshEmbedSelect,
-        refreshRerankSelect,
-        notifyWorkbench,
-        getProxyPresets: () => proxies,
-    });
-
     getContext()?.registerExtensionApi?.(MODULE_NAME, {
         getState,
         openPlugDrawer,
-        ...workbenchApi,
     });
 
     SlashCommandParser.addCommandObject(SlashCommand.fromProps({
@@ -2695,3 +2648,4 @@ export async function init() {
         `,
     }));
 }
+

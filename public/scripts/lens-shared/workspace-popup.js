@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Opens an extension's workspace (the same `{ id, title, mount }` object it
-// registers with the Workbench through `registerWorkspace`) in a full-window
-// overlay. Used by native settings links when the Workbench extension is
+// registers through `registerWorkspace`) in a full-window
+// overlay. Used by native settings links.
 // disabled, so complex views (memory graph, orchestration inspector, image
 // studio) stay reachable. Provides the small host surface workspaces use:
 // toast, isCompact, getUiMode ('advanced'), collapse (closes), refreshBadges.

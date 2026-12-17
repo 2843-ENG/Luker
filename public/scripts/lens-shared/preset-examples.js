@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Shared built-in plugin preset helpers and Workbench reference actions.
+ * Shared built-in plugin preset helpers.
  */
 
 import {
@@ -10,7 +10,6 @@ import {
     copyBuiltinPresetToLibrary as copyBuiltinPresetToLibraryCore,
 } from '../lib/builtin-presets.js';
 import { escapeHtml } from '../lib/html-escape.js';
-import { getWorkbenchApi } from './workbench-api.js';
 export { openBuiltinPresetViewer } from './builtin-preset-viewer.js';
 
 const defaultContext = () => globalThis.Luker?.getContext?.() ?? globalThis.lukerContext ?? null;
@@ -85,21 +84,3 @@ export async function copyBuiltinPresetToLibrary(refOrId, targetName, {
     });
 }
 
-/**
- * Open Preset Workbench with the matching editing mode and optional reference preset preselected.
- * @param {string} mode
- * @param {{ referencePreset?: string, workbench?: object }} [opts]
- * @returns {Promise<object>}
- */
-export async function openPresetDerivation(mode, {
-    referencePreset = '',
-    workbench = getWorkbenchApi(defaultContext()),
-} = {}) {
-    if (typeof workbench?.open !== 'function') throw new Error(i18n('Workbench is unavailable.'));
-    const presetMode = String(mode || '').trim();
-    const ref = String(referencePreset || '').trim();
-    const launch = ref ? { presetMode, referencePreset: ref } : { presetMode };
-    const handle = await workbench.open({ page: 'ai', ws: 'preset', launch });
-    if (!handle) throw new Error(i18n('The preset workbench is unavailable.'));
-    return handle;
-}

@@ -61,13 +61,13 @@ export function buildExplorationToolDefs({ sourcePolicy = { kind: 'none' } } = {
             type: 'function',
             function: {
                 name: EXPLORATION_TOOL_NAMES.SEARCH_CHARACTER_SOURCES,
-                description: 'Search public character art databases (bangumi, mediawiki, booru) or general web image search (web) for official portraits, appearance details, and Danbooru character tags.',
+                description: 'Search public character art databases (bangumi, mediawiki, booru) for official portraits, appearance details, and Danbooru character tags.',
                 parameters: {
                     type: 'object',
                     properties: {
                         source: {
                             type: 'string',
-                            enum: ['bangumi', 'mediawiki', 'booru', 'web'],
+                            enum: ['bangumi', 'mediawiki', 'booru'],
                             description: 'Target source adapter.',
                         },
                         query: {

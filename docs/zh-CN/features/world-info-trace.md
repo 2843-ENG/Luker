@@ -21,4 +21,4 @@
 ## 相关页面
 
 - [世界书基础](/zh-CN/basics/world-info) —— 世界书的基础概念
-- [记忆图](/zh-CN/features/memory-graph) —— 记忆图的世界书投射功能
+- 记忆图 —— 记忆图的世界书投射功能

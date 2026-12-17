@@ -98,30 +98,6 @@ handle.unregister();
 
 `placement` 與 `pluginLanes` 選擇訊息目標，`markdownOnly` 與 `promptOnly` 選擇暫時性檢視。兩組互相獨立，規則可以組合使用，每個已選擇的選項僅增加自己對應的處理。執行時腳本在全部持久化規則之後執行。
 
-## 搜尋工具 API
-
-搜尋外掛透過 `context.registerExtensionApi('search-tools', ...)` 發布跨外掛服務，並透過 `Luker.searchTools` 暴露函式呼叫工具定義與執行入口：
-
-```js
-const searchApi = Luker.getContext().getExtensionApi('search-tools');
-if (searchApi) {
-  const caps = searchApi.getActiveProviderCapabilities();
-  const webResults = await searchApi.search({ query: '角色設定' });
-  if (caps.supportsImageSearch) {
-    const images = await searchApi.searchImages({ query: '角色設定圖' });
-  }
-  const pageImages = await searchApi.extractPageImages({ url: 'https://example.com/wiki/Character' });
-}
-
-if (globalThis?.Luker?.searchTools) {
-  const toolNames = Luker.searchTools.toolNames;
-  const toolDefs = Luker.searchTools.getToolDefs();
-  const isSearchTool = Luker.searchTools.isToolName('luker_web_image_search');
-}
-```
-
-完整簽章參見[搜尋外掛](/zh-TW/features/search-tools)與[圖像生成 API](/zh-TW/development/extension-api/image-generation)。
-
 ## 擴充功能間通訊
 
 ### registerExtensionApi
@@ -148,9 +124,8 @@ if (api) {
 
 ### 典型用途
 
-擴充功能間通訊最常見的場景是解耦：一個擴充功能提供能力，另一個擴充功能消費能力，而不需要硬編碼依賴。例如，CardApp Studio透過`registerExtensionApi`將自身的編輯器API暴露出來，其他擴充功能可以在Studio就緒後直接呼叫。
+擴充功能間通訊最常見的場景是解耦：一個擴充功能提供能力，另一個擴充功能消費能力，而不需要硬編碼依賴。例如，CardApp 透過 `registerExtensionApi` 將自身的執行時 API 暴露出來，其他擴充功能可以在 CardApp 就緒後直接呼叫。
 
-編排器擴充遵循同樣的約定 —— 它發布 `'orchestrator'`，帶 `registerOrchestrationTool` / `unregisterOrchestrationTool` / `listExtensionTools`（以及 SillyTavern 橋接相關的輔助函式），讓任何其他擴充均能貢獻工具，由編排 agent 呼叫。詳見 [編排器工具 API](./orchestrator-tools.md)。
 
 ## 事件系統
 

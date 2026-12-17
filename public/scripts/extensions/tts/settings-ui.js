@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // TTS settings as one declaration (lens-shared/settings-schema): registered
-// with the Workbench, or rendered natively in the Extensions drawer when the
-// Workbench is unavailable. Covers every TTS setting; the provider's own
+// rendered natively in the Extensions drawer. Covers every TTS setting; the provider's own
 // settings form is a custom field that keeps one persistent element so the
 // provider's handlers stay bound whichever renderer shows it.
 
 import { translate } from '../../i18n.js';
 import { regexFromString } from '../../utils.js';
 import { BUILTIN_PRESET_REFS } from '../../lib/builtin-presets.js';
-import { openBuiltinPresetViewer, openPresetDerivation } from '../../lens-shared/preset-examples.js';
+import { openBuiltinPresetViewer } from '../../lens-shared/preset-examples.js';
 import { getOpenAIPresetNames } from '../../lens-shared/preset-selectors.js';
 import { createBehaviorSummary, summaryModelToLines } from '../../lens-shared/behavior-summary.js';
 import { button as lensButton } from '../../lens-shared/ui.js';
 import { createEmitter } from '../../lens-shared/settings-schema/core.js';
 import { mountExtensionSettings } from '../../lens-shared/settings-schema/index.js';
 import { onActivate } from '../../lens-shared/settings-schema/native.js';
-import { getWorkbenchApi } from '../../lens-shared/workbench-api.js';
 import { buildTtsNarrationSummary, buildTtsNpcAttributionSummary } from './behavior-summary-models.js';
 
 const SETTINGS_ID = 'tts';
@@ -174,7 +172,6 @@ export function createTtsSettingsUi(deps) {
         },
     });
 
-    const hasWorkbench = () => Boolean(getWorkbenchApi(getContext()));
     const regexInvalid = (s) => Boolean(s.apply_regex && s.regex_pattern && !regexFromString(s.regex_pattern));
 
     const buildNarrationSummaryModel = () => {
@@ -266,7 +263,6 @@ export function createTtsSettingsUi(deps) {
                 actions.className = 'tts_buttons';
                 const make = (label, run, key = null) => {
                     const text = translate(label, key);
-                    if (renderer === 'workbench') return lensButton(text, () => run(), { small: true });
                     const btn = document.createElement('div');
                     btn.className = 'menu_button menu_button_small';
                     btn.setAttribute('role', 'button');
@@ -357,7 +353,7 @@ export function createTtsSettingsUi(deps) {
                             type: 'custom',
                             mount(host, { renderer }) {
                                 const hint = document.createElement('p');
-                                hint.className = renderer === 'workbench' ? 'lss-voicemap-hint' : 'tts_voicemap_hint';
+                                hint.className = 'tts_voicemap_hint';
                                 hint.textContent = translate('Assign a voice to each name. Names the AI discovers while attributing quoted dialogue are added here automatically.');
                                 host.append(hint);
                                 return { destroy: () => hint.remove() };
@@ -429,15 +425,6 @@ export function createTtsSettingsUi(deps) {
                                 onCopied: (savedName) => store.set('npcAttributionPresetName', savedName),
                             }),
                         },
-                        {
-                            type: 'button',
-                            label: T('Derive from an existing preset'),
-                            visibleWhen: hasWorkbench,
-                            run: () => openPresetDerivation('jailbreak-only', {
-                                referencePreset: BUILTIN_PRESET_REFS.pluginOnly,
-                                workbench: getWorkbenchApi(getContext()),
-                            }),
-                        },
                         { key: 'npcAttributionRetryMax', type: 'number', label: T('Attribution retry count'), min: 0 },
                     ],
                 },
@@ -460,7 +447,7 @@ export function createTtsSettingsUi(deps) {
 
     return {
         store,
-        /** Mounts the settings (Workbench registration or native drawer). */
+        /** Mounts the settings into the native drawer. */
         mount(host = '#tts_container') {
             mounted?.destroy?.();
             mounted = mountExtensionSettings(buildDef(), { host, id: BLOCK_ID });

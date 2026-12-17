@@ -6,7 +6,7 @@ This changelog covers every Luker release, from v1.0.0 to the current developmen
 
 ### Documentation
 
-- Added the [Preset Pack Protocol](/development/extension-api/preset-pack-spec) reference and updated the [Workbench](/features/workbench) guide and [Workbench API](/development/extension-api/workbench) reference for declarative extension settings, Easy mode Quick Setup, first-launch onboarding, Q&A staged modification proposals, the API & Presets page, Preset Packs, Config snapshot backups, Connection Manager APIs, and orchestration handoff hooks.
+- Added the [Preset Pack Protocol](/development/extension-api/preset-pack-spec) reference and updated the Workbench guide and Workbench API reference for declarative extension settings, Easy mode Quick Setup, first-launch onboarding, Q&A staged modification proposals, the API & Presets page, Preset Packs, Config snapshot backups, Connection Manager APIs, and orchestration handoff hooks.
 - Added the [Themes](/features/themes) guide and [Theme Authoring Guide](/development/themes) covering built-in themes, declarative palettes, per-theme font and reading typography overrides, Custom CSS drafts, and theme management APIs.
 - Updated the [Getting Started](/guide/getting-started), [Android App](/guide/android), [iOS](/guide/ios), [HarmonyOS App](/guide/harmonyos), and [User Settings Additions](/features/user-settings-additions) guides for Full and Lite client editions, in-app server address configuration, iPad multi-size windows, and iOS Lock Screen and Dynamic Island Live Activities.
 - Updated the [LAN Sync](/improvements/lan-sync) guide with automatic LAN protocol listening, network interface priority, and pairing troubleshooting.
@@ -298,7 +298,7 @@ This changelog covers every Luker release, from v1.0.0 to the current developmen
 
 ### Documentation
 
-- Added the [Workbench guide](/features/workbench), [Image Generation & AI Illustration guide](/features/image-generation), [Server Plugins guide](/guide/server-plugins), [iOS guide](/guide/ios), [HarmonyOS guide](/guide/harmonyos), [Desktop app guide](/guide/desktop), [S3 Sync guide](/improvements/s3-sync), [Workbench API reference](/development/extension-api/workbench), [Image Generation API reference](/development/extension-api/image-generation), and [Run Panel API reference](/development/extension-api/run-panel).
+- Added the Workbench guide, [Image Generation & AI Illustration guide](/features/image-generation), [Server Plugins guide](/guide/server-plugins), [iOS guide](/guide/ios), [HarmonyOS guide](/guide/harmonyos), [Desktop app guide](/guide/desktop), [S3 Sync guide](/improvements/s3-sync), Workbench API reference, [Image Generation API reference](/development/extension-api/image-generation), and [Run Panel API reference](/development/extension-api/run-panel).
 - Updated the Getting Started, Memory Graph, Multi-Agent Orchestrator, Search Tools, Completion Preset Assistant, Character Editor Assistant, Skills, State System, and Iteration Library guides to match current installation methods, entry points, tools, and interfaces, and removed descriptions of unimplemented APIs and features.
 
 ### Workbench

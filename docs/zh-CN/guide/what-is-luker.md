@@ -1,6 +1,6 @@
 # Luker 是什么
 
-Luker 是基于 [SillyTavern](https://github.com/SillyTavern/SillyTavern) 深度重构的角色扮演聊天平台。它保留与 SillyTavern 角色卡、数据格式和扩展的兼容性，并在此基础上加入记忆图、多 Agent 编排、CardApp 等子系统。本页说明 Luker 适合谁，以及这些子系统各自解决什么问题。
+Luker 是基于 [SillyTavern](https://github.com/SillyTavern/SillyTavern) 深度重构的角色扮演聊天平台。它保留与 SillyTavern 角色卡、数据格式和扩展的兼容性，并在此基础上加入 CardApp 等子系统。本页说明 Luker 适合谁，以及这些子系统各自解决什么问题。
 
 Luker 完全兼容 SillyTavern 的数据——角色卡、世界书、预设均可直接使用，迁移成本为零。如果你不想继续使用 Luker，也可以随时降级回 SillyTavern，数据不会被破坏。
 
@@ -20,51 +20,15 @@ Luker 为插件开发者提供了更完整的基础设施：角色与预设状�
 
 ### 内置专业工具链
 
-Luker 内置了多个面向角色扮演场景的专业工具——记忆图、多 Agent 编排、角色卡编辑助手、搜索插件等，开箱即用，无需额外安装第三方扩展。
+Luker 内置了多个面向角色扮演场景的专业工具——CardApp、TTS NPC 对白归属、函数调用运行时等，开箱即用，无需额外安装第三方扩展。
 
 ## 核心特性概览
 
-### 工作台（Workbench）
-
-Luker 统一的工作区（快捷键 `Alt+W`、魔杖菜单 → **工作台**或右下角常驻入口），将提示词 token 分解、本地排查小建议、只读 AI 问问、完整的记忆图与编排可视化视图，以及面向预设、角色卡、世界书、记忆结构和编排方案的 AI 迭代编辑整合于一处，并支持差异审阅与逐条撤销。
-
-→ [工作台详细文档](/zh-CN/features/workbench)
-
-### 记忆图（Memory Graph）
-
-基于知识图谱的角色记忆系统。角色扮演中的事件、人物、地点、主线等信息会被提取成带类型的节点并互相连边。回复写出之前，召回环节会选出与当前场景最相关的节点，并将其注入创作上下文——主角返回先前到访的地点时，长期没有登场的早期角色会被回忆起来。召回方式有两种：**LLM 召回** 为默认方式，由模型从记忆库中选出相关节点，支持多轮探索；**RAG 召回** 使用向量检索与重排。提取在回复后独立运行，可以使用内置流程，也可以交给编排器的子 agent。
-
-→ [记忆图详细文档](/zh-CN/features/memory-graph)
-
-### 多 Agent 编排
-
-在创作 LLM 生成回复之前，agent 团队会先探索上下文信息、完成场景规划：压缩最近上下文、草拟这一回合应完成的内容、审校方案，最后将规划结果打包成简短说明交给写作模型。执行模式包括五种：**Spec** 使用固定的阶段流程，为默认模式；**单 Agent** 只运行一个节点；**Agenda** 由规划器通过工具调用派遣 agent；**Loop** 让单个 agent 循环迭代；**Director** 由主 agent 与子 agent 团队探索上下文并创作正文。无论采用哪种模式，Agent 的操作均实时流式显示在**运行面板**悬浮窗中，并记录在**工作台 → 编排**中供展开查看。编排配置可绑定到角色卡并随角色卡导入导出。
-
-→ [多 Agent 编排详细文档](/zh-CN/features/orchestrator/)
-
 ### 技能（Skills）
 
-可复用的知识包，供 agent 按需读取，用来代替一份巨型系统提示词。技能支持 Anthropic Claude Skills 格式。默认的 Director 配置自带内置技能，技能也可以随角色卡或预设一起分发——分发角色卡的同时，也会一并分发让这张卡正常运行的写作规则。
+可复用的知识包，供 agent 按需读取，用来代替一份巨型系统提示词。技能支持 Anthropic Claude Skills 格式。技能可以随角色卡或预设一起分发——分发角色卡的同时，也会一并分发让这张卡正常运行的写作规则。
 
 → [技能文档](/zh-CN/features/skills/)
-
-### 角色卡编辑助手（CEA / CardApp Studio）
-
-集成代码编辑器的 AI 辅助角色卡编辑工具。可在**工作台 → AI 迭代**中直接对话修改角色卡和世界书，也可以使用独立弹窗及面向 CardApp 的三栏开发环境 **CardApp Studio**。替换或更新角色卡时，它会检测世界书变更并提供导入新书、保留旧书或在编辑器中合并的选项。
-
-→ [角色卡编辑助手概览](/zh-CN/features/card-editor/)　·　[普通弹窗](/zh-CN/features/card-editor/popup)　·　[CardApp Studio](/zh-CN/features/card-editor/studio)
-
-### 补全预设助手（Preset Assistant）
-
-面向聊天补全预设的 AI 助手。它读取当前预设的真实取值，解释每个参数的作用，可以修改采样参数与提示词条目，也可以和参考预设对比，改动以差异形式供你审批。下游消费者是编排器的预设，也使用同一套流程。
-
-→ [补全预设助手详细文档](/zh-CN/features/preset-assistant)
-
-### 搜索插件（Search Tools）
-
-为 AI 提供联网搜索能力，使用搜索插件中配置的搜索服务。既可以作为创作 LLM 的可调用工具，也可以作为预请求 Agent 在生成前自动搜索并将结果写入世界书。
-
-→ [搜索插件详细文档](/zh-CN/features/search-tools)
 
 ### TTS NPC 对白归属
 
@@ -157,7 +121,7 @@ Luker 与 SillyTavern 保持数据格式层面的完全兼容：
 | 用户设置 | ✅ 完全兼容 |
 
 ::: info 双向迁移
-你可以随时从 SillyTavern 迁移到 Luker，也可以从 Luker 降级回 SillyTavern。Luker 新增的功能数据（如记忆图、编排配置等）存储在独立的状态文件中，不会影响 SillyTavern 的核心数据结构。但仍建议在迁移前做好备份。
+你可以随时从 SillyTavern 迁移到 Luker，也可以从 Luker 降级回 SillyTavern。Luker 新增的功能数据存储在独立的状态文件中，不会影响 SillyTavern 的核心数据结构。但仍建议在迁移前做好备份。
 :::
 
 ## 下一步

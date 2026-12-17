@@ -6,7 +6,7 @@
 // Embedding/rerank profiles share storage with chat-completion (cc/tc) profiles
 // in `extension_settings.connectionManager.profiles` — they are distinguished by
 // their `mode` field ('embed' / 'rerank'). Unlike cc/tc profiles, they are NOT
-// "applied" globally: consumer plugins (vectors, memory-graph) look them up by id
+// "applied" globally: consumer plugins (vectors) look them up by id
 // and hand them to the EmbeddingService.
 
 import { event_types, eventSource, getRequestHeaders, saveSettings, saveSettingsDebounced } from '../../../script.js';

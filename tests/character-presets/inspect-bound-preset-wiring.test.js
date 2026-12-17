@@ -26,23 +26,3 @@ test('iteration-library/tools/index.js re-exports characterPresetsReads namespac
     expect(typeof mod.characterPresetsReads.runCharacterPresetReadTool).toBe('function');
     expect(Array.isArray(mod.characterPresetsReads.CHARACTER_PRESET_READ_TOOL_DEFS)).toBe(true);
 });
-
-// -- 2. CEA editor-iteration tool catalog --
-
-const { buildCeaEditorToolSet, isCeaEditorReadTool } = await import(
-    '/scripts/extensions/workbench/targets/card-tools.js'
-);
-
-test('CEA editor tool catalog advertises inspect_bound_preset', () => {
-    const tools = buildCeaEditorToolSet({}, {}, { hasSearchTools: false });
-    const names = tools.map(t => t?.function?.name).filter(Boolean);
-    expect(names).toContain('inspect_bound_preset');
-});
-
-test('CEA editor classifies inspect_bound_preset as a read tool', () => {
-    expect(isCeaEditorReadTool('inspect_bound_preset')).toBe(true);
-    // Sanity — obvious non-read names stay classified as non-read so the
-    // predicate isn't broadly true.
-    expect(isCeaEditorReadTool('cea_set_card_field')).toBe(false);
-    expect(isCeaEditorReadTool('nonsense_tool')).toBe(false);
-});

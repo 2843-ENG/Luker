@@ -111,4 +111,4 @@ Luker 自帶一組用於角色扮演的 Skill，涵蓋反制式寫作、角色�
 
 - [創作 Skill](/zh-TW/features/skills/authoring) —— 目錄結構、frontmatter 與正文寫法
 - [管理 Skill](/zh-TW/features/skills/management) —— 安裝、匯入、編輯與打包
-- [編排器整合](/zh-TW/features/skills/orchestrator-integration) —— 讓指定 Agent 看到指定 Skill
+- 編排器整合 —— 讓指定 Agent 看到指定 Skill

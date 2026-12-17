@@ -50,45 +50,7 @@ Binding information is stored in the character card's state file:
 - **Recommended Preset**: Specifies the preset best suited for this character (temperature, sampling parameters, etc.)
 - **Recommended Persona**: Specifies the suggested user persona for interacting with this character
 
-These bindings are configured through the "Bind Preset" panel in the [Character Card Editor Assistant](/features/card-editor/).
-
-## Configuring Orchestration Workflows
-
-The [Orchestrator](/features/orchestrator/) allows character card creators to define complex prompt orchestration workflows. With the orchestrator, you can:
-
-- Define multi-step prompt processing pipelines
-- Insert custom logic before and after generation
-- Dynamically adjust prompt structure based on conversation state
-
-Orchestration workflows can be bound to character cards and automatically activated when users load the card.
-
-## Custom Memory Graph Schema
-
-The [Memory Graph](/features/memory-graph) supports character card-level node type schema customization. By defining `luker.memoryGraphSchema` in the card's extension data, you can create a memory structure tailored to your character.
-
-For example, a fantasy world character card might define the following schema:
-
-```json
-{
- "data": {
- "extensions": {
- "luker": {
- "memoryGraphSchema": {
- "nodeTypes": [
- { "name": "character", "label": "Character", "color": "#4A90D9" },
- { "name": "location", "label": "Location", "color": "#7ED321" },
- { "name": "quest", "label": "Quest", "color": "#F5A623" },
- { "name": "magic", "label": "Magic", "color": "#BD10E0" },
- { "name": "faction", "label": "Faction", "color": "#D0021B" }
- ]
- }
- }
- }
- }
-}
-```
-
-Custom schemas override the default node type set, making Memory Graph extraction and organization better aligned with the character's world.
+These bindings are configured through the "Bind Preset" panel in the Character Card Editor Assistant.
 
 ## CardApp Development
 
@@ -269,7 +231,7 @@ When developing CardApp, follow these best practices:
 
 ### CardApp Studio
 
-[CardApp Studio](/features/card-editor/studio) is the full environment for developing CardApps, featuring a CodeMirror 6-based code editor, live preview, AI assistance, and Git version history. It is recommended to use Studio for CardApp development rather than manually editing JSON.
+CardApp Studio is the full environment for developing CardApps, featuring a CodeMirror 6-based code editor, live preview, AI assistance, and Git version history. It is recommended to use Studio for CardApp development rather than manually editing JSON.
 
 ## World Info Best Practices
 
@@ -285,20 +247,9 @@ World Info (Lorebook) is an important component of character cards. Here are bes
 
 Luker supports binding World Info to presets. When users switch presets, the associated World Info is automatically activated. This is useful for scenarios requiring different world settings.
 
-### 3. Search Tools and World Info Integration
-
-The [Search Tools](/features/search-tools) search agent can automatically write search results into World Info entries, enabling real-time information injection. Creators can leverage this mechanism to provide characters with real-time knowledge updates.
-
 ### 4. Control Injection Depth and Order
 
 Set appropriate injection depth and order for World Info entries to ensure critical settings are properly positioned in the prompt. Luker's search tools provide `lorebookDepth`, `lorebookRole`, and `lorebookEntryOrder` configuration options for fine-grained control.
-
-### 5. Complement with Memory Graph
-
-World Info provides static world settings, while Memory Graph provides dynamic conversation memory. They complement each other:
-
-- World Info: Unchanging background settings, character relationships, world rules
-- Memory Graph: Events, emotional changes, and discoveries from conversations
 
 ## Distribution Considerations
 
@@ -316,9 +267,9 @@ World Info provides static world settings, while Memory Graph provides dynamic c
 
 ## Related Pages
 
-- [CardApp Studio](/features/card-editor/studio) — Full environment for CardApp development
-- [Character Card Editor Assistant](/features/card-editor/) — Editor assistant overview (popup / Studio modes)
-- [Memory Graph](/features/memory-graph) — Long-term memory system
-- [Orchestrator](/features/orchestrator/) — Prompt orchestration workflows
+- CardApp Studio — Full environment for CardApp development
+- Character Card Editor Assistant — Editor assistant overview (popup / Studio modes)
+- Memory Graph — Long-term memory system
+- Orchestrator — Prompt orchestration workflows
 - [CardApp](/features/cardapp) — Detailed CardApp documentation
 - [Extension API Reference](/development/extension-api/) — Detailed API documentation

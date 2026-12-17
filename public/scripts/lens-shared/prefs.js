@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Per-browser Lens UI preferences (theme shared by every Lens surface, plus
-// the Workbench window box and last page). Settings that
+// the settings window box and last page). Settings that
 // should follow the account (AI connections, rules) live in Luker's
 // extensionSettings instead.
 

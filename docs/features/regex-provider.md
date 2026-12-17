@@ -24,6 +24,6 @@ If you are a plugin developer and want to register regex rules in your own plugi
 
 ## Related Pages
 
-- [Memory Graph](/features/memory-graph) — The primary user of Plugin Regex Provider
+- Memory Graph — The primary user of Plugin Regex Provider
 - [Extension API Reference](/development/extension-api/) — Complete extension API documentation
 - [Frontend Plugin Development](/development/frontend-plugin) — How to develop Luker plugins

@@ -76,15 +76,15 @@ function lint(root) {
 describe('check-i18n-coverage', () => {
     test.each(['/scripts/tables.js', 'table-package', './missing.js'])('unsupported default table import %s produces diagnostics without crashing', (specifier) => {
         const root = makeTree({
-            'public/scripts/extensions/search-tools/i18n.js': `import table from '${specifier}';\ncreatePluginI18n({ 'zh-cn': table, 'zh-tw': table });\n`,
+            'public/scripts/extensions/card-app/i18n.js': `import table from '${specifier}';\ncreatePluginI18n({ 'zh-cn': table, 'zh-tw': table });\n`,
         });
         expect(() => collectInventory(root)).not.toThrow();
         expect(checksOf(root)).toContain('unresolved-table');
     });
     test('a clean tree exits 0', () => {
         const root = makeTree({
-            ...scopedTable('search-tools', { 'k.alpha': 'a' }),
-            'public/scripts/extensions/search-tools/main.js': 'import { i18n } from \'./i18n.js\';\ni18n(\'k.alpha\');\n',
+            ...scopedTable('card-app', { 'k.alpha': 'a' }),
+            'public/scripts/extensions/card-app/main.js': 'import { i18n } from \'./i18n.js\';\ni18n(\'k.alpha\');\n',
             'public/scripts/lib/x.js': 'export const s = i18n(\'k.core\');\n',
         });
         const out = lint(root);
@@ -122,7 +122,7 @@ describe('check-i18n-coverage', () => {
 
     test('scoped tables are collected per plugin and locale', () => {
         const root = makeTree({
-            ...scopedTable('orchestrator', { 'k.o': 'o' }),
+            ...scopedTable('tts', { 'k.o': 'o' }),
             'public/scripts/extensions/card-app/i18n.js': 'export const T = Luker.getContext().createScopedI18n({ \'zh-cn\': { \'k.a\': \'a\' }, \'zh-tw\': { \'k.a\': \'b\' } });\n',
         });
         const inv = collectInventory(root);
@@ -130,16 +130,16 @@ describe('check-i18n-coverage', () => {
         expect(shape).toEqual([
             'card-app:scoped:zh-cn:k.a',
             'card-app:scoped:zh-tw:k.a',
-            'orchestrator:scoped:zh-cn:k.o',
-            'orchestrator:scoped:zh-tw:k.o',
+            'tts:scoped:zh-cn:k.o',
+            'tts:scoped:zh-tw:k.o',
         ]);
         expect(inv.literalOwners.has('k.a')).toBe(false);
     });
 
     test('scoped tables may override JSON and repeat keys of other plugins', () => {
         const root = makeTree({
-            ...scopedTable('orchestrator', { 'k.core': 'x', 'k.both': 'a', 'k.cn': 'a' }, { 'k.core': 'x', 'k.both': 'a' }),
-            ...scopedTable('memory-graph', { 'k.both': 'b' }),
+            ...scopedTable('card-app', { 'k.core': 'x', 'k.both': 'a', 'k.cn': 'a' }, { 'k.core': 'x', 'k.both': 'a' }),
+            ...scopedTable('tts', { 'k.both': 'b' }),
             'public/scripts/skills/i18n.js': 'import { addLocaleData } from \'../i18n.js\';\naddLocaleData(\'zh-cn\', { \'k.skill\': \'s\' });\naddLocaleData(\'zh-tw\', { \'k.skill\': \'s\' });\n',
         });
         const checks = checksOf(root);
@@ -150,9 +150,9 @@ describe('check-i18n-coverage', () => {
 
     test('Luker plugins using the global table or the core translator are reported', () => {
         const root = makeTree({
-            ...globalTable('orchestrator', { 'k.o': 'o' }),
+            ...globalTable('card-app', { 'k.o': 'o' }),
             ...globalTable('hook-order', { 'k.h': 'h' }),
-            'public/scripts/extensions/memory-graph/main.js': [
+            'public/scripts/extensions/card-app/main.js': [
                 'const __ctx = Luker.getContext();',
                 'const addLocaleData = __ctx.addLocaleData;',
                 'const translate = __ctx.translate;',
@@ -162,7 +162,7 @@ describe('check-i18n-coverage', () => {
                 '',
             ].join('\n'),
         });
-        expect(LUKER_PLUGINS).toContain('orchestrator');
+        expect(LUKER_PLUGINS).toContain('card-app');
         expect(LUKER_PLUGINS).not.toContain('hook-order');
         expect(count(root, 'plugin-add-locale-data')).toBe(3);
         expect(count(root, 'plugin-core-translate')).toBe(2);
@@ -170,7 +170,7 @@ describe('check-i18n-coverage', () => {
 
     test('local aliases of getContext() are context objects but parameters are not', () => {
         const root = makeTree({
-            'public/scripts/extensions/orchestrator/a.js': [
+            'public/scripts/extensions/card-app/a.js': [
                 'const c = (typeof Luker !== \'undefined\') ? Luker.getContext() : null;',
                 'export const a = () => c?.translate(\'k.a\');',
                 'let ctx = Luker.getContext?.();',
@@ -194,7 +194,7 @@ describe('check-i18n-coverage', () => {
 
     test('addLocaleData calls in Luker plugins are reported even when the table does not resolve', () => {
         const root = makeTree({
-            'public/scripts/extensions/search-tools/a.js': [
+            'public/scripts/extensions/card-app/a.js': [
                 'import { addLocaleData } from \'../../i18n.js\';',
                 'import { ZH } from \'./tables.js\';',
                 'addLocaleData(\'zh-cn\', ZH);',
@@ -225,7 +225,7 @@ describe('check-i18n-coverage', () => {
         const root = makeTree({
             'public/locales/zh-cn.json': semi,
             'public/locales/zh-tw.json': semi,
-            'public/scripts/extensions/orchestrator/ui.js': 'export const a = n => `<i data-i18n="No ${n} notes">x</i>`;\n',
+            'public/scripts/extensions/card-app/ui.js': 'export const a = n => `<i data-i18n="No ${n} notes">x</i>`;\n',
             'public/scripts/templates/a.js': 'export const b = n => `<i data-i18n="Sync a; b ${n}">x</i>`;\n',
         });
         const messages = runChecks(collectInventory(root)).filter(v => v.check === 'plugin-data-i18n' || v.check === 'data-i18n-semicolon');
@@ -238,7 +238,7 @@ describe('check-i18n-coverage', () => {
 
     test('data-i18n in Luker plugin markup is reported', () => {
         const root = makeTree({
-            'public/scripts/extensions/orchestrator/ui.js': 'export const a = \'<b data-i18n="k.core">x</b>\';\nexport const b = n => `<i data-i18n="k.core">${n}</i>`;\n',
+            'public/scripts/extensions/card-app/ui.js': 'export const a = \'<b data-i18n="k.core">x</b>\';\nexport const b = n => `<i data-i18n="k.core">${n}</i>`;\n',
             'public/scripts/extensions/regex/ui.js': 'export const a = \'<b data-i18n="k.core">x</b>\';\n',
             'public/scripts/templates/a.html': '<p data-i18n="k.core">x</p>\n',
         });
@@ -261,11 +261,11 @@ describe('check-i18n-coverage', () => {
 
     test('translator calls are recorded per owner', () => {
         const root = makeTree({
-            'public/scripts/extensions/search-tools/main.js': 'i18n(\'k.p\');\nfmt(i18n, \'k.q\');\n',
+            'public/scripts/extensions/card-app/main.js': 'i18n(\'k.p\');\nfmt(i18n, \'k.q\');\n',
             'public/scripts/x.js': 'translate(\'k.r\');\n',
         });
         const inv = collectInventory(root);
-        expect([...inv.callsByOwner.get('search-tools').keys()].sort()).toEqual(['k.p', 'k.q']);
+        expect([...inv.callsByOwner.get('card-app').keys()].sort()).toEqual(['k.p', 'k.q']);
         expect([...inv.callsByOwner.get('core').keys()]).toEqual(['k.r']);
         expect(inv.sharedCalls.has('k.p')).toBe(false);
     });
@@ -385,8 +385,8 @@ describe('check-i18n-coverage', () => {
 
     test('interpolated template literal passed to a non-tagged translator is reported', () => {
         const root = makeTree({
-            ...scopedTable('search-tools', { 'Count: ${0}': '数量：${0}' }),
-            'public/scripts/extensions/search-tools/main.js': [
+            ...scopedTable('card-app', { 'Count: ${0}': '数量：${0}' }),
+            'public/scripts/extensions/card-app/main.js': [
                 'import { i18n, i18nFormat } from \'./i18n.js\';',
                 'const bad = n => i18n(`Count: ${n}`);',
                 'const good = n => i18nFormat(\'Count: ${0}\', n);',
@@ -399,8 +399,8 @@ describe('check-i18n-coverage', () => {
 
     test('missing Luker plugin translation keys are reported', () => {
         const root = makeTree({
-            ...scopedTable('search-tools', { 'k.present': 'p' }),
-            'public/scripts/extensions/search-tools/main.js': 'import { i18n } from \'./i18n.js\';\ni18n(\'k.present\');\ni18n(\'k.missing\');\n',
+            ...scopedTable('card-app', { 'k.present': 'p' }),
+            'public/scripts/extensions/card-app/main.js': 'import { i18n } from \'./i18n.js\';\ni18n(\'k.present\');\ni18n(\'k.missing\');\n',
         });
         expect(count(root, 'plugin-missing')).toBe(2);
     });

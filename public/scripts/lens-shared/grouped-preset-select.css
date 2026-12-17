@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Unified collapsible grouped preset selector — dual-themed for Classic ST & Workbench/Lens. */
+/* Unified collapsible grouped preset selector — dual-themed for Classic ST & Lens. */
 
 .luker-gpselect {
     position: relative;
@@ -321,7 +321,7 @@
     opacity: 0.65;
 }
 
-/* ---- Workbench & Lens surface theme (--lw-* tokens) ---- */
+/* ---- Lens surface theme (--lw-* tokens) ---- */
 :is(.lw-surface, .wbench, .mlens, .olens, .rpdock) .luker-gpselect-trigger {
     height: 30px;
     min-height: 30px;

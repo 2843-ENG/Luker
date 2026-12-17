@@ -64,31 +64,7 @@ export async function searchCharacterSources({
     }
 
     if (normalizedSource === 'web') {
-        const searchApi = context?.getExtensionApi?.('search-tools');
-        if (!searchApi || typeof searchApi.searchImages !== 'function') {
-            throw new Error('Web image search requires the search-tools extension API.');
-        }
-        const combinedQuery = work ? `${cleanQuery} ${normalizeSpace(work)}`.trim() : cleanQuery;
-        const response = await searchApi.searchImages(
-            { query: combinedQuery, max_results: maxResults },
-            abortSignal ? { abortSignal } : {},
-        );
-        const rawResults = Array.isArray(response?.results) ? response.results : [];
-        const candidates = rawResults.map(item => ({
-            name: String(item?.title || cleanQuery),
-            aliases: [],
-            work: String(work || ''),
-            tags: [],
-            imageUrls: item?.imageUrl ? [item.imageUrl] : [],
-            pageUrl: String(item?.pageUrl || ''),
-            summary: item?.width && item?.height ? `${item.width}x${item.height}` : '',
-        }));
-        return {
-            source: 'web',
-            query: combinedQuery,
-            candidates,
-            formattedLines: formatCharacterSourceCandidates('web', candidates),
-        };
+        throw new Error('Unsupported character source: web.');
     }
 
     const res = await fetch('/api/sd/character-sources/search', {
@@ -125,18 +101,6 @@ export async function visitCharacterPage({ context, url, abortSignal = null }) {
     const cleanUrl = normalizeSpace(url);
     if (!cleanUrl) {
         throw new Error('url is required.');
-    }
-
-    const searchApi = context?.getExtensionApi?.('search-tools');
-    if (searchApi && typeof searchApi.extractPageImages === 'function') {
-        const pageData = await searchApi.extractPageImages(
-            { url: cleanUrl },
-            abortSignal ? { abortSignal } : {},
-        );
-        return {
-            ...pageData,
-            formattedLines: formatPageCandidateImages(pageData),
-        };
     }
 
     const res = await fetch('/api/search/page-images', {

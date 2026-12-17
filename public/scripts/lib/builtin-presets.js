@@ -3,7 +3,7 @@
 
 /**
  * Core platform registry for Luker's read-only built-in plugin presets.
- * Zero-DOM ES module shared by core runtime, Workbench, Lens, and plugins.
+ * Zero-DOM ES module shared by core runtime, Lens, and plugins.
  */
 
 import { stripOpenAIConnectionFieldsFromPreset } from './openai-preset-fields.js';

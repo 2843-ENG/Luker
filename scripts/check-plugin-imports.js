@@ -47,12 +47,6 @@ const REPO_ROOT = process.env.LUKER_LINT_ROOT
 
 export const LUKER_PLUGIN_DIRS = new Set([
     'card-app',
-    'character-editor-assistant',
-    'completion-preset-assistant',
-    'memory-graph',
-    'orchestrator',
-    'search-tools',
-    'workbench',
 ]);
 
 export const BANNED_EXTENSION_PEERS = new Set([

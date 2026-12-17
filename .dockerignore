@@ -48,7 +48,6 @@ readme*
 /docs/package.json
 /docs/package-lock.json
 /docs/.gitignore
-Update-Instructions.txt
 
 # --- OS & System Junk ---
 **/.DS_Store

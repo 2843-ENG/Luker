@@ -34,12 +34,8 @@ import {
     isGroupedPresetSelectActive,
     syncGroupedPresetSelect,
 } from './lens-shared/grouped-preset-select.js';
-import {
-    openBuiltinPresetViewer,
-    openPresetDerivation,
-} from './lens-shared/preset-examples.js';
+import { openBuiltinPresetViewer } from './lens-shared/preset-examples.js';
 import { t, translate } from './i18n.js';
-import { getWorkbenchApi } from './lens-shared/workbench-api.js';
 
 function isAbortLikeError(error, signal) {
     if (signal?.aborted) return true;
@@ -425,12 +421,6 @@ function syncFormValues(form, context, powerUser, { skipElement = null } = {}) {
     if (form.promptTextarea && form.promptTextarea !== skipElement) {
         form.promptTextarea.value = getEffectiveImpersonationPrompt(settings);
     }
-    if (form.deriveButton) {
-        const wbAvailable = typeof getWorkbenchApi(context)?.open === 'function';
-        form.deriveButton.hidden = !wbAvailable;
-        form.deriveButton.disabled = !wbAvailable;
-        form.deriveButton.style.display = wbAvailable ? '' : 'none';
-    }
 }
 
 function syncAllMountedForms(context, powerUser, { skipElement = null } = {}) {
@@ -546,24 +536,6 @@ function bindImpersonateForm(form, { getContextFn, powerUser, saveSettingsDeboun
         });
     }
 
-    if (form.deriveButton) {
-        form.deriveButton.addEventListener('click', async () => {
-            try {
-                const liveContext = getContextFn();
-                const workbench = getWorkbenchApi(liveContext);
-                if (typeof workbench?.open !== 'function') return;
-                await openPresetDerivation('jailbreak-only', {
-                    referencePreset: BUILTIN_PRESET_REFS.pluginOnly,
-                    workbench,
-                });
-            } catch (err) {
-                if (typeof globalThis.toastr !== 'undefined') {
-                    globalThis.toastr.error(String(err?.message || err));
-                }
-            }
-        });
-    }
-
     mountedForms.add(form);
 }
 
@@ -605,7 +577,6 @@ export function initImpersonateSettingsUi({
         promptTextarea: document.getElementById('impersonate_prompt'),
         restoreButton: document.getElementById('impersonate_prompt_restore'),
         viewBuiltinButton: document.getElementById('impersonate_view_builtin_preset'),
-        deriveButton: document.getElementById('impersonate_derive_preset'),
     };
     bindImpersonateForm(form, { getContextFn: resolveContext, powerUser, saveSettingsDebounced });
 
@@ -663,7 +634,6 @@ export async function openImpersonateSettingsPopup({ context, powerUser, saveSet
                 <select id="impersonate_popup_llm_preset" class="text_pole"></select>
                 <div class="impersonate_settings_actions flex-container">
                     <button type="button" id="impersonate_popup_view_builtin_preset" class="menu_button menu_button_small">${escapeHtml(translate('View built-in plugin-only'))}</button>
-                    <button type="button" id="impersonate_popup_derive_preset" class="menu_button menu_button_small">${escapeHtml(translate('Derive from an existing preset'))}</button>
                 </div>
             </div>
             <div class="impersonate_settings_field flex-container flexFlowColumn">
@@ -686,7 +656,6 @@ export async function openImpersonateSettingsPopup({ context, powerUser, saveSet
         promptTextarea: container.querySelector('#impersonate_popup_prompt'),
         restoreButton: container.querySelector('#impersonate_popup_prompt_restore'),
         viewBuiltinButton: container.querySelector('#impersonate_popup_view_builtin_preset'),
-        deriveButton: container.querySelector('#impersonate_popup_derive_preset'),
     };
     const resolveContext = () => globalThis.Luker?.getContext?.() ?? context;
     bindImpersonateForm(popupForm, { getContextFn: resolveContext, powerUser, saveSettingsDebounced });

@@ -13,7 +13,6 @@ import { LOREBOOK_ENTRY_TARGET_TYPE } from '../proposal-bus/targets/lorebook-ent
 
 export const STR = {
     rollbackFail_preset: 'Cannot undo this change: the preset has been modified elsewhere.',
-    rollbackFail_schema: 'Cannot undo this change: the memory graph schema has been modified elsewhere.',
     rollbackFail_character: 'Cannot undo this change: the character card has been modified elsewhere.',
     rollbackFail_lorebook: 'Cannot undo this change: the world book has been modified elsewhere.',
     rollbackFail_profile: 'Cannot undo this change: the profile has been modified elsewhere.',
@@ -34,7 +33,6 @@ export function conflictSummaryKey(conflictError, targetType) {
 export function rollbackFailKeyForTargetType(targetType) {
     switch (String(targetType || '')) {
         case 'preset':         return STR.rollbackFail_preset;
-        case 'schema':         return STR.rollbackFail_schema;
         case 'character':      return STR.rollbackFail_character;
         case 'lorebook':       return STR.rollbackFail_lorebook;
         case LOREBOOK_ENTRY_TARGET_TYPE: return STR.rollbackFail_lorebook;

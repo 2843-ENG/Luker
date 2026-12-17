@@ -31,6 +31,3 @@ The first-run setup can import an existing app settings file and extension confi
 ## Related Features
 
 - [User Settings Additions](/features/user-settings-additions) — the Luker-only controls inside User Settings, plus backup, migration and storage tools
-- [Search Tools](/features/search-tools) — AI web search capabilities
-- [Character Card Editor Assistant](/features/card-editor/) — Enhanced character card editing experience
-- [Memory Graph](/features/memory-graph) — Knowledge graph-based memory system

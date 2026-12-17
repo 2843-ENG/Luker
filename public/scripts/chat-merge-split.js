@@ -98,7 +98,7 @@ function buildMergeDialogMarkup({ defaultName, segments }) {
             </div>
             <div class="cms-notice">
                 <span class="cms-notice-icon">ⓘ</span>
-                <span>${escapeHtml(t`The new chat contains only messages. Plugin state (memory graph, orchestrator, search-tools, etc.) does not migrate and must be regenerated.`)}</span>
+                <span>${escapeHtml(t`The new chat contains only messages. Extension-specific state does not migrate and must be regenerated.`)}</span>
             </div>
         </div>
     `;
@@ -421,7 +421,7 @@ function buildSplitDialogMarkup({ sourceFileName, totalMessages, initialPoint })
             <div class="cms-split-segments-list"></div>
             <div class="cms-notice">
                 <span class="cms-notice-icon">ⓘ</span>
-                <span>${escapeHtml(t`The new chat contains only messages. Plugin state (memory graph, orchestrator, search-tools, etc.) does not migrate and must be regenerated.`)}</span>
+                <span>${escapeHtml(t`The new chat contains only messages. Extension-specific state does not migrate and must be regenerated.`)}</span>
             </div>
         </div>
     `;

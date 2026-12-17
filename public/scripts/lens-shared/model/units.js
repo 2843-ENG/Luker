@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Shared unit diffing and line-diff helpers for the workbench change list.
+// Shared unit diffing and line-diff helpers for the settings change list.
 // Pure: no DOM.
 
 import { i18nFormat } from '../i18n.js';

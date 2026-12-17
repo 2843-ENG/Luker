@@ -117,7 +117,7 @@ See [Preset-Associated World Info](/improvements/preset-world-info) for details.
 
 Luker includes a built-in AI-powered **Preset Completion Assistant**. It explains each preset parameter and suggests tuning changes, and can modify prompt entries directly, for example by rewording or restructuring the system prompt. Describe what you need in conversation; the proposed changes appear as diffs for approval.
 
-See [Preset Completion Assistant](/features/preset-assistant) for details.
+See Preset Completion Assistant for details.
 
 ## Next Steps
 

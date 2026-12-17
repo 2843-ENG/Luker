@@ -83,4 +83,4 @@
 ## 存储与扩展接入
 
 - 用户保存的自定义预设包以 ID 键映射形式写入服务端全局状态命名空间 `workbench_preset_packs`，通过 `ctx.getGlobalState` 与 `ctx.updateGlobalState` 读写，与 `settings.json` 及浏览器本地存储隔离。
-- 扩展通过 `workbench.registerSettings(def)` 声明 `hooks.presetPack` 与 `hooks.backup`，并通过 `ctx.getExtensionApi('workbench')?.openPresetPackModal?.({ kind })` 唤起对应模块视角的预设包管理器。钩子签名参见[工作台 API](/zh-CN/development/extension-api/workbench)。
+- 扩展通过 `workbench.registerSettings(def)` 声明 `hooks.presetPack` 与 `hooks.backup`，并通过 `ctx.getExtensionApi('workbench')?.openPresetPackModal?.({ kind })` 唤起对应模块视角的预设包管理器。钩子签名参见工作台 API。

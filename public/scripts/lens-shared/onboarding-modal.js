@@ -60,7 +60,7 @@ export function ensureOnboardingModalStyles(doc = globalThis.document) {
 }
 
 /**
- * Resolves the light/dark theme matching Workbench preferences and page theme.
+ * Resolves the light/dark theme matching page preferences and page theme.
  * @param {Window | any} [win]
  * @returns {'light' | 'dark'}
  */

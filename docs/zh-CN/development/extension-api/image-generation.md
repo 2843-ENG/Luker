@@ -117,28 +117,7 @@ imageGeneration.getAvailableLoras(): Promise<{ names: string[], includeWeight: b
 
 生图预设绑定了连接配置后，若对应连接配置被删除，`generate()` 会直接报错提示重新绑定。
 
-## 跨插件图片搜索与网页图片提取接口
-
-需要联网检索视觉参考图的扩展可通过 `getExtensionApi('search-tools')` 调用搜索插件能力：
-
-```js
-const searchApi = Luker.getContext().getExtensionApi('search-tools');
-if (searchApi) {
-    const capabilities = searchApi.getActiveProviderCapabilities();
-    if (capabilities.supportsImageSearch) {
-        const { results } = await searchApi.searchImages({
-            query: '角色设定图',
-            max_results: 8,
-        });
-    }
-    const { images } = await searchApi.extractPageImages({
-        url: 'https://example.com/character-entry',
-    });
-}
-```
-
 ## 相关页面
 
-- [图像生成与 AI 插图](/zh-CN/features/image-generation) —— 生图后端、全局角色库与工作台画室使用说明
-- [工作台 API](/zh-CN/development/extension-api/workbench) —— 嵌入式工作区与迭代目标注册参考
+- [图像生成与 AI 插图](/zh-CN/features/image-generation) —— 生图后端、全局角色库与画室使用说明
 - [插件集成](/zh-CN/development/extension-api/plugin-integration) —— `registerExtensionApi` 与运行时正则注册参考

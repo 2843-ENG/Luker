@@ -11,15 +11,12 @@ import { accountWindow, answerWindowConfirm, closeAccountWindow, openAccountTab 
 import { registryOf } from './sync-s3.js';
 import { readCommitFiles, readBlobBytes } from '../../../src/sync/pipeline/git-tree.js';
 import { normalizeLog, computeTargetState, buildSwipeMapFromChat } from '../../../public/scripts/floor-state/core.js';
-import { buildRuntimeStoreFromGraphPayloadAndMeta } from '../../../public/scripts/extensions/memory-graph/persistence.js';
 
 export const INTEGRITY = '7d6b3c9e-1f2a-4b5c-8d9e-0a1b2c3d4e5f';
 export const GRAPH = { nodes: { n_1: { id: 'n_1', level: 'semantic', type: 'semantic', title: 'Silver spring', seqTo: 1, fields: { remembered: ['birches', 'stones'] },
     semanticDepth: 0, semanticRollup: false, childrenIds: [], parentId: '', archived: false } }, edges: [], nodeSeq: 1, seqCounter: 1, appliedSeqTo: 1, loggedSeqTo: 1,
 coveredAssistantSeq: 1 };
 export const LEGACY_DRIFT = { ...GRAPH, legacyNote: { complete: ['silver spring', 'before dawn'], revision: 7 } };
-export const EXPECTED_RUNTIME = { nodes: GRAPH.nodes, edges: [], nodeSeq: 1, seqCounter: 1, appliedSeqTo: 1, loggedSeqTo: 1,
-    sourceMessageCount: 3, lastRecallTrace: [{ query: 'spring', selected: ['n_1'] }], lastRecallProjection: { retained: ['n_1'] } };
 export const COMPANIONS = {
     memory_graph: GRAPH,
     memory_graph__floor_log: { version: 1, commits: [
@@ -142,7 +139,6 @@ export async function assertCompanions(page, paths, { mounted = false, drift = f
         expect(chat.slice(1, 3), `${rel} complete untouched chat records`).toEqual(seedLines('Welcome back to the glade.').slice(1, 3));
         const replay = computeTargetState(normalizeLog(stored.memory_graph__floor_log).commits, buildSwipeMapFromChat(chat.slice(1)));
         expect(replay, `${rel} exact graph replay using live floors/swipes`).toEqual(GRAPH);
-        expect(buildRuntimeStoreFromGraphPayloadAndMeta(replay, stored.memory_graph__meta)).toEqual(EXPECTED_RUNTIME);
         const orphans = await readChatData(page, '/api/chats/state/get', { ...chatTarget(rel), namespace: 'memory_graph__orphans' });
         expect(orphans).toEqual({ ok: true, data: mounted && drift ? { dataPayload: LEGACY_DRIFT, replayPayload: GRAPH,
             diff: [{ op: 'add', path: '/legacyNote', value: LEGACY_DRIFT.legacyNote }] } : null });

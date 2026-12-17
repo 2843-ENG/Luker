@@ -393,7 +393,6 @@ import { clearItemizedPrompts, deleteItemizedPromptForMessage, deleteItemizedPro
 import { getSystemMessageByType, initSystemMessages, SAFETY_CHAT, sendSystemMessage, system_message_types, system_messages } from './scripts/system-messages.js';
 import { initAnnouncements, whenCriticalAnnouncementsDone } from './scripts/announcements.js';
 import { initWhatsNew } from './scripts/whats-new.js';
-import { createUpdateCenterController } from './scripts/update-center.js';
 import { createSettingsOnboardingController } from './scripts/settings-onboarding.js';
 import { persistOnboardingCompleted } from './scripts/lib/settings-onboarding-state.js';
 import {
@@ -743,7 +742,7 @@ function removeLukerRecoveryPreview() {
  *      saving the chat must not race us into a double write).
  *   4. GENERATION_ENDED → MESSAGE_RECEIVED → CHARACTER_MESSAGE_RENDERED
  *      fire in that order (2edca162d ordering contract) with the recovered
- *      message id and generation type 'normal', so memory-graph extraction,
+ *      message id and generation type 'normal', so background extraction,
  *      vectors indexing, TTS teardown, token display, and reasoning parse
  *      all see the message.
  *
@@ -1592,45 +1591,6 @@ export { extension_prompt_types, extension_prompt_roles };
 
 export const MAX_INJECTION_DEPTH = 10000;
 
-let latestClientVersionData = null;
-let userControlsReady = false;
-
-function syncUpdateCenterControls() {
-    const controlsEl = document.getElementById('luker_update_controls');
-    const ringSelect = document.getElementById('luker_update_ring');
-    const show = userControlsReady
-        && Boolean(latestClientVersionData)
-        && latestClientVersionData.updateCheckDisabled !== true
-        && isAdmin();
-    if (controlsEl instanceof HTMLElement) {
-        controlsEl.hidden = !show;
-        $(controlsEl).toggle(show);
-    }
-    if (ringSelect instanceof HTMLSelectElement) {
-        const ringValue = typeof latestClientVersionData?.updateRing === 'string'
-            ? latestClientVersionData.updateRing
-            : '';
-        const placeholderOption = ringSelect.querySelector('option[value=""]');
-        if (placeholderOption instanceof HTMLOptionElement) {
-            placeholderOption.hidden = Boolean(ringValue);
-        }
-        ringSelect.value = ringValue;
-    }
-}
-
-const updateCenter = createUpdateCenterController({
-    getRequestHeaders,
-    isAdmin,
-    getVersionData: async () => latestClientVersionData ?? await getClientVersion(),
-    onRingPersisted: (ring) => {
-        if (latestClientVersionData) {
-            latestClientVersionData.updateRing = ring;
-        }
-        syncUpdateCenterControls();
-    },
-    translate,
-});
-
 const settingsOnboarding = createSettingsOnboardingController({
     getPowerUser: () => power_user,
     getNotificationEnvironment,
@@ -1674,7 +1634,6 @@ async function getClientVersion() {
     try {
         const response = await fetch('/version');
         const data = await response.json();
-        latestClientVersionData = data;
         CLIENT_VERSION = data.agent;
         EXTENSIONS_CLIENT_VERSION = data.compatAgent || data.agent || EXTENSIONS_CLIENT_VERSION;
         const lukerVersion = data.lukerVersion || data.pkgVersion;
@@ -1688,7 +1647,6 @@ async function getClientVersion() {
         const stCompatVersion = data.stCompatVersion || '1.19.1';
         $('#version_display').text(`${displayVersion} · SillyTavern ${stCompatVersion}`);
         $('#version_display_welcome').text(displayVersion);
-        syncUpdateCenterControls();
 
         return data;
     } catch (err) {
@@ -2130,8 +2088,6 @@ async function firstLoadInit() {
         payload: settingsPayload,
         snapshotBaseline: settingsBootstrapPublication === settingsReadPublication && !settingsSaveCoordinator.getInFlightPromise(),
     });
-    userControlsReady = true;
-    syncUpdateCenterControls();
     console.debug('[init] getSettings done');
     performance.mark('[init] getSettings done');
     await checkOpenRouterAuth();
@@ -2255,19 +2211,11 @@ async function firstLoadInit() {
                     translate,
                     waitForAnnouncements: whenCriticalAnnouncementsDone,
                 });
-                const updateCheckPromise = updateCenter.runStartupCheck({
-                    waitForPrerequisites: async () => {
-                        await whenFirstRunOnboardingDone();
-                        await whenCriticalAnnouncementsDone();
-                        await whatsNewPromise;
-                    },
-                });
                 void settingsOnboarding.runStartupOnboarding({
                     waitForPrerequisites: async () => {
                         await whenFirstRunOnboardingDone();
                         await whenCriticalAnnouncementsDone();
                         await whatsNewPromise;
-                        await updateCheckPromise;
                     },
                 });
             },
@@ -16768,9 +16716,7 @@ export async function getSettings(options = {}) {
         setFrontendConsoleDebugLoggingEnabled(Boolean(settings?.power_user?.frontend_debug_logging), { announce: false });
         accountStorage.init(settings?.accountStorage);
         await setUserControls(data.enable_accounts);
-        userControlsReady = true;
-        syncUpdateCenterControls();
-        setRequestCompressionConfig(data.request_compression);
+            setRequestCompressionConfig(data.request_compression);
 
         // Allow subscribers to mutate settings
         await eventSource.emit(event_types.SETTINGS_LOADED_BEFORE, settings);
@@ -23651,29 +23597,6 @@ jQuery(async function () {
     $(document).on('click', '.open_characters_library', async function () {
         await getCharacters();
         await eventSource.emit(event_types.OPEN_CHARACTER_LIBRARY);
-    });
-
-    $('#luker_update_ring').on('change', async function () {
-        const nextRing = String($(this).val() || '').trim();
-        if (!nextRing) {
-            return;
-        }
-        try {
-            await updateCenter.changeRingFromSettings(nextRing);
-        } catch {
-            syncUpdateCenterControls();
-        }
-    });
-
-    $('#luker_check_update_button').on('click', () => {
-        void updateCenter.openManualCheck();
-    });
-
-    $(document).on('click', '.luker_welcome_update_trigger, .custom-luker_welcome_update_trigger', (event) => {
-        if (isAdmin() && latestClientVersionData?.updateCheckDisabled !== true) {
-            event.preventDefault();
-            void updateCenter.openManualCheck();
-        }
     });
 
     // Added here to prevent execution before script.js is loaded and get rid of quirky timeouts

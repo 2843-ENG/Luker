@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Shared multimodal user-message encoding, lossless image loading, and
-// lightweight attachment normalization for Workbench, SD Lens, and Studio AI chats.
+// lightweight attachment normalization for SD Lens, Studio AI, and CardApp chats.
 
 /**
  * Normalizes a list of image attachments into lightweight persisted descriptors:

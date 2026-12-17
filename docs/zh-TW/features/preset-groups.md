@@ -25,4 +25,4 @@
 ## 相關功能
 
 - [提示詞分組](/zh-TW/features/prompt-groups) —— 提示詞管理器中的分組系統
-- [補全預設助手](/zh-TW/features/preset-assistant) —— AI 輔助理解和調整預設參數
+- 補全預設助手 —— AI 輔助理解和調整預設參數

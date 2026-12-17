@@ -26,63 +26,22 @@
 Luker ist eine Rollenspiel-Chatplattform der nächsten Generation.
 
 - Frühe Handlungsdetails werden zitiert, wenn eine Antwort sie braucht
-- Mehrere Agenten erkunden den Kontext und verfassen den Nachrichtentext
-- Charakterkarten im Dialog mit der KI bearbeiten, Änderungen per Diff einzeln freigegeben
-- Fan-Material und Original-Lore im Web nachschlagen, mitten im Rollenspiel
 
 ## Was ist Luker
 
-Luker ist eine eigens für Rollenspiele mit großen Sprachmodellen gebaute Umgebung. An Bord: eine einheitliche Workbench (`Alt+W`) für Prompt-Diagnose und KI-gestützte Abstimmung, ein graphbasiertes Langzeitgedächtnis, ein Multi-Agent-Szenenplaner mit wiederverwendbarer Skill-Bibliothek und Live-Run-Panel, ein KI-gestütztes Charakterkarten-Studio, ein Preset Assistant, native LAN-Sync-Unterstützung und eine echte Android-App, die das komplette Backend auf deinem Smartphone ausführt — alles in einer Installation, keine Drittanbieter-Erweiterungen nötig.
+Luker ist eine eigens für Rollenspiele mit großen Sprachmodellen gebaute Umgebung. An Bord: eine wiederverwendbare Skill-Bibliothek mit Live-Run-Panel, native LAN-Sync und eine echte Android-App, die das gesamte Backend auf dem Smartphone ausführt — alles in einer Installation, ohne Drittanbieter-Erweiterungen.
 
 Luker baut auf [SillyTavern](https://github.com/SillyTavern/SillyTavern) auf und bleibt **100 % datenkompatibel** damit. Charakterkarten, Weltinfos, Presets und Chats lassen sich in beide Richtungen verschieben — ohne Migrationsaufwand.
 
 ## Highlights
 
-### Workbench — Prüfen, diagnostizieren und feinabstimmen in einem Fenster
-
-Öffne die **Workbench** (`Alt+W`, Zauberstab-Menü oder die Schaltfläche unten rechts) für Prompt-Token-Aufschlüsselungen, lokale Regelprüfungen ohne KI-Aufruf, schreibgeschützte Diagnose-Q&A sowie dialoggeführtes Bearbeiten von Presets, Charakterkarten, Weltbüchern, Speicherstrukturen und Orchestrator-Profilen mit Diff-Freigabe und Rücknahme.
-
-→ [Workbench-Dokumentation](https://luker.cups.moe/features/workbench)
-
-### Memory Graph — deine Charaktere erinnern sich wirklich
-
-Ein Langzeitgedächtnis auf Basis eines Wissensgraphen. Chat-Inhalte werden zu typisierten Knoten verdichtet (Charaktere, Orte, Ereignisse, Handlungsstränge), die untereinander verknüpft sind. Vor einer Antwort läuft ein Recall-Durchgang über den Graphen und injiziert die relevantesten Erinnerungen — wenn die Hauptfigur an einen früher besuchten Ort zurückkehrt, wird eine früh eingeführte Figur, die lange nicht aufgetreten ist, wieder hervorgeholt.
-
-![Memory-Graph-Demo](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/memory-graph-demo.gif)
-
-→ [Memory-Graph-Dokumentation](https://luker.cups.moe/features/memory-graph)
-
-### Multi-Agent-Orchestrator — mehrere Agenten erkunden den Kontext und verfassen den Nachrichtentext
-
-Ein frei konfigurierbares Agententeam läuft zuerst und übergibt an das schreibende LLM: distiller komprimiert den jüngsten Kontext, planner skizziert die nächste Szene, critic prüft. Die endgültige Antwort kommt mit einem Runtime-Trace, den du einsehen kannst. Wähle den Ausführungsmodus — Spec (eine feste Pipeline), Single Agent, Agenda (der Ablauf verteilt Agenten im laufenden Betrieb), Loop (ein einzelner Agent arbeitet Tool-Aufrufe iterativ ab, bis die Aufgabe abgeschlossen ist) oder Director (ein Haupt-Agent und ein Sub-Agent-Team erkunden den Kontext und verfassen den Nachrichtentext).
-
-![Orchestrator-Demo](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/orchestrator-demo.gif)
-
-→ [Orchestrator-Dokumentation](https://luker.cups.moe/features/orchestrator/)
-
 ### Skills — wiederverwendbare Wissenspakete, bei Bedarf geladen
 
-Wiederverwendbare Wissenspakete, die ein Agent bei Bedarf liest: Schreibregeln, Tonfall-Konventionen, Anti-Klischee-Checklisten. Das Format ist mit Claude Skills von Anthropic kompatibel. Das Standard-Director-Profil des Orchestrators bringt mitgelieferte Skills mit, und Skills lassen sich zusammen mit einer Charakterkarte oder einem Preset verteilen.
+Wiederverwendbare Wissenspakete, die ein Agent bei Bedarf liest: Schreibregeln, Tonfall-Konventionen, Anti-Klischee-Checklisten. Das Format ist mit Claude Skills von Anthropic kompatibel. Skills lassen sich zusammen mit einer Charakterkarte oder einem Preset verteilen.
 
 <img alt="Skill-Manager mit installierten und mitgelieferten Skills" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/skills/manager-installed-tab.png" width="720">
 
 → [Skills-Dokumentation](https://luker.cups.moe/features/skills/)
-
-### CardApp Studio & AI Card Editor — Karten im Dialog mit einer KI bearbeiten
-
-Bearbeite Charakterkarten und Weltbücher direkt in der **Workbench**, oder öffne **CardApp Studio** — eine vollwertige IDE für Charakterkarten mit CodeMirror-6-Editor, KI-Chat-Panel, Dateibaum, Live-Vorschau, Verlauf und diff-basierter Freigabe der Änderungen, einzeln bestätigt.
-
-![CardApp-Studio-Demo](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/cardapp-studio-demo.gif)
-
-→ [Card Editor Assistant](https://luker.cups.moe/features/card-editor/) · [CardApp Studio](https://luker.cups.moe/features/card-editor/studio)
-
-### Preset Assistant — ein Preset aus einer Beschreibung erstellen
-
-Öffne **Workbench → AI iteration → Preset** (oder das Zauberstab-Symbol in der Preset-Werkzeugleiste) und sag dem Assistenten, was ein Chat-Completion-Preset tun soll. Er überarbeitet das Preset gemeinsam mit dir als Diff — liest Parameter, bearbeitet Prompt-Einträge, vergleicht mit einem Referenz-Preset und extrahiert wiederverwendbare Skills.
-
-<img alt="Preset Assistant" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/preset-assistant/cpa-overview.png" width="720">
-
-→ [Preset-Assistant-Dokumentation](https://luker.cups.moe/features/preset-assistant)
 
 ### Native Android-APK — die komplette Plattform auf deinem Smartphone
 
@@ -113,12 +72,6 @@ Das Luker-Backend läuft ebenfalls *innerhalb* einer iOS-App. Installiere die un
 Das Luker-Backend läuft ebenfalls *innerhalb* einer gepackten Desktop-App. Lade den Installer oder das Archiv für deine Plattform von Releases herunter, öffne ihn und erlaube unter macOS und Windows die Sicherheitswarnung beim ersten Start — der komplette Server samt UI läuft dann in einem nativen Fenster, ohne Terminal, ohne manuelle Node-Installation, ohne Port-Forwarding.
 
 → [Desktop-App-Anleitung](https://luker.cups.moe/guide/desktop)
-
-### Search Tools — Charaktere können im Web suchen
-
-Gib dem schreibenden LLM ein Live-Websuchwerkzeug (DuckDuckGo, SearXNG, Brave) oder lass vor der Generierung einen Such-Agenten laufen, der die Ergebnisse in die Weltinfos schreibt, bevor die Antwort beginnt. Gestützt auf echte Suchmaschinen, nicht nur einen Blick in die Trainingsdaten.
-
-→ [Search-Tools-Dokumentation](https://luker.cups.moe/features/search-tools)
 
 ### LAN Sync
 
@@ -156,19 +109,6 @@ Die Generierung läuft auf dem Backend und wird per WebSocket an die UI gestream
 
 Eine lange Reihe kleiner Annehmlichkeiten rundet das Ganze ab — Gruppen für Presets und Prompts, in Charakterkarten mitgelieferte Personas, Rückgängig-Toasts, ein Trace, der zeigt, welche Weltinfo-Einträge ausgelöst wurden und warum, sowie Modelllisten, die live vom jeweiligen Anbieter abgerufen werden. All das ist in der [Dokumentation](https://luker.cups.moe) beschrieben.
 
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><img alt="Memory-Graph-Inspektor" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/memory-graph/memory-graph-view.png"></td>
-    <td width="50%"><img alt="Orchestrator-Runtime-Trace" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/orchestrator/orch-runtime-trace.png"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img alt="CardApp-Studio-Arbeitsbereich" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/cardapp-studio/studio-overview.png"></td>
-    <td width="50%"><img alt="Preset Assistant" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/preset-assistant/cpa-overview.png"></td>
-  </tr>
-</table>
-
 ## Erste Schritte
 
 - **Desktop (Node.js)** — `git clone https://github.com/funnycups/Luker.git && cd Luker && npm install && node server.js`. Erfordert Node.js 24 oder neuer. → [Erste Schritte](https://luker.cups.moe/guide/getting-started)
@@ -179,7 +119,7 @@ Eine lange Reihe kleiner Annehmlichkeiten rundet das Ganze ab — Gruppen für P
 
 ## Umstieg von SillyTavern?
 
-Luker ist zu 100 % in beide Richtungen datenkompatibel mit SillyTavern. Kopiere deinen `data/`-Ordner herüber, und du bist fertig — Charakterkarten, Weltinfos, Presets, Chats, Personas, Einstellungen. Globale Drittanbieter-Erweiterungen liegen außerhalb von `data/`, in `public/scripts/extensions/third-party/`, also kopiere sie separat. Wenn du zurückwechseln willst, kopierst du ihn in die andere Richtung; Luker-exklusive Daten (Memory Graphs, Orchestrator-Konfigurationen) liegen in separaten State-Dateien, die SillyTavern ignoriert. **Mach vor der Migration trotzdem ein Backup.**
+Luker ist zu 100 % in beide Richtungen datenkompatibel mit SillyTavern. Kopiere deinen `data/`-Ordner herüber, und du bist fertig — Charakterkarten, Weltinfos, Presets, Chats, Personas, Einstellungen. Globale Drittanbieter-Erweiterungen liegen außerhalb von `data/`, in `public/scripts/extensions/third-party/`, also kopiere sie separat. Wenn du zurückwechseln willst, kopierst du ihn in die andere Richtung. **Mach vor der Migration trotzdem ein Backup.**
 
 → [Migrationsanleitung](https://luker.cups.moe/guide/migration)
 

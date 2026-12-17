@@ -56,7 +56,7 @@
     --lw-t-chat: rgba(157, 161, 171, 0.45);
     --lw-t-other: #5dc3d8;
 
-    /* --wb-* aliases for workbench consumers */
+    /* --wb-* legacy aliases */
     --wb-font: var(--lw-font);
     --wb-mono: var(--lw-mono);
     --wb-r-sm: var(--lw-r-sm);

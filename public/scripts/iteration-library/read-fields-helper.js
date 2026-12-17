@@ -7,7 +7,7 @@
  *
  *   - `readFieldsByPaths(root, paths)` — lodash-path variant. Consumed
  *     by orchestrator iter-studio's `luker_orch_read_<mode>_fields`
- *     handlers and by memory-graph's schema-mode equivalent. `paths`
+ *     handlers and by other schema-mode editors. `paths`
  *     is a string[] of lodash-style path expressions (`agent.name`,
  *     `[0].tableColumns[1]`, `length`, …). Arbitrary nesting.
  *

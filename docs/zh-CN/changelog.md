@@ -6,7 +6,7 @@
 
 ### 文档
 
-- 新增了[预设包协议规范](/zh-CN/development/extension-api/preset-pack-spec)文档，并更新了[工作台](/zh-CN/features/workbench)指南与[工作台 API](/zh-CN/development/extension-api/workbench)参考，涵盖声明式扩展设置、简易版快速向导、首次启动引导、问问待确认修改、API 与预设页面、预设包、配置快照备份以及连接管理器与编排接管接口。
+- 新增了[预设包协议规范](/zh-CN/development/extension-api/preset-pack-spec)文档，并更新了工作台指南与工作台 API参考，涵盖声明式扩展设置、简易版快速向导、首次启动引导、问问待确认修改、API 与预设页面、预设包、配置快照备份以及连接管理器与编排接管接口。
 - 新增了[主题系统](/zh-CN/features/themes)与[主题开发指南](/zh-CN/development/themes)文档，介绍内置主题、声明式配色、按主题字体与阅读排版覆盖、自定义 CSS 草稿管理以及主题管理接口。
 - 更新了[快速开始](/zh-CN/guide/getting-started)、[Android App](/zh-CN/guide/android)、[iOS](/zh-CN/guide/ios)、[HarmonyOS App](/zh-CN/guide/harmonyos)与[用户设置新增功能](/zh-CN/features/user-settings-additions)文档，补充客户端完整版与 Lite 轻量版安装配置、应用内服务器地址设置、iPad 多尺寸窗口以及 iOS 锁屏与灵动岛实时活动说明。
 - 更新了[局域网同步](/zh-CN/improvements/lan-sync)文档，补充自动局域网协议监听、网卡优先级与配对故障排查说明。
@@ -298,7 +298,7 @@
 
 ### 文档
 
-- 新增[工作台指南](/zh-CN/features/workbench)、[图像生成与 AI 插图指南](/zh-CN/features/image-generation)、[服务端插件指南](/zh-CN/guide/server-plugins)、[iOS 指南](/zh-CN/guide/ios)、[鸿蒙应用指南](/zh-CN/guide/harmonyos)、[桌面端应用指南](/zh-CN/guide/desktop)、[S3 同步指南](/zh-CN/improvements/s3-sync)、[工作台 API 参考](/zh-CN/development/extension-api/workbench)、[图像生成 API 参考](/zh-CN/development/extension-api/image-generation)与[运行面板 API 参考](/zh-CN/development/extension-api/run-panel)。
+- 新增工作台指南、[图像生成与 AI 插图指南](/zh-CN/features/image-generation)、[服务端插件指南](/zh-CN/guide/server-plugins)、[iOS 指南](/zh-CN/guide/ios)、[鸿蒙应用指南](/zh-CN/guide/harmonyos)、[桌面端应用指南](/zh-CN/guide/desktop)、[S3 同步指南](/zh-CN/improvements/s3-sync)、工作台 API 参考、[图像生成 API 参考](/zh-CN/development/extension-api/image-generation)与[运行面板 API 参考](/zh-CN/development/extension-api/run-panel)。
 - 更新了快速开始、记忆图、多 agent 编排、搜索工具、聊天补全预设助手、角色卡编辑助手、技能、状态系统与迭代工具库文档以匹配当前安装方式、入口、工具与接口，并删去了未实现功能与接口的说明。
 
 ### 工作台

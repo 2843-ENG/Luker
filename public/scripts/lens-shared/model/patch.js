@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The one rule every Workbench write and undo follows. Data is cut into units
+// The one rule every settings write and undo follows. Data is cut into units
 // (see units.js), each carrying `fields`, a flat record of field -> value.
 //   plan    what changed between the proposal baseline and the proposal
 //   merge   lay the plan on freshly read data; a field someone else changed

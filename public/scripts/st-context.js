@@ -2247,7 +2247,7 @@ export function getContext() {
         // for the same caller-supplied `llmPresetName`. Transport
         // selection inside `generateTask` is already driven off the same
         // signal; this exposure exists so callers that *do* want to render
-        // tokens live (orchestrator's run-panel, etc.) can mirror the
+        // tokens live (run-panel, etc.) can mirror the
         // user's preset choice instead of inventing a parallel toggle.
         isStreamingPresetEnabled: (llmPresetName = '') => resolveOpenAiStreamFlag(
             buildGenerateTaskSenders().getOpenAiRuntime?.() ?? null,

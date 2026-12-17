@@ -898,7 +898,7 @@ export function enhanceGroupedPresetSelect(selectEl, options = {}) {
 }
 
 /**
- * Create a new grouped preset selector control for Workbench and Lens surfaces.
+ * Create a new grouped preset selector control for Lens surfaces.
  * Returns the `.luker-gpselect` root element augmented with synced `.value` and `.disabled`.
  *
  * @param {{

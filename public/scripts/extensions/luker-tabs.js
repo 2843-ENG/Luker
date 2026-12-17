@@ -26,10 +26,10 @@ function resolveInitialTabKey(tabs, defaultTab, moduleName, scope) {
 /**
  * @param {object} opts
  * @param {string} opts.id                        Unique DOM id for the tabs root.
- * @param {string} opts.scope                     Panel scope key (e.g. 'memory-graph-drawer').
+ * @param {string} opts.scope                     Panel scope key (e.g. 'card-app-drawer').
  * @param {Array<{key:string,label:string,contentHtml:string}>} opts.tabs
  * @param {string} [opts.defaultTab]              Initial tab if no persisted state.
- * @param {string} opts.moduleName                extension_settings bucket key (e.g. 'memory_graph').
+ * @param {string} opts.moduleName                extension_settings bucket key (e.g. 'card_app').
  * @returns {string} HTML string
  */
 export function renderLukerTabs({ id, scope, tabs, defaultTab, moduleName }) {

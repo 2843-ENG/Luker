@@ -2,7 +2,7 @@
  * Post-update "What's New" modal built on lens-shared tokens (.lw-dialog).
  *
  * Selectors qualify `.lw-dialog-backdrop.wn-backdrop` (specificity >= 0,3,0) so
- * modal overrides stay authoritative even when Workbench / lens stylesheets
+ * modal overrides stay authoritative even when lens stylesheets
  * `@import` lens-shared/tokens.css later in document order.
  */
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Helpers for collecting, sanitizing, and remapping portable prompt preset
-// references across Workbench Preset Packs and Config Snapshot Backups.
+// references across Preset Packs and Config Snapshot Backups.
 
 import { CURRENT_PRESET_SENTINEL, isBuiltinPresetRef } from '../../lib/builtin-presets.js';
 import { PROTOTYPE_POLLUTION_KEYS } from './settings-backup.js';

@@ -20,7 +20,7 @@ Luker 在 SillyTavern 的基础上改造了数据保存、预设组织、生成�
 | 基础设施 | [认证与配额](/zh-CN/improvements/auth-and-quota) | 多人共享实例时的登录与容量管理 |
 | 基础设施 | [其他改进](/zh-CN/improvements/other) | 连接管理、分组、动态模型列表等 |
 
-记忆图、多 Agent 编排、角色卡编辑助手、搜索插件和 CardApp 属于 Luker 的独有功能，见 [独有功能](/zh-CN/features/memory-graph)。
+CardApp、TTS NPC 对白归属、函数调用运行时等属于 Luker 的独有功能，见 独有功能。
 
 ## 架构改进
 
@@ -72,9 +72,9 @@ Luker 提供统一的函数调用运行时：原生支持时使用模型自带�
 
 ### Skills
 
-编排器里的系统提示词会随着规则增多而膨胀。Skills 把可复用的写作规则、评审方法和工作流拆成独立知识包，Agent 需要时按名称读取。
+系统提示词会随着规则增多而膨胀。Skills 把可复用的写作规则、评审方法和工作流拆成独立知识包，Agent 需要时按名称读取。
 
-Skill 可以随角色卡或预设一起分发，接收方不需要单独安装。Director 的默认配置已经使用该机制。概念见 [Skills 概览](/zh-CN/features/skills/)，写法见[创作 Skill](/zh-CN/features/skills/authoring)。
+Skill 可以随角色卡或预设一起分发，接收方不需要单独安装。概念见 [Skills 概览](/zh-CN/features/skills/)，写法见[创作 Skill](/zh-CN/features/skills/authoring)。
 
 ## 基础设施
 

@@ -4,14 +4,11 @@
 
 一个可复用的内存内运行轨迹，供任何执行多步 LLM 任务的插件使用。插件把轮次、流式分节、工具调用和 token 用量写入 `RunStore`，再挂载到 Luker 共享的**运行面板**悬浮窗（`attachDock`），也可以通过 `createRunPanel` 创建独立面板。
 
-共享悬浮窗在桌面端与窄屏移动端（`<= 640px`）均显示为可拖动、支持小窗/大窗切换的圆角浮动窗口（双端坐标独立记忆，空闲或收起时折叠为可拖动的状态胶囊），提供轮次卡片、流式内容、停止按钮、JSON 轨迹导出，以及跳转至[工作台](/zh-CN/development/extension-api/workbench)查看详情或 AI 诊断的钩子。
+共享悬浮窗在桌面端与窄屏移动端（`<= 640px`）均显示为可拖动、支持小窗/大窗切换的圆角浮动窗口（双端坐标独立记忆，空闲或收起时折叠为可拖动的状态胶囊），提供轮次卡片、流式内容、停止按钮、JSON 轨迹导出，以及查看详情或 AI 诊断的钩子。
 
 共享层位于 `public/scripts/run-panel/`，在 Luker context 上暴露为 `runPanel`。仓库内消费方：
 
-- 编排器 —— `public/scripts/extensions/orchestrator/lens/index.js`
-- 搜索工具 —— `public/scripts/extensions/search-tools/run-panel.js`
-
-![搜索 Agent 在共享面板中的运行](/images/search-tools/run-panel.png)
+- 图像生成 —— `public/scripts/extensions/stable-diffusion/lens/views/run-view.js`
 
 ## 快速上手（共享运行面板）
 
@@ -93,7 +90,7 @@ store.finishRun({ runId, status: 'committed', finalText: 'Result' });
 | `resetRunDockPosition()` | 清除当前账号在桌面端与移动端保存的面板及胶囊位置，以及桌面端已保存的窗口尺寸。 |
 | `subscribeRunDockPrefs(listener)` | 订阅运行面板偏好变更；返回取消订阅函数。 |
 
-用户可以在悬浮窗菜单、搜索工具设置、编排设置或工作台**设置 → 窗口**中同步切换**运行时自动打开**与**运行面板默认大小**（**小窗** / **大窗**；自动打开默认开启，关闭后非 quiet 运行仅显示状态胶囊，不会自动展开）。
+用户可以在悬浮窗菜单或图像生成设置中同步切换**运行时自动打开**与**运行面板默认大小**（**小窗** / **大窗**；自动打开默认开启，关闭后非 quiet 运行仅显示状态胶囊，不会自动展开）。
 
 ## 独立 `createRunPanel` 选项
 
@@ -137,5 +134,3 @@ const { createRunStore, attachDock, openRunDock } = Luker.getContext().runPanel;
 
 ## 参考消费方
 
-- 编排器在 `public/scripts/extensions/orchestrator/lens/index.js` 将其 `RunStore` 挂载到共享运行面板，将**查看运行详情**接入工作台（`ws: 'orch', subview: 'run'`），将 **AI 诊断**接入工作台（`page: 'ai', ws: 'orch'`）。
-- 搜索工具在 `public/scripts/extensions/search-tools/run-panel.js` 将其 `RunStore` 挂载到共享运行面板（`source: 'search'`）。

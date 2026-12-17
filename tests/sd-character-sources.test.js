@@ -307,40 +307,17 @@ describe('POST /api/sd/character-sources/fetch-image and /promote-local-image', 
         expect(fs.existsSync(path.join(tempRoot, promoted.imagePath.replace(/^\//, '')))).toBe(true);
     });
 
-    test('character-sources-client bridges web source through getExtensionApi("search-tools") without cross-plugin imports', async () => {
+    test('character-sources-client rejects unsupported web source', async () => {
         const { searchCharacterSources, formatCharacterSourceCandidates } = await import('../public/scripts/extensions/stable-diffusion/character-sources-client.js');
-        const searchImagesSpy = jest.fn(async ({ query }) => ({
-            provider: 'serper',
-            query,
-            results: [
-                {
-                    title: 'Celeste Official Art',
-                    imageUrl: 'https://art.example.org/celeste.png',
-                    pageUrl: 'https://art.example.org/post/1',
-                    width: 1000,
-                    height: 1500,
-                },
-            ],
-        }));
-
         const mockCtx = {
             getRequestHeaders: () => ({ 'Content-Type': 'application/json' }),
-            getExtensionApi: (name) => (name === 'search-tools' ? { searchImages: searchImagesSpy } : null),
         };
 
-        const out = await searchCharacterSources({
+        await expect(searchCharacterSources({
             context: mockCtx,
             source: 'web',
             query: 'Celeste Vance',
-            work: 'Sky Chronicles',
-        });
-        expect(searchImagesSpy).toHaveBeenCalledWith(
-            expect.objectContaining({ query: 'Celeste Vance Sky Chronicles' }),
-            expect.anything(),
-        );
-        expect(out.candidates).toHaveLength(1);
-        expect(out.formattedLines).toContain('1: [web] Celeste Official Art');
-        expect(out.formattedLines).toContain('https://art.example.org/celeste.png');
+        })).rejects.toThrow('Unsupported character source: web.');
         expect(formatCharacterSourceCandidates('booru', [{
             name: 'Celeste Vance',
             characterTag: 'celeste_vance',

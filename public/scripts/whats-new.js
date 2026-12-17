@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 FunnyCups (https://github.com/funnycups)
 //
-// Post-update "What's New" modal rendered with Workbench / lens-shared styles.
+// Post-update "What's New" modal rendered with lens-shared styles.
 // Builds every DOM node through h() and textContent — never innerHTML.
 
 import { h } from './lens-shared/util.js';
@@ -51,7 +51,7 @@ export function ensureWhatsNewStyles(doc = globalThis.document) {
 }
 
 /**
- * Resolves the light/dark theme matching Workbench preferences and page theme.
+ * Resolves the light/dark theme matching page preferences and page theme.
  * @returns {'light' | 'dark'}
  */
 export function resolveWhatsNewTheme() {
@@ -270,7 +270,7 @@ export function renderChangelogMarkdown(source) {
 }
 
 /**
- * Mounts and displays the Workbench-styled post-update modal.
+ * Mounts and displays the lens-styled post-update modal.
  * Resolves after dismissal and any `onAck` callback finish.
  * @param {Record<string, any>} payload
  * @param {{ onAck?: () => Promise<void> | void, host?: HTMLElement, translate?: (key: string) => string }} [options]

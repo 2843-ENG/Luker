@@ -18,7 +18,7 @@ const updateCharacterState = __ctx.updateCharacterState;
 
 const MODULE_NAME = 'card-app';
 
-// Namespace owned by character-editor-assistant Studio. CardApp init errors are
+// Namespace owned by CardApp Studio consumers. CardApp init errors are
 // appended here as a system message so the next Studio session can self-diagnose
 // without the user having to read DevTools or paste stack traces.
 const STUDIO_SESSION_NAMESPACE = 'cardapp_studio_sessions';
@@ -407,7 +407,7 @@ export function isActive() {
 // Register event listeners
 eventSource.on(event_types.CHAT_CHANGED, onChatChanged);
 
-// Expose public API for plugins (e.g. character-editor-assistant's CardApp Studio)
+// Expose public API for plugins (CardApp Studio and integrations)
 registerExtensionApi('card-app', {
     reloadCardApp,
     isActive,

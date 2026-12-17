@@ -4,7 +4,7 @@
  *
  * Pure utilities: no I/O, no module state, no `extension_settings` reads.
  *
- * Originally extracted from the orchestrator runtime, where many concurrent
+ * Extracted from multi-step runtime code, where many concurrent
  * tool-call attempts (one per node × retries) each need to honor a caller-
  * provided abort signal and the global "stop" button. `linkAbortSignals`
  * combines those triggers into a single signal so each attempt aborts
@@ -30,7 +30,7 @@ export function isAbortError(error, abortSignal = null) {
 /**
  * Strict abort predicate: an error named `AbortError`, or an aborted
  * signal. Use where an error whose message merely contains "abort" must
- * still count as a failure (search-tools agent loop, MG RAG recall).
+ * still count as a failure.
  */
 export function isStrictAbortError(error, signal = null) {
     if (error?.name === 'AbortError') {

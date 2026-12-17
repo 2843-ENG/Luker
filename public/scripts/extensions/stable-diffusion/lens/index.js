@@ -4,9 +4,6 @@ import { registerLensSharedLocaleData } from '../../../lens-shared/locale-data.j
 import { getImageActivityStore } from '../activity.js';
 import { i18n } from './i18n.js';
 import { mountSdLens } from './app.js';
-import { createSdIterateTarget } from './iterate-target.js';
-import { createSdAskProvider, createSdSuggestRuleProvider } from './providers.js';
-import { getWorkbenchApi } from '../../../lens-shared/workbench-api.js';
 import { getSdSettingsStore } from '../settings-store.js';
 
 let activeUnregisters = [];
@@ -38,7 +35,6 @@ export function initSdLens({
 } = {}) {
     const ctx = getContext?.();
     const { addLocaleData } = ctx || {};
-    const workbench = getWorkbenchApi(ctx);
 
     if (typeof addLocaleData === 'function') {
         registerLensSharedLocaleData(addLocaleData);
@@ -53,10 +49,7 @@ export function initSdLens({
     let openedInSession = false;
     let lastFeatureActive = isSdFeatureActive(ctx?.extensionSettings?.sd);
 
-    const resolveUiMode = (currentCtx) => (
-        getWorkbenchApi(currentCtx)?.getUiMode?.()
-        ?? 'advanced'
-    );
+    const resolveUiMode = () => 'advanced';
 
     const syncFeatureTransition = (sdSettings) => {
         const featureActive = isSdFeatureActive(sdSettings);
@@ -97,7 +90,6 @@ export function initSdLens({
             const nextActive = resolveSdEnabled(currentCtx);
             if (force || nextActive !== lastActive) {
                 lastActive = nextActive;
-                getWorkbenchApi(currentCtx)?.notify?.();
             }
         };
     })();
@@ -119,8 +111,7 @@ export function initSdLens({
         }
     };
 
-    // The studio workspace: registered with the Workbench, or opened in a
-    // popup from the native settings when the Workbench is unavailable.
+    // The studio workspace: opened in a popup from the native settings.
     const workspace = {
         id: 'sd',
         get title() { return i18n('Image Generation'); },
@@ -142,82 +133,6 @@ export function initSdLens({
         },
     };
     currentWorkspace = workspace;
-
-    if (workbench) {
-        if (typeof workbench.registerWorkspace === 'function') {
-            activeUnregisters.push(workbench.registerWorkspace(workspace));
-        }
-        if (typeof workbench.registerIterateTarget === 'function') {
-            // 使用 Object.assign 附加 isEnabled，保留原对象上的动态 getter 描述符
-            const target = Object.assign(
-                createSdIterateTarget(getContext, { comfyBridge, onPresetsCommitted }),
-                { isEnabled: resolveSdEnabled },
-            );
-            activeUnregisters.push(workbench.registerIterateTarget(target));
-        }
-        if (typeof workbench.registerAskProvider === 'function') {
-            const askProvider = Object.assign(
-                createSdAskProvider(getContext),
-                { isEnabled: resolveSdEnabled },
-            );
-            activeUnregisters.push(workbench.registerAskProvider(askProvider));
-        }
-        if (typeof workbench.registerSuggestRuleProvider === 'function') {
-            const suggestProvider = Object.assign(
-                createSdSuggestRuleProvider(getContext),
-                { isEnabled: resolveSdEnabled },
-            );
-            activeUnregisters.push(workbench.registerSuggestRuleProvider(suggestProvider));
-        }
-
-        // 监听设置变更与 SD 抽屉内开关/直达画室按钮，即时通知工作台刷新门控状态
-        const offStore = getSdSettingsStore()?.subscribe?.(() => notifyIfChanged(false));
-        if (typeof offStore === 'function') activeUnregisters.push(offStore);
-        const eventSource = ctx?.eventSource;
-        const settingsUpdatedEvent = ctx?.eventTypes?.SETTINGS_UPDATED;
-        if (eventSource && settingsUpdatedEvent && typeof eventSource.on === 'function') {
-            const onSettingsUpdated = () => notifyIfChanged(false);
-            eventSource.on(settingsUpdatedEvent, onSettingsUpdated);
-            activeUnregisters.push(() => {
-                if (typeof eventSource.removeListener === 'function') {
-                    eventSource.removeListener(settingsUpdatedEvent, onSettingsUpdated);
-                } else if (typeof eventSource.off === 'function') {
-                    eventSource.off(settingsUpdatedEvent, onSettingsUpdated);
-                }
-            });
-        }
-
-        if (typeof document !== 'undefined' && typeof AbortController !== 'undefined') {
-            const ac = new AbortController();
-            const toggleIds = new Set([
-                'sd_function_tool',
-                'sd_interactive_mode',
-            ]);
-            const openButtonIds = new Set([
-                'sd_open_workbench_studio',
-                'sd_comfy_iterate_workflow',
-            ]);
-            const onToggleEvent = (event) => {
-                const targetEl = event?.target;
-                const id = targetEl?.id || '';
-                if (!toggleIds.has(id)) return;
-                // 等待同事件循环中的 SD 处理器先写入 extension_settings.sd，再通知工作台刷新
-                setTimeout(() => notifyIfChanged(false), 0);
-            };
-            const onClickCapture = (event) => {
-                const el = event?.target instanceof Element
-                    ? event.target.closest('#sd_open_workbench_studio, #sd_comfy_iterate_workflow')
-                    : null;
-                if (el && openButtonIds.has(el.id)) {
-                    markSessionOpened({ fromExplicitButton: true });
-                }
-            };
-            document.addEventListener('change', onToggleEvent, { signal: ac.signal });
-            document.addEventListener('input', onToggleEvent, { signal: ac.signal });
-            document.addEventListener('click', onClickCapture, { capture: true, signal: ac.signal });
-            activeUnregisters.push(() => ac.abort());
-        }
-    }
 
     return () => {
         for (const unreg of activeUnregisters.splice(0)) {

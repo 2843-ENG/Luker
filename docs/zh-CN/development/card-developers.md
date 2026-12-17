@@ -50,45 +50,7 @@ Luker 支持在角色卡中绑定推荐的生成预设和用户人设。当用�
 - **推荐预设**：指定最适合该角色的生成预设（温度、采样参数等）
 - **推荐人设**：指定与角色互动时建议使用的用户人设
 
-这些绑定通过[角色卡编辑助手](/zh-CN/features/card-editor/)的「绑定预设」面板进行配置。
-
-## 配置编排工作流
-
-[编排器](/zh-CN/features/orchestrator/)允许角色卡创作者定义复杂的提示词编排工作流。通过编排器，你可以：
-
-- 定义多步骤的提示词处理管线
-- 在生成前后插入自定义逻辑
-- 根据对话状态动态调整提示词结构
-
-编排工作流可以绑定到角色卡，当用户加载角色卡时自动激活。
-
-## 自定义记忆图 Schema
-
-[记忆图](/zh-CN/features/memory-graph)支持角色卡级别的节点类型 schema 自定义。通过在角色卡的扩展数据中定义 `luker.memoryGraphSchema`，你可以为角色定制专属的记忆结构。
-
-例如，一个奇幻世界的角色卡可以定义如下 schema：
-
-```json
-{
-  "data": {
-    "extensions": {
-      "luker": {
-        "memoryGraphSchema": {
-          "nodeTypes": [
-            { "name": "character", "label": "角色", "color": "#4A90D9" },
-            { "name": "location", "label": "地点", "color": "#7ED321" },
-            { "name": "quest", "label": "任务", "color": "#F5A623" },
-            { "name": "magic", "label": "魔法", "color": "#BD10E0" },
-            { "name": "faction", "label": "阵营", "color": "#D0021B" }
-          ]
-        }
-      }
-    }
-  }
-}
-```
-
-自定义 schema 会覆盖默认的节点类型集合，让记忆图的提取和组织更贴合角色的世界观。
+这些绑定通过角色卡编辑助手的「绑定预设」面板进行配置。
 
 ## CardApp 开发
 
@@ -269,7 +231,7 @@ CardApp 运行在受限环境中：
 
 ### CardApp Studio
 
-[CardApp Studio](/zh-CN/features/card-editor/studio) 是开发 CardApp 的完整环境，提供基于 CodeMirror 6 的代码编辑器、实时预览、AI 辅助和 Git 版本历史。建议通过 Studio 开发 CardApp，而非手动编辑 JSON。
+CardApp Studio 是开发 CardApp 的完整环境，提供基于 CodeMirror 6 的代码编辑器、实时预览、AI 辅助和 Git 版本历史。建议通过 Studio 开发 CardApp，而非手动编辑 JSON。
 
 ## 世界书最佳实践
 
@@ -285,20 +247,9 @@ CardApp 运行在受限环境中：
 
 Luker 支持将世界书绑定到预设。当用户切换预设时，关联的世界书会自动激活。这适用于需要不同世界观设定的场景。
 
-### 3. 搜索工具与世界书集成
-
-[搜索工具](/zh-CN/features/search-tools)的搜索代理可以将搜索结果自动写入世界书条目，实现实时信息注入。创作者可以利用这一机制为角色提供实时知识更新能力。
-
 ### 4. 控制注入深度和顺序
 
 合理设置世界书条目的注入深度（depth）和排序（order），确保关键设定在提示词中的位置合理。Luker 的搜索工具提供了 `lorebookDepth`、`lorebookRole`、`lorebookEntryOrder` 等配置项来精细控制。
-
-### 5. 与记忆图配合
-
-世界书提供静态的世界设定，记忆图提供动态的对话记忆。两者互补：
-
-- 世界书：不变的背景设定、角色关系、世界规则
-- 记忆图：对话中产生的事件、情感变化、新发现
 
 ## 角色卡分发注意事项
 
@@ -316,9 +267,9 @@ Luker 支持将世界书绑定到预设。当用户切换预设时，关联的�
 
 ## 相关页面
 
-- [CardApp Studio](/zh-CN/features/card-editor/studio) —— CardApp 的完整开发环境
-- [角色卡编辑助手](/zh-CN/features/card-editor/) —— 编辑助手概览（含弹窗 / Studio 两种模式）
-- [记忆图](/zh-CN/features/memory-graph) —— 长期记忆系统
-- [编排器](/zh-CN/features/orchestrator/) —— 提示词编排工作流
+- CardApp Studio —— CardApp 的完整开发环境
+- 角色卡编辑助手 —— 编辑助手概览（含弹窗 / Studio 两种模式）
+- 记忆图 —— 长期记忆系统
+- 编排器 —— 提示词编排工作流
 - [CardApp](/zh-CN/features/cardapp) —— 角色卡内嵌应用详细说明
 - [扩展 API 参考](/zh-CN/development/extension-api/) —— API 详细文档

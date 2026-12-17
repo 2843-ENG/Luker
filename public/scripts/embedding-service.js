@@ -3,7 +3,7 @@
 //
 // EmbeddingService — high-level client for the `/api/vector/*` backend.
 //
-// Consumer plugins (vectors, memory-graph, etc.) should call this service rather
+// Consumer plugins (vectors, etc.) should call this service rather
 // than hand-rolling fetch requests. It accepts an "embedding profile" or "rerank
 // profile" (managed by the Connection Manager extension) and assembles the
 // chat-completion-aligned request body (`reverse_proxy` / `proxy_password` /

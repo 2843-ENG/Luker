@@ -35,10 +35,10 @@ function lint(root) {
 
 describe('check-plugin-imports', () => {
     test.each([
-        ['public/scripts/core.js', 'import { x } from \'./extensions/orchestrator/x.js\';'],
-        ['public/scripts/extensions/search-tools/a.js', 'import { x } from \'../orchestrator/x.js\';'],
-        ['public/scripts/extensions/search-tools/a.js', 'import {\n x\n} from \'../orchestrator/x.js\';'],
-        ['public/scripts/extensions/search-tools/a.js', 'import \'../orchestrator/x.js\';'],
+        ['public/scripts/core.js', 'import { x } from \'./extensions/card-app/x.js\';'],
+        ['public/scripts/extensions/card-app/a.js', 'import { x } from \'../regex/x.js\';'],
+        ['public/scripts/extensions/card-app/a.js', 'import {\n x\n} from \'../regex/x.js\';'],
+        ['public/scripts/extensions/card-app/a.js', 'import \'../regex/x.js\';'],
     ])('detects forbidden import in %s with source %s', (file, source) => {
         const root = makeTree({ [file]: source });
         expect(lint(root).status).toBe(1);
@@ -46,7 +46,7 @@ describe('check-plugin-imports', () => {
     test('a clean tree exits 0', () => {
         const root = makeTree({
             'public/scripts/lib/leaf.js': 'export const leaf = 1;\n',
-            'public/scripts/extensions/orchestrator/a.js': 'import { leaf } from \'../../lib/leaf.js\';\nimport { x } from \'/scripts/lib/leaf.js\';\nexport * from \'/scripts/run-panel/events.js\';\n',
+            'public/scripts/extensions/card-app/a.js': 'import { leaf } from \'../../lib/leaf.js\';\nimport { x } from \'/scripts/lib/leaf.js\';\nexport * from \'/scripts/run-panel/events.js\';\n',
         });
         const out = lint(root);
         expect(out.status).toBe(0);
@@ -55,8 +55,8 @@ describe('check-plugin-imports', () => {
 
     test('a platform dir importing a plugin is a violation', () => {
         const root = makeTree({
-            'public/scripts/extensions/orchestrator/y.js': 'export const y = 1;\n',
-            'public/scripts/iteration-library/x.js': '// header\nimport { y } from \'../extensions/orchestrator/y.js\';\n',
+            'public/scripts/extensions/card-app/y.js': 'export const y = 1;\n',
+            'public/scripts/iteration-library/x.js': '// header\nimport { y } from \'../extensions/card-app/y.js\';\n',
         });
         const out = lint(root);
         expect(out.status).toBe(1);
@@ -66,27 +66,27 @@ describe('check-plugin-imports', () => {
 
     test('absolute /scripts/ specifiers resolve to core, platform and plugin dirs', () => {
         const root = makeTree({
-            'public/scripts/extensions/orchestrator/a.js': [
+            'public/scripts/extensions/card-app/a.js': [
                 'import { b } from \'/scripts/utils.js\';',
                 'import { c } from \'/scripts/lib/c.js\';',
-                'const mg = import(\'/scripts/extensions/memory-graph/main.js\');',
+                'const mg = import(\'/scripts/extensions/regex/engine.js\');',
                 '',
             ].join('\n'),
         });
         const out = lint(root);
         expect(out.status).toBe(1);
-        expect(out.stdout).toContain('public/scripts/extensions/orchestrator/a.js:1  import \'/scripts/utils.js\'');
+        expect(out.stdout).toContain('public/scripts/extensions/card-app/a.js:1  import \'/scripts/utils.js\'');
         expect(out.stdout).not.toContain('\'/scripts/lib/c.js\'');
-        expect(out.stdout).toContain('(peer: memory-graph)');
+        expect(out.stdout).toContain('(peer: regex)');
     });
 
     test('re-exports from core are violations', () => {
         const root = makeTree({
-            'public/scripts/extensions/search-tools/a.js': 'export * from \'../../utils.js\';\n',
+            'public/scripts/extensions/card-app/a.js': 'export * from \'../../utils.js\';\n',
         });
         const out = lint(root);
         expect(out.status).toBe(1);
-        expect(out.stdout).toContain('public/scripts/extensions/search-tools/a.js:1');
+        expect(out.stdout).toContain('public/scripts/extensions/card-app/a.js:1');
     });
 
     test('the repository has no boundary violations', () => {

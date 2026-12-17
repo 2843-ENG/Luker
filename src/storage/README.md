@@ -137,7 +137,7 @@ Conditional deletion errors report observed `resourceState` as `present`, `missi
 - Tests use a real `makeTempFsEngine()` harness from `tests/storage/harness/fs-harness.js` — no mocks. Each test creates a fresh tmp dir and cleans up after itself.
 - `describe.each(CONTRACT_HARNESSES)` (from `tests/storage/harness/contract-harness.js`) runs each Repo's `.contract.js` suite against `FsEngine` and `SqliteEngine` from the same source file. Adding a test inside a `.contract.js` file automatically covers both engines.
 - `tests/storage/round-trip.test.js` proves cross-engine data preservation: write a doc via engine A, read it back, write that snapshot via engine B, read it back, assert deep equality (modulo engine-internal metadata like `integrity` / `updatedAt`). Covers Chat / Settings / Preset / WorldInfo / Group / Stats in both directions (FS ↔ SQLite). `NamedDocRepo` is skipped from round-trip because it has no `get` method.
-- Endpoint migrations are covered by the existing endpoint-level integration suites (chats / settings / floor-state / memory-graph).
+- Endpoint migrations are covered by the existing endpoint-level integration suites (chats / settings / floor-state).
 
 ## Selecting an engine
 

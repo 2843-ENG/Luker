@@ -24,7 +24,6 @@ import {
 } from './dock-model.js';
 import { renderSections } from './dock-sections.js';
 import { createRecorder, serializeRunTrace } from './recorder.js';
-import { getWorkbenchApi } from '../lens-shared/workbench-api.js';
 import { getMountedSettingsDefs, subscribeMountedSettingsDefs } from '../lens-shared/settings-schema/index.js';
 
 const PREF_KEY = 'orchestraLens.dock.v1';
@@ -1324,28 +1323,6 @@ let singletonRecorder = null;
 let singletonDock = null;
 let domReadyBound = false;
 let menuWatchersBound = false;
-let subscribedWorkbenchApi = null;
-let unsubWorkbenchMenu = null;
-
-function ensureWorkbenchMenuSubscription(ctx = globalThis.Luker?.getContext?.()) {
-    const wb = getWorkbenchApi(ctx);
-    const subscribableWb = wb && typeof wb.subscribe === 'function' ? wb : null;
-    if (subscribedWorkbenchApi === subscribableWb) return;
-    if (typeof unsubWorkbenchMenu === 'function') {
-        try {
-            unsubWorkbenchMenu();
-        } catch {
-            /* ignore stale unsubscribe failure */
-        }
-    }
-    unsubWorkbenchMenu = null;
-    subscribedWorkbenchApi = subscribableWb;
-    if (subscribableWb) {
-        const off = subscribableWb.subscribe(() => syncRunPanelMenuItem());
-        unsubWorkbenchMenu = typeof off === 'function' ? off : null;
-    }
-}
-
 /**
  * 判断是否存在已启用的运行面板生产者（通过扩展公开 `hooks.runPanelProducer`
  * 或 `attachDock(..., { isEnabled })` 注册），或当前已有活动/可查看任务。
@@ -1354,13 +1331,8 @@ function ensureWorkbenchMenuSubscription(ctx = globalThis.Luker?.getContext?.())
  * @returns {boolean}
  */
 function hasEnabledRunPanelProducer(recorder) {
-    const ctx = globalThis.Luker?.getContext?.();
-    const wbDefs = getWorkbenchApi(ctx)?.getSettingsDefs?.({ withHook: 'runPanelProducer' });
     const mountedDefs = getMountedSettingsDefs({ withHook: 'runPanelProducer' });
-    const candidateDefs = new Set([
-        ...(Array.isArray(wbDefs) ? wbDefs : []),
-        ...(Array.isArray(mountedDefs) ? mountedDefs : []),
-    ]);
+    const candidateDefs = new Set(Array.isArray(mountedDefs) ? mountedDefs : []);
     for (const def of candidateDefs) {
         try {
             if (def?.hooks?.runPanelProducer?.(def.store)) return true;
@@ -1392,7 +1364,6 @@ function hasEnabledRunPanelProducer(recorder) {
  * 仅在存在已启用的生产者或已有活动任务时显示，避免平时常驻噪音。
  */
 export function syncRunPanelMenuItem() {
-    ensureWorkbenchMenuSubscription();
     if (typeof document === 'undefined') return false;
     const menu = document.getElementById('extensionsMenu');
     if (!menu) return false;
@@ -1448,7 +1419,6 @@ function bindRunPanelMenuWatchers() {
             if (evt) eventSource.on(evt, () => syncRunPanelMenuItem());
         }
     }
-    ensureWorkbenchMenuSubscription(ctx);
     subscribeMountedSettingsDefs(() => syncRunPanelMenuItem());
 
     if (typeof document !== 'undefined') {

@@ -26,63 +26,22 @@
 Luker は次世代のロールプレイチャットプラットフォームです。
 
 - 序盤の物語の細部を、必要な場面で正確に引用する
-- 複数のエージェントがコンテキストを探索し、メッセージ本文を執筆する
-- AI と対話してキャラクターカードを編集し、変更は diff で一つずつ承認する
-- ロールプレイ中に Web で二次創作資料や原作設定を調べる
 
 ## Luker とは
 
-Luker は大規模言語モデルとのロールプレイのために専用設計された環境です。統合ワークベンチ（`Alt+W`）、グラフベースの長期記憶、再利用できるスキルライブラリとライブ実行パネルを備えたマルチエージェント場面プランナー、AI 支援のキャラクターカードスタジオ、Preset Assistant、ネイティブな LAN Sync、そしてバックエンド全体をスマートフォン上で動かせる本物の Android アプリを搭載。すべてが 1 回のインストールに収まっており、サードパーティの拡張機能は必要ありません。
+Luker は大規模言語モデルとのロールプレイのために専用設計された環境です。再利用できるスキルライブラリとライブ実行パネル、ネイティブな LAN Sync、そしてバックエンド全体をスマートフォン上で動かせる本物の Android アプリを搭載。すべてが 1 回のインストールに収まっており、サードパーティの拡張機能は必要ありません。
 
 Luker は [SillyTavern](https://github.com/SillyTavern/SillyTavern) をベースに構築されており、SillyTavern との **100% のデータ互換性**を保っています。キャラクターカード、ワールド情報、プリセット、チャットは双方向にそのまま移行でき、移行コストはゼロです。
 
 ## ハイライト
 
-### Workbench — 1 つのウィンドウで診断と対話型チューニング
-
-`Alt+W`、ワンドメニュー、または右下のエントリーピルから **Workbench** を開くと、プロンプトのトークン内訳やローカルの健全性チェック、読み取り専用の診断 Q&A を確認できるほか、プリセット・キャラクターカード・ワールド情報・記憶構造・オーケストレーター構成を diff レビューとロールバック付きで対話的に調整できます。
-
-→ [Workbench のドキュメント](https://luker.cups.moe/features/workbench)
-
-### Memory Graph — キャラクターが本当に覚えている
-
-知識グラフによる長期記憶です。チャットの内容は、型付きのノード（キャラクター、場所、イベント、プロットライン）とそれらをつなぐリンクに抽出されます。返信の前に想起パスがグラフをたどり、最も関連性の高い記憶を注入します。主人公が以前訪れた場所に戻ると、長く登場していなかった序盤のキャラクターが想起されます。
-
-![Memory Graph のデモ](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/memory-graph-demo.gif)
-
-→ [Memory Graph のドキュメント](https://luker.cups.moe/features/memory-graph)
-
-### Multi-Agent Orchestrator — 複数のエージェントがコンテキストを探索し、メッセージ本文を執筆する
-
-自由に構成できる複数のエージェントが先に動き、書き手の LLM が引き継ぎます。distiller が直近のコンテキストを圧縮し、planner が次の場面の下書きを作り、critic がレビューします。最終的な返信には、いつでも確認できるランタイムトレースが付いてきます。実行モードから選べます — Spec（固定パイプライン）、Single Agent、Agenda（進行に応じてエージェントを派遣）、Loop（単一のエージェントが完了するまでツール呼び出しを反復処理する）、Director（メインエージェントとサブエージェントチームがコンテキストを探索し、メッセージ本文を執筆する）です。
-
-![Orchestrator のデモ](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/orchestrator-demo.gif)
-
-→ [Orchestrator のドキュメント](https://luker.cups.moe/features/orchestrator/)
-
 ### Skills — 必要なときに読み込む再利用可能な知識パック
 
-エージェントが必要なときに読み込む、再利用可能な知識パックです。執筆ルール、口調の取り決め、決まり文句を避けるためのチェックリストなど。フォーマットは Anthropic の Claude Skills と互換性があります。オーケストレーターのデフォルト Director プロファイルにはスキルが同梱されており、スキルはキャラクターカードやプリセットに添えて配布することもできます。
+エージェントが必要なときに読み込む、再利用可能な知識パックです。執筆ルール、口調の取り決め、決まり文句を避けるためのチェックリストなど。フォーマットは Anthropic の Claude Skills と互換性があります。スキルはキャラクターカードやプリセットに添えて配布することもできます。
 
 <img alt="インストール済みスキルと同梱スキルを表示したスキルマネージャー" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/skills/manager-installed-tab.png" width="720">
 
 → [Skills のドキュメント](https://luker.cups.moe/features/skills/)
-
-### CardApp Studio と AI Card Editor — AI と話しながらカードを編集する
-
-**Workbench** 内でキャラクターカードやワールド情報を AI と対話しながら直接編集できるほか、**CardApp**（カード内に埋め込まれたミニアプリ）を含むカード向けには CodeMirror-6 エディター、AI チャットパネル、ファイルツリー、ライブプレビュー、履歴を備えたフル IDE の **CardApp Studio** を利用できます。変更はすべて diff で一つずつ承認できます。
-
-![CardApp Studio のデモ](https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/branding/cardapp-studio-demo.gif)
-
-→ [カード編集アシスタント](https://luker.cups.moe/features/card-editor/) · [CardApp Studio](https://luker.cups.moe/features/card-editor/studio)
-
-### Preset Assistant — 説明からプリセットを構築する
-
-**Workbench → AI iteration → Preset**（またはプリセットツールバーのワンドアイコン）から、チャット補完プリセットに何をさせたいかをアシスタントに伝えてください。パラメータの読み取り、プロンプト項目の編集、参照プリセットとの比較、再利用可能なスキルの抽出まで、diff を確認しながらあなたと一緒にプリセットを練り上げます。
-
-<img alt="Preset Assistant" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/preset-assistant/cpa-overview.png" width="720">
-
-→ [Preset Assistant のドキュメント](https://luker.cups.moe/features/preset-assistant)
 
 ### ネイティブ Android APK — プラットフォーム全体をスマートフォンに
 
@@ -113,12 +72,6 @@ Luker のバックエンドは iOS アプリの*中*でも動きます。署名�
 Luker のバックエンドはパッケージ化されたデスクトップアプリの*中*でも動きます。Releases からお使いのプラットフォーム向けのインストーラーまたはアーカイブを入手して開き、macOS と Windows では初回起動時のセキュリティ警告を許可すれば、完全なサーバーと UI がネイティブウィンドウで動作します。ターミナルも、手動での Node インストールも、ポートフォワーディングも不要です。
 
 → [デスクトップアプリガイド](https://luker.cups.moe/guide/desktop)
-
-### Search Tools — キャラクターが Web を検索できる
-
-書き手の LLM にリアルタイムの Web 検索ツール（DuckDuckGo、SearXNG、Brave）を持たせるか、生成前に検索エージェントを実行して、返信が始まる前に結果をワールド情報へ書き込ませることができます。本物の検索エンジンによる結果であり、学習データの記憶ではありません。
-
-→ [Search Tools のドキュメント](https://luker.cups.moe/features/search-tools)
 
 ### LAN Sync
 
@@ -156,19 +109,6 @@ SillyTavern では API 接続とチャット補完プリセットが一体で動
 
 その仕上げとして、プリセットやプロンプトのグループ化、キャラクターカードに同梱されるペルソナ、元に戻すトースト、どのワールド情報エントリがなぜ発火したかのトレース、各プロバイダーからライブで取得するモデルリストなど、小さな便利機能が数多く揃っています。これらについては[ドキュメント](https://luker.cups.moe)を参照してください。
 
-## スクリーンショット
-
-<table>
-  <tr>
-    <td width="50%"><img alt="Memory Graph インスペクター" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/memory-graph/memory-graph-view.png"></td>
-    <td width="50%"><img alt="Orchestrator のランタイムトレース" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/orchestrator/orch-runtime-trace.png"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img alt="CardApp Studio のワークスペース" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/cardapp-studio/studio-overview.png"></td>
-    <td width="50%"><img alt="Preset Assistant" src="https://raw.githubusercontent.com/funnycups/Luker/release/docs/public/images/preset-assistant/cpa-overview.png"></td>
-  </tr>
-</table>
-
 ## はじめに
 
 - **デスクトップ（Node.js）** — `git clone https://github.com/funnycups/Luker.git && cd Luker && npm install && node server.js`。Node.js 24 以降が必要です。→ [はじめに](https://luker.cups.moe/guide/getting-started)
@@ -179,7 +119,7 @@ SillyTavern では API 接続とチャット補完プリセットが一体で動
 
 ## SillyTavern からの移行
 
-Luker は SillyTavern と双方向で 100% データ互換です。`data/` フォルダーをコピーすればそれで完了 — キャラクターカード、ワールド情報、プリセット、チャット、ペルソナ、設定すべて。グローバルなサードパーティの拡張機能は `data/` の外、`public/scripts/extensions/third-party/` に保存されるため、別途コピーしてください。戻したくなったら、逆方向にコピーするだけです。Luker 独自のデータ（Memory Graph、オーケストレーターの設定）は別の状態ファイルに入っており、SillyTavern はそれを無視します。**移行する前に、いずれにせよバックアップを。**
+Luker は SillyTavern と双方向で 100% データ互換です。`data/` フォルダーをコピーすればそれで完了 — キャラクターカード、ワールド情報、プリセット、チャット、ペルソナ、設定すべて。グローバルなサードパーティの拡張機能は `data/` の外、`public/scripts/extensions/third-party/` に保存されるため、別途コピーしてください。戻したくなったら、逆方向にコピーするだけです。**移行する前に、いずれにせよバックアップを。**
 
 → [移行ガイド](https://luker.cups.moe/guide/migration)
 

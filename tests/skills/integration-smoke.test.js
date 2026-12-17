@@ -60,18 +60,18 @@ describe('Skills integration smoke', () => {
         expect(res.status).toBe(200);
         // Bundled set: 5 mode-baseline (anti-cliche, character-voice, no-meta,
         // output-discipline, zh-style) + 3 main-agent (turn-workflow, dispatch-
-        // protocol, draft-writer-style) + 12 per-sub-agent method skills (one
-        // per real sub-agent in buildDefaultDirectorSubAgents) = 20. Use >= so
+        // protocol, draft-writer-style) + 10 per-sub-agent method skills (one
+        // per real sub-agent in buildDefaultDirectorSubAgents) = 18. Use >= so
         // the assertion stays future-proof when new bundled scaffolds ship;
         // tighten to an exact count only if we ever need to detect accidental
         // scaffold deletions.
-        expect(res.body.length).toBeGreaterThanOrEqual(20);
+        expect(res.body.length).toBeGreaterThanOrEqual(18);
         const names = res.body.map(e => e.name).sort();
         // Sample three of the bundled set — one mode-level, one main-agent, one sub-agent.
         // Exhaustive name checking happens via the length assertion above.
         expect(names).toContain('director-anti-cliche-zh');
         expect(names).toContain('director-turn-workflow-zh');
-        expect(names).toContain('event-summary-rules-zh');
+        expect(names).toContain('canon-scout-method-zh');
     });
 
     test('reading a populated skill body returns verbatim director-defaults content', async () => {

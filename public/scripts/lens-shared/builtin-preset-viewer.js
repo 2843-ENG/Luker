@@ -10,7 +10,6 @@ import {
 import { escapeHtml } from '../lib/html-escape.js';
 import { loadPrefs } from './prefs.js';
 import { h } from './util.js';
-import { getWorkbenchApi } from './workbench-api.js';
 
 const TOKENS_CSS_ID = 'luker-lens-shared-tokens-css';
 const VIEWER_CSS_ID = 'luker-lens-shared-builtin-preset-viewer-css';
@@ -314,14 +313,12 @@ function buildViewerContent(meta, model, { i18n, i18nFormat }) {
 
 /**
  * Open the read-only built-in preset viewer modal with full prompt entries,
- * collapsed sampling/disabled details, Workbench reference jump, and copy-to-library.
+ * collapsed sampling/disabled details, and copy-to-library.
  *
  * @param {string} refOrId
  * @param {{
- *   deriveMode?: string,
  *   onCopied?: (name: string) => void | Promise<void>,
  *   context?: object,
- *   workbench?: object,
  *   fetchImpl?: Function,
  *   translate?: Function,
  * }} [opts]
@@ -334,11 +331,8 @@ export async function openBuiltinPresetViewer(refOrId, opts = {}) {
     }
 
     const context = opts?.context ?? defaultContext();
-    // an explicitly passed Workbench API wins; otherwise the one the context publishes
-    const workbench = opts?.workbench ?? getWorkbenchApi(context);
     const fetchImpl = opts?.fetchImpl ?? globalThis.fetch;
     const translate = opts?.translate ?? context?.translate ?? null;
-    const deriveMode = String(opts?.deriveMode || '').trim() || meta.defaultDeriveMode;
     const onCopied = typeof opts?.onCopied === 'function' ? opts.onCopied : null;
     const { i18n, i18nFormat } = createTranslator(translate);
 
@@ -357,7 +351,6 @@ export async function openBuiltinPresetViewer(refOrId, opts = {}) {
     const contentEl = buildViewerContent(meta, model, { i18n, i18nFormat });
     let copying = false;
     let pendingActionError = null;
-    const hasWorkbench = typeof workbench?.open === 'function';
 
     const viewerPopup = new Popup(contentEl, POPUP_TYPE.TEXT, '', {
         large: true,
@@ -368,12 +361,6 @@ export async function openBuiltinPresetViewer(refOrId, opts = {}) {
         cancelButton: false,
         defaultResult: POPUP_RESULT.AFFIRMATIVE,
         customButtons: [
-            ...(hasWorkbench
-                ? [{
-                    text: i18n('Open as reference in Preset Workbench'),
-                    result: POPUP_RESULT.CUSTOM1,
-                }]
-                : []),
             {
                 text: i18n('Copy to my presets (editable)'),
                 action: async () => {
@@ -447,12 +434,5 @@ export async function openBuiltinPresetViewer(refOrId, opts = {}) {
     const result = await viewerPopup.show();
     if (pendingActionError) {
         throw pendingActionError;
-    }
-    if (result === POPUP_RESULT.CUSTOM1) {
-        const { openPresetDerivation } = await import('./preset-examples.js');
-        await openPresetDerivation(deriveMode, {
-            referencePreset: meta.ref,
-            workbench,
-        });
     }
 }

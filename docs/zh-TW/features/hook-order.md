@@ -10,7 +10,7 @@
 
 - 翻譯擴充功能處理使用者輸入，內容過濾擴充功能檢查結果：翻譯在過濾之前執行。
 - 提示詞格式化擴充功能與上下文擴充功能同時執行：格式化在新增上下文之後執行。
-- [記憶圖](/zh-TW/features/memory-graph)在[多 Agent 編排](/zh-TW/features/orchestrator/)之前完成記憶檢索。
+- 記憶圖在多 Agent 編排之前完成記憶檢索。
 
 ### 第三方擴充功能相容
 
@@ -51,5 +51,5 @@ EVT -> H1 -> H2 -> NEXT
 
 ## 相關功能
 
-- [多 Agent 編排](/zh-TW/features/orchestrator/) —— 編排器的多個 Agent 節點也有執行順序
-- [記憶圖](/zh-TW/features/memory-graph) —— 記憶檢索的時機受鉤子順序影響
+- 多 Agent 編排 —— 編排器的多個 Agent 節點也有執行順序
+- 記憶圖 —— 記憶檢索的時機受鉤子順序影響

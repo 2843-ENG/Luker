@@ -111,4 +111,4 @@ Luker 自带一组用于角色扮演的 Skill，覆盖反八股、角色口吻�
 
 - [创作 Skill](/zh-CN/features/skills/authoring) —— 目录结构、frontmatter 与正文写法
 - [管理 Skill](/zh-CN/features/skills/management) —— 安装、导入、编辑与打包
-- [编排器集成](/zh-CN/features/skills/orchestrator-integration) —— 让指定 Agent 看到指定 Skill
+- 编排器集成 —— 让指定 Agent 看到指定 Skill

@@ -117,28 +117,7 @@ imageGeneration.getAvailableLoras(): Promise<{ names: string[], includeWeight: b
 
 When a generation preset binds a Connection Profile via `connection_profile`, deleting that Connection Profile causes `generate()` to throw an explicit error until the preset is rebound.
 
-## Cross-Extension Image Search Service
-
-Plugins that look up visual references online can consume the `search-tools` extension API without importing search internals:
-
-```js
-const searchApi = Luker.getContext().getExtensionApi('search-tools');
-if (searchApi) {
-    const capabilities = searchApi.getActiveProviderCapabilities();
-    if (capabilities.supportsImageSearch) {
-        const { results } = await searchApi.searchImages({
-            query: 'character reference sheet',
-            max_results: 8,
-        });
-    }
-    const { images } = await searchApi.extractPageImages({
-        url: 'https://example.com/character-entry',
-    });
-}
-```
-
 ## Related Pages
 
-- [Image Generation & AI Illustration](/features/image-generation) — user guide for backends, character archive, and Workbench Studio
-- [Workbench API](/development/extension-api/workbench) — embedded workspace and iteration target registration
+- [Image Generation & AI Illustration](/features/image-generation) — user guide for backends, character archive, and Image Studio
 - [Plugin Integration](/development/extension-api/plugin-integration) — `registerExtensionApi` and runtime regex providers

@@ -51,7 +51,7 @@ Browse bundled compares your local copy of each shipped skill with the bundled v
 The **Install all bundled** button at the top installs every bundled skill, replacing local copies whose content differs.
 
 ::: warning Overwrite is destructive
-**Install all bundled** overwrites matching local copies instead of merging. If you edited `event-summary-rules-zh` locally, installing the bundled version replaces your edits.
+**Install all bundled** overwrites matching local copies instead of merging. If you edited `canon-scout-method-zh` locally, installing the bundled version replaces your edits.
 :::
 
 ## Import
@@ -85,7 +85,7 @@ Every save validates path safety, size limits, and frontmatter parsing before at
 `SKILL.md` can be edited but not deleted from the editor. The skill itself can be deleted from the row action.
 
 ::: tip Edit skills with AI
-[AI Iteration](/features/orchestrator/iteration-studio#authoring-skills-via-iter-studio) in Workbench writes and modifies skills: describe the change, and the AI drafts it through the same install path.
+AI Iteration in Workbench writes and modifies skills: describe the change, and the AI drafts it through the same install path.
 :::
 
 ## Embed export — into presets and cards
@@ -146,6 +146,6 @@ A missing skill does not block an agent dispatch, and adding or removing skills 
 
 - [Skills overview](/features/skills/) — what a skill is, the scopes
 - [Authoring skills](/features/skills/authoring) — write your own
-- [Orchestrator integration](/features/skills/orchestrator-integration) — wire skills to a profile
+- Orchestrator integration — wire skills to a profile
 - [Skills extension API](/development/extension-api/skills) — programmatic management from extensions
-- [Preset Assistant](/features/preset-assistant) — derives `-orchestrator` presets and opens the Skill Manager on the preset's scope
+- Preset Assistant — derives `-orchestrator` presets and opens the Skill Manager on the preset's scope

@@ -1,24 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // AI illustration settings as one declaration (lens-shared/settings-schema):
-// registered with the Workbench, or rendered natively in the Image Generation
-// drawer when the Workbench is unavailable. Covers every illustration setting
+// rendered natively in the Image Generation drawer. Covers every illustration setting
 // (switches, prompt presets, prompts, models, character profile agent, queue
-// limits) and declares the Simple-edition image tiers plus the Workbench
+// limits) and declares the image tiers plus the
 // hooks (backup, feature preset packs, AI slots).
 
 import { translate } from '../../../i18n.js';
 import { callGenericPopup, POPUP_RESULT, POPUP_TYPE } from '../../../popup.js';
 import { BUILTIN_PRESET_REFS } from '../../../lib/builtin-presets.js';
-import { openBuiltinPresetViewer, openPresetDerivation } from '../../../lens-shared/preset-examples.js';
+import { openBuiltinPresetViewer } from '../../../lens-shared/preset-examples.js';
 import { getOpenAIPresetNames } from '../../../lens-shared/preset-selectors.js';
 import { createBehaviorSummary, createExternalFieldFocuser, summaryModelToLines } from '../../../lens-shared/behavior-summary.js';
-import { button as lensButton } from '../../../lens-shared/ui.js';
 import { createEmitter } from '../../../lens-shared/settings-schema/core.js';
 import { mountExtensionSettings } from '../../../lens-shared/settings-schema/index.js';
 import { onActivate } from '../../../lens-shared/settings-schema/native.js';
 import { openWorkspaceInPopup } from '../../../lens-shared/workspace-popup.js';
-import { getWorkbenchApi } from '../../../lens-shared/workbench-api.js';
 import { saveSettingsChecked } from '../../../lens-shared/model/patch.js';
 import { computeImageCapabilities } from '../capabilities.js';
 import { buildIllustrationMainSummary, buildIllustrationProfileAgentSummary } from '../behavior-summary-models.js';
@@ -36,7 +33,6 @@ import {
 import { getDefaultPromptValues } from './presets.js';
 import { openLegacyCharacterDesignMigrationDialog } from './legacy-migration-dialog.js';
 import { createIllustrationQuickTiers, wasSdConfiguredAtStartup } from './quick-tiers.js';
-import { createIllustrationWorkbenchHooks } from './workbench-hooks.js';
 import { DEFAULT_EXPLORATION_PROMPT } from '../exploration/prompts.js';
 
 const CONTAINER_ID = 'sd_illustration_container';
@@ -125,7 +121,7 @@ async function choosePromptStyle() {
 }
 
 /**
- * Mounts the AI illustration settings (Workbench registration or native UI).
+ * Mounts the AI illustration settings (native UI).
  * @param {{
  *   settings: object,
  *   saveSettings: () => void,
@@ -346,23 +342,18 @@ export async function initSettingsUi({
         ];
         return {
             type: 'custom',
-            mount(host, { renderer }) {
+            mount(host) {
                 const row = document.createElement('div');
                 row.className = 'sd_illustration_button_row';
                 const buttons = actions.map(([fallback, key, run, isDisabled]) => {
-                    let node;
-                    if (renderer === 'workbench') {
-                        node = lensButton(translate(fallback, key), () => { void run(); }, { small: true });
-                    } else {
-                        node = document.createElement('div');
-                        node.className = 'menu_button menu_button_small';
-                        node.setAttribute('role', 'button');
-                        node.tabIndex = 0;
-                        node.textContent = translate(fallback, key);
-                        onActivate(node, () => {
-                            if (!node.classList.contains('disabled')) void run();
-                        });
-                    }
+                    const node = document.createElement('div');
+                    node.className = 'menu_button menu_button_small';
+                    node.setAttribute('role', 'button');
+                    node.tabIndex = 0;
+                    node.textContent = translate(fallback, key);
+                    onActivate(node, () => {
+                        if (!node.classList.contains('disabled')) void run();
+                    });
                     row.append(node);
                     return { node, isDisabled };
                 });
@@ -387,18 +378,8 @@ export async function initSettingsUi({
     // ---- live behavior summaries & "?" popup lines --------------------------
 
     const externalFieldFocuser = createExternalFieldFocuser();
-    const focusSdCharacterReferenceCheckbox = (renderer) => {
+    const focusSdCharacterReferenceCheckbox = () => {
         if (typeof document === 'undefined') return false;
-        if (renderer === 'workbench') {
-            getWorkbenchApi(context)?.collapse?.();
-            const extDrawer = document.getElementById('rm_extensions_block');
-            if (extDrawer && extDrawer.classList.contains('closedDrawer')) {
-                const extToggle = document.querySelector('#extensions-settings-button > .drawer-toggle > .drawer-icon')
-                    || document.querySelector('#extensions-settings-button .drawer-toggle')
-                    || document.getElementById('extensions-settings-button');
-                extToggle?.click?.();
-            }
-        }
         const target = document.getElementById('sd_character_reference_enabled');
         if (!(target instanceof Element)) return false;
         return externalFieldFocuser.focus(target, { highlightEl: target.closest('.checkbox_label') || target });
@@ -484,7 +465,6 @@ export async function initSettingsUi({
     // ---- declaration --------------------------------------------------------
 
     const noPreset = () => busy || !currentPreset();
-    const hasWorkbench = () => Boolean(getWorkbenchApi(context));
     const pendingLegacy = () => Array.isArray(settings.pendingCharacterDesignPrompts) && settings.pendingCharacterDesignPrompts.length > 0;
     const openStudio = () => {
         const workspace = getSdWorkspace();
@@ -548,12 +528,6 @@ export async function initSettingsUi({
                         describe: () => translate('Legacy character design prompts need review'),
                         run: () => openLegacyCharacterDesignMigrationDialog({ settings, context, onResolved: () => emitter.emit() }),
                     },
-                    {
-                        type: 'button',
-                        label: T('Iterate prompts with AI'),
-                        visibleWhen: hasWorkbench,
-                        run: () => getWorkbenchApi(context)?.open?.({ page: 'ai', ws: 'sd' }),
-                    },
                 ],
             },
             {
@@ -583,15 +557,6 @@ export async function initSettingsUi({
                             onCopied: (savedName) => {
                                 if (currentPreset() && !busy) store.set('preset.llm.llmPresetName', savedName);
                             },
-                        }),
-                    },
-                    {
-                        type: 'button',
-                        label: T('Derive from an existing preset'),
-                        visibleWhen: hasWorkbench,
-                        run: () => openPresetDerivation('jailbreak-only', {
-                            referencePreset: BUILTIN_PRESET_REFS.pluginOnly,
-                            workbench: getWorkbenchApi(context),
                         }),
                     },
                 ],
@@ -648,19 +613,6 @@ export async function initSettingsUi({
                 open: { subview: 'studio', chrome: 'focused' },
                 run: openStudio,
             },
-            {
-                id: 'sd-preset-pack',
-                label: () => translate('Preset pack', 'sd_pack_link_label'),
-                icon: 'box-archive',
-                run: () => {
-                    const wb = getWorkbenchApi(context);
-                    if (typeof wb?.openPresetPackModal === 'function') {
-                        return wb.openPresetPackModal({ kind: 'image' });
-                    }
-                    globalThis.toastr?.info?.(translate('Workbench is required to open the Preset Pack manager.', 'sd_pack_workbench_required'));
-                    return null;
-                },
-            },
         ],
         quickTiers: createIllustrationQuickTiers({
             context,
@@ -672,18 +624,9 @@ export async function initSettingsUi({
             currentPreset,
         }),
         hooks: (() => {
-            const wbHooks = createIllustrationWorkbenchHooks({
-                context,
-                settings,
-                onEnabledChange,
-                onFunctionToolChanged,
-                onChanged: () => emitter.emit(),
-            });
             return {
                 runPanelProducer: () => Boolean(settings.enabled),
                 wasConfiguredAtStartup: () => wasSdConfiguredAtStartup({ context, settings }),
-                backup: wbHooks.backup,
-                presetPack: wbHooks.presetPack,
                 aiSlots: [
                     {
                         id: 'sdIllustration',

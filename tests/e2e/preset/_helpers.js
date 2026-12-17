@@ -27,7 +27,7 @@ export function normalizeIterStudioSettings(dataRoot) {
     s.oai_settings = s.oai_settings || {};
     s.oai_settings.preset_settings_openai = 'Default';
     s.oai_settings.stream_openai = false;
-    for (const key of ['completion_preset_assistant', 'orchestrator', 'memory_graph', 'character_editor_assistant']) {
+    for (const key of []) {
         if (s.extension_settings?.[key]) {
             s.extension_settings[key].requestLlmPresetName = '';
             s.extension_settings[key].requestApiPresetName = '';

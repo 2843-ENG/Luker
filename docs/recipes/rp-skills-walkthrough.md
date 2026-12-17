@@ -45,6 +45,6 @@ Full UI walkthrough lives in [skill management](/features/skills/management).
 ## Related
 
 - [Skills overview](/features/skills/) — what a skill is, scopes, how agents read them
-- [Skills in the orchestrator](/features/orchestrator/skills) — making a skill visible to a particular agent
-- [AI Iteration for Orchestration](/features/orchestrator/iteration-studio) — full AI iteration capabilities
+- Skills in the orchestrator — making a skill visible to a particular agent
+- AI Iteration for Orchestration — full AI iteration capabilities
 - [Authoring skills](/features/skills/authoring) — SKILL.md format, frontmatter, multi-file

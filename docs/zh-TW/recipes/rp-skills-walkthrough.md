@@ -45,6 +45,6 @@ Skills 是提供給 Agent 的知識包。Director 派遣子代理時，會把「
 ## 相關
 
 - [Skills 概覽](/zh-TW/features/skills/) —— Skill 是什麼、作用域如何使用、agent 如何讀取
-- [Skills 整合](/zh-TW/features/orchestrator/skills) —— 讓 Skill 對某個 agent 可見
-- [編排 AI 迭代](/zh-TW/features/orchestrator/iteration-studio) —— 工作台 AI 迭代完整能力
+- Skills 整合 —— 讓 Skill 對某個 agent 可見
+- 編排 AI 迭代 —— 工作台 AI 迭代完整能力
 - [創作 Skill](/zh-TW/features/skills/authoring) —— SKILL.md 格式、frontmatter、多檔案

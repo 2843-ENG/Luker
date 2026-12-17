@@ -2687,7 +2687,7 @@ not a wall of unlabeled inputs.
 }
 /* ═════════════════════════════════════════════════════════════════════
    R · LIVE BEHAVIORAL SUMMARY CARDS (.luker-bsum*)
-   Shared across Lens/Workbench views (--lw-*) and classic ST drawers/
+   Shared across Lens views (--lw-*) and classic ST drawers/
    popups (--SmartTheme* fallbacks). Zero color-mix() on scrolling cards.
    ═════════════════════════════════════════════════════════════════════ */
 

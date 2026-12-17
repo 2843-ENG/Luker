@@ -4,14 +4,11 @@
 
 A reusable, in-memory run trace for any plugin that runs a multi-step LLM task. Plugins write rounds, streaming sections, tool calls, and token usage to a `RunStore` and attach that store to Luker's shared **Run Dock** (`attachDock`) — or mount a standalone `createRunPanel` instance.
 
-The shared Run Dock renders a rounded floating live window across desktop and narrow mobile (`<= 640px`) viewports—with configurable `small` or `large` default size, independent desktop/mobile drag persistence, and a draggable status pill when idle or collapsed—along with round cards, streaming sections, a Stop button, JSON trace export, and optional Inspect / AI diagnosis hooks into [Workbench](/development/extension-api/workbench).
+The shared Run Dock renders a rounded floating live window across desktop and narrow mobile (`<= 640px`) viewports—with configurable `small` or `large` default size, independent desktop/mobile drag persistence, and a draggable status pill when idle or collapsed—along with round cards, streaming sections, a Stop button, JSON trace export, and optional Inspect / AI diagnosis hooks.
 
 The shared layer lives in `public/scripts/run-panel/` and is exposed as `runPanel` on the Luker context. In-tree consumers:
 
-- Orchestrator — `public/scripts/extensions/orchestrator/lens/index.js`
-- Search Tools — `public/scripts/extensions/search-tools/run-panel.js`
-
-![Search agent run in the shared panel](/images/search-tools/run-panel.png)
+- Image Generation — `public/scripts/extensions/stable-diffusion/lens/views/run-view.js`
 
 ## Quick start (Shared Run Dock)
 
@@ -93,7 +90,7 @@ Listeners receive `{ type, ... }` payloads. Constants are exported from `run-pan
 | `resetRunDockPosition()` | Clear saved desktop and mobile dock/pill coordinates and saved desktop size for the signed-in account. |
 | `subscribeRunDockPrefs(listener)` | Subscribe to Run Dock preference changes; returns an unsubscribe function. |
 
-Users control **Open automatically on run** and **Run panel default size** (`Small window` / `Large window`) from the dock menu, Search Tools settings, Orchestrator settings, or Workbench **Settings → Window** (auto-open is enabled by default; when turned off, non-quiet runs show the compact status pill instead of expanding automatically).
+Users control **Open automatically on run** and **Run panel default size** (`Small window` / `Large window`) from the dock menu or Image Generation settings (auto-open is enabled by default; when turned off, non-quiet runs show the compact status pill instead of expanding automatically).
 
 ## Standalone `createRunPanel` options
 
@@ -137,5 +134,3 @@ const { createRunStore, attachDock, openRunDock } = Luker.getContext().runPanel;
 
 ## Reference consumers
 
-- Orchestrator attaches its `RunStore` to the shared Run Dock in `public/scripts/extensions/orchestrator/lens/index.js`, wiring **Inspect run** to Workbench (`ws: 'orch', subview: 'run'`) and **AI diagnosis** to Workbench (`page: 'ai', ws: 'orch'`).
-- Search Tools attaches its `RunStore` to the shared Run Dock (`source: 'search'`) in `public/scripts/extensions/search-tools/run-panel.js`.

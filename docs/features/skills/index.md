@@ -109,4 +109,4 @@ Luker ships a set of roleplay Skills covering anti-formula writing, character vo
 
 - [Authoring Skills](/features/skills/authoring) — directory layout, frontmatter and body
 - [Managing Skills](/features/skills/management) — install, import, edit and bundle
-- [Orchestrator integration](/features/skills/orchestrator-integration) — show specific Skills to specific agents
+- Orchestrator integration — show specific Skills to specific agents

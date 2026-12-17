@@ -101,7 +101,7 @@ export function buildIllustrationMainSummary(state = {}) {
             ? {
                 role: translate('Trigger'),
                 tone: 'off',
-                template: translate('${enabled} — chat auto/manual illustration and prompt tag stripping are inactive. Workbench Studio still uses ${preset} via ${apiPresetName} + ${llmPresetName} and the queue below.'),
+                template: translate('${enabled} — chat auto/manual illustration and prompt tag stripping are inactive. Image Studio still uses ${preset} via ${apiPresetName} + ${llmPresetName} and the queue below.'),
                 tokens: {
                     enabled: {
                         field: 'enabled',
@@ -116,7 +116,7 @@ export function buildIllustrationMainSummary(state = {}) {
             : {
                 role: translate('Trigger'),
                 tone: 'off',
-                template: translate('${enabled} — chat auto/manual illustration and prompt tag stripping are inactive. Workbench Studio still uses ${preset} and the queue below.'),
+                template: translate('${enabled} — chat auto/manual illustration and prompt tag stripping are inactive. Image Studio still uses ${preset} and the queue below.'),
                 tokens: {
                     enabled: {
                         field: 'enabled',
@@ -179,7 +179,7 @@ export function buildIllustrationMainSummary(state = {}) {
     if (!hasPreset) {
         warnings.push({
             severity: 'danger',
-            template: translate('No ${preset} is selected — chat illustration and Workbench Studio cannot generate prompts until a preset exists.'),
+            template: translate('No ${preset} is selected — chat illustration and Image Studio cannot generate prompts until a preset exists.'),
             tokens: {
                 preset: {
                     field: 'preset',
@@ -273,7 +273,7 @@ export function buildIllustrationProfileAgentSummary(state = {}) {
     const chatTriggerRow = characterReferenceEnabled
         ? {
             role: translate('Chat trigger'),
-            template: translate('Active during chat illustration when ${characterReferenceEnabled} in Image Generation settings — also runnable manually in Workbench.'),
+            template: translate('Active during chat illustration when ${characterReferenceEnabled} in Image Generation settings — also runnable manually in Image Studio.'),
             tokens: {
                 characterReferenceEnabled: charRefToken,
             },
@@ -281,7 +281,7 @@ export function buildIllustrationProfileAgentSummary(state = {}) {
         : {
             role: translate('Chat trigger'),
             tone: 'off',
-            template: translate('Skipped during chat illustration while ${characterReferenceEnabled} in Image Generation settings. Still runnable manually in Workbench.'),
+            template: translate('Skipped during chat illustration while ${characterReferenceEnabled} in Image Generation settings. Still runnable manually in Image Studio.'),
             tokens: {
                 characterReferenceEnabled: charRefToken,
             },

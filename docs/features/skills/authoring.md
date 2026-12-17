@@ -8,7 +8,7 @@ This page covers the directory conventions, frontmatter fields, body structure, 
 
 You do not have to write everything by hand:
 
-- **Let AI draft it**: describe the result in [AI Iteration](/features/orchestrator/iteration-studio#authoring-skills-via-iter-studio). It drafts `SKILL.md`, installs it, and attaches it to the right agents when you ask.
+- **Let AI draft it**: describe the result in AI Iteration. It drafts `SKILL.md`, installs it, and attaches it to the right agents when you ask.
 - **Write it yourself**: create it in the [Skill management panel](/features/skills/management) when you want full control over wording and structure.
 
 ## Directory layout
@@ -122,5 +122,5 @@ On install or save, Luker checks that frontmatter parses, the name matches the d
 
 - [Skills overview](/features/skills/) — what Skills are, scopes and visibility
 - [Managing Skills](/features/skills/management) — install, import, export, move scopes
-- [Orchestrator integration](/features/skills/orchestrator-integration) — attach a Skill to specific agents
+- Orchestrator integration — attach a Skill to specific agents
 - [Skill extension API](/development/extension-api/skills) — developer interface

@@ -98,30 +98,6 @@ handle.unregister();
 
 `placement` and `pluginLanes` select message targets. `markdownOnly` and `promptOnly` select ephemeral views. The two groups are independent: a rule can combine them, and each selected option adds only its own pass. Runtime scripts run after the persisted rules of every scope.
 
-## Search Tools API
-
-The search plugin publishes a cross-extension service via `context.registerExtensionApi('search-tools', ...)` and also exposes `Luker.searchTools` for function-calling tool metadata:
-
-```js
-const searchApi = Luker.getContext().getExtensionApi('search-tools');
-if (searchApi) {
-  const caps = searchApi.getActiveProviderCapabilities();
-  const webResults = await searchApi.search({ query: 'character setting' });
-  if (caps.supportsImageSearch) {
-    const images = await searchApi.searchImages({ query: 'character reference sheet' });
-  }
-  const pageImages = await searchApi.extractPageImages({ url: 'https://example.com/wiki/Character' });
-}
-
-if (globalThis?.Luker?.searchTools) {
-  const toolNames = Luker.searchTools.toolNames;
-  const toolDefs = Luker.searchTools.getToolDefs();
-  const isSearchTool = Luker.searchTools.isToolName('luker_web_image_search');
-}
-```
-
-See [Search Tools](/features/search-tools) and [Image Generation API](/development/extension-api/image-generation) for full method signatures.
-
 ## Inter-Extension Communication
 
 ### registerExtensionApi
@@ -148,9 +124,8 @@ Retrieves an API object registered by another extension. Returns `undefined` if 
 
 ### Typical Usage
 
-The most common use case is decoupling: one extension provides a capability, another consumes it, without a hard-coded import dependency. For example, CardApp Studio exposes its editor API via `registerExtensionApi`, and other extensions can call it directly once Studio is ready.
+The most common use case is decoupling: one extension provides a capability, another consumes it, without a hard-coded import dependency. CardApp exposes its runtime API via `registerExtensionApi`, and other extensions can call it directly once CardApp is ready.
 
-The orchestrator extension follows the same convention — it publishes `'orchestrator'` with `registerOrchestrationTool` / `unregisterOrchestrationTool` / `listExtensionTools` (and SillyTavern-bridge helpers) so any other extension can contribute tools that orchestration agents can call. See [Orchestrator Tools API](./orchestrator-tools.md).
 
 ## Event System
 

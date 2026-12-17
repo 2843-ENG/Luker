@@ -1,6 +1,6 @@
 # What is Luker
 
-Luker is a deeply refactored roleplay chat platform based on [SillyTavern](https://github.com/SillyTavern/SillyTavern). It keeps compatibility with SillyTavern's character cards, data formats and extensions, and adds Memory Graph, multi-agent orchestration, CardApp and other subsystems. This page explains who Luker is for and what each subsystem solves.
+Luker is a deeply refactored roleplay chat platform based on [SillyTavern](https://github.com/SillyTavern/SillyTavern). It keeps compatibility with SillyTavern's character cards, data formats and extensions, and adds CardApp and other subsystems. This page explains who Luker is for and what each subsystem solves.
 
 Luker is fully compatible with SillyTavern data — character cards, world info, and presets can be used directly with zero migration cost. If you decide to stop using Luker, you can downgrade back to SillyTavern at any time without data loss.
 
@@ -20,51 +20,15 @@ Luker provides richer infrastructure for plugin developers: character/preset sta
 
 ### Built-in Professional Tooling
 
-Luker ships with several professional tools designed for roleplay scenarios — Memory Graph, multi-agent orchestration, character card editing assistant, search plugins, and more — all ready to use out of the box without installing third-party extensions.
+Luker ships with several professional tools designed for roleplay scenarios — CardApp, TTS NPC dialogue attribution, function call runtime, and more — all ready to use out of the box without installing third-party extensions.
 
 ## Core Features Overview
 
-### Workbench
-
-Luker's unified workspace (`Alt+W`, wand menu → **Workbench**, or the corner entry pill) brings together prompt token breakdowns, local health suggestions, read-only diagnostic Q&A, embedded Memory Graph and Orchestrator views, and AI-assisted editing for presets, character cards, world books, memory structures, and orchestration profiles—with diff review and per-change undo.
-
-→ [Workbench Documentation](/features/workbench)
-
-### Memory Graph
-
-A character memory system built on a knowledge graph. Events, characters, locations, and plotlines from roleplay sessions are distilled into typed nodes connected to each other. Before a reply is written, a recall pass finds the nodes most relevant to the current scene and injects them into the creative context — when the protagonist returns to a place they visited earlier, an early character who has long been off-stage is recalled. Recall methods include: **LLM Recall** (the default — the model selects relevant nodes from the store, with multi-round exploration) and **RAG Recall** (vector retrieval and reranking). Extraction runs on its own after a reply, either through the built-in pipeline or through an orchestrator sub-agent.
-
-→ [Memory Graph Documentation](/features/memory-graph)
-
-### Orchestrator
-
-Before the creative LLM generates a response, a team of agents plans the scene: one distills the recent context, another drafts what this turn should accomplish, a reviewer checks the plan, and the result is packaged into a short briefing for the writer. Execution modes are available: **Spec** (a fixed stage sequence, the default), **Single Agent**, **Agenda** (a planner dispatches agents through tool calls), **Loop** (one agent runs an iterative tool loop until it finalizes), and **Director** (a main agent and a sub-agent team explore the context and draft the message body). All agent actions stream live into the **Run panel** dock and are recorded in **Workbench → Orchestration**. Orchestration configurations can be bound to character cards and imported/exported along with them.
-
-→ [Orchestrator Documentation](/features/orchestrator/)
-
 ### Skills
 
-Reusable knowledge packs that agents read on demand, instead of one giant system prompt. Skills support the Anthropic Claude Skills format. The default Director profile ships with bundled skills, and skills can travel with a character card or a preset, so distributing a card distributes the writing rules that make it work.
+Reusable knowledge packs that agents read on demand, instead of one giant system prompt. Skills support the Anthropic Claude Skills format. Skills can travel with a character card or a preset, so distributing a card distributes the writing rules that make it work.
 
 → [Skills Documentation](/features/skills/)
-
-### Character Card Editing Assistant (CEA / CardApp Studio)
-
-An AI-assisted character card editing tool with an integrated code editor. Edit character cards and bound world books directly inside **Workbench → AI iteration**, or use the standalone popup and **CardApp Studio** IDE with file tree, live preview, and version history. When you replace or update a card, it detects world info changes and offers to import the new book, keep the old one, or merge them with AI help.
-
-→ [CEA Overview](/features/card-editor/)　·　[Popup](/features/card-editor/popup)　·　[CardApp Studio](/features/card-editor/studio)
-
-### Preset Assistant
-
-An AI assistant for chat completion presets. It reads the current preset's real values, explains what each parameter does, edits prompt entries as well as sampling values, and compares against a reference preset — returning changes as comparisons you approve. The same workflow covers presets whose downstream consumer is the orchestrator.
-
-→ [Preset Assistant Documentation](/features/preset-assistant)
-
-### Search Tools
-
-Provides web search capabilities for AI through the search service configured in the Search Tools plugin. It works as a callable tool for the creative LLM, or as a pre-request agent that automatically searches before generation and writes results into world info.
-
-→ [Search Tools Documentation](/features/search-tools)
 
 ### TTS NPC Dialogue Attribution
 
@@ -157,7 +121,7 @@ Luker maintains full data format compatibility with SillyTavern:
 | User Settings | ✅ Fully compatible |
 
 ::: info Bidirectional Migration
-You can migrate from SillyTavern to Luker at any time, and vice versa. Data generated by Luker-exclusive features (such as Memory Graph, orchestration configs, etc.) is stored in separate state files and won't affect SillyTavern's core data structures. However, it's still recommended to back up your data before migrating.
+You can migrate from SillyTavern to Luker at any time, and vice versa. Data generated by Luker-exclusive features is stored in separate state files and won't affect SillyTavern's core data structures. However, it's still recommended to back up your data before migrating.
 :::
 
 ## Next Steps

@@ -51,7 +51,7 @@ Skill 管理頂部包含分頁，並在**已安裝**工具列中提供匯入入�
 頂部的**安裝全部內建 Skills** 按鈕會安裝全部內建 Skill，並以內建版本覆蓋內容不同的本機副本。
 
 ::: warning 覆蓋操作不可合併
-**安裝全部內建 Skills** 會直接覆蓋同名本機副本。本機修改過 `event-summary-rules-zh` 時，安裝內建版本會取代本機修改。
+**安裝全部內建 Skills** 會直接覆蓋同名本機副本。本機修改過 `canon-scout-method-zh` 時，安裝內建版本會取代本機修改。
 :::
 
 ## 匯入
@@ -85,7 +85,7 @@ Skill 管理頂部包含分頁，並在**已安裝**工具列中提供匯入入�
 `SKILL.md` 可在編輯器中修改，不可從編輯器刪除；刪除整個 Skill 請使用行內**刪除**操作。
 
 ::: tip 用 AI 編輯 Skill
-[編排 AI 迭代](/zh-TW/features/orchestrator/iteration-studio#用工作台編寫-skill) 也能編寫與修改 Skill，直接描述變更即可透過相同安裝路徑起草，適用於新建或改寫已有 Skill。
+編排 AI 迭代 也能編寫與修改 Skill，直接描述變更即可透過相同安裝路徑起草，適用於新建或改寫已有 Skill。
 :::
 
 ## 嵌入匯出 —— 到預設和角色卡
@@ -146,6 +146,6 @@ Skill 與依賴它的預設或角色卡一同分發時最有價值。匯出預�
 
 - [Skills 概覽](/zh-TW/features/skills/) —— 介紹 Skill 的定義與作用域
 - [創作 Skill](/zh-TW/features/skills/authoring) —— 編寫自訂 Skill
-- [多智能體編排整合](/zh-TW/features/skills/orchestrator-integration) —— 在編排設定中繫結 Skill
+- 多智能體編排整合 —— 在編排設定中繫結 Skill
 - [Skill 擴充套件 API](/zh-TW/development/extension-api/skills) —— 透過擴充套件程式設計管理 Skill
-- [聊天補全預設助手](/zh-TW/features/preset-assistant) —— 派生 `-orchestrator` 預設並開啟對應預設作用域的 Skill 管理彈窗
+- 聊天補全預設助手 —— 派生 `-orchestrator` 預設並開啟對應預設作用域的 Skill 管理彈窗

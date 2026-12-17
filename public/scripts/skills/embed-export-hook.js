@@ -19,7 +19,6 @@
  */
 
 import { attachEmbeddedSkillsSource, packAndAttachSkillsForExport, removeEmbeddedSkillsSource } from './embed-export-helper.js';
-import { mergePackedSkillItems } from './packed-skill-items.js';
 import { escapeHtml as escHtml } from '../lib/html-escape.js';
 
 /**
@@ -80,161 +79,7 @@ export async function maybeAttachSkillsToPresetExport({ context, data, presetNam
     return false;
 }
 
-/**
- * Confirm-then-attach for orchestrator preset export. Bundles every skill
- * "active" for the preset — i.e. every skill any agent in the profile can
- * see once loaded — regardless of source scope (global / oai-preset /
- * orch-preset). Character-scope skills are intentionally excluded; they
- * belong to the character card and travel with it separately.
- *
- * The importer materializes all bundled skills into the destination
- * `orch-preset/<mode>/<name>` scope, so this flow doubles as a scope
- * migration: cross-scope references collapse into the preset scope on
- * import, which is what "export active skills as preset-scope" means to
- * the user.
- *
- * (mode, name) are read from `payload.mode` and `payload.name` — see
- * `buildPortablePayloadForMode` in the orchestrator main.js. Envelope-
- * level `.name` is stamped for all 4 modes; `payload.profile?.name` is
- * a defensive fallback for external tooling that only populates the
- * profile field.
- *
- * @param {object} opts
- * @param {object} opts.context - SillyTavern context
- * @param {object} opts.payload - the outgoing preset JSON payload
- *   (mutated in place when the user opts in)
- * @param {(s:string)=>string} [opts.t]
- * @returns {Promise<boolean>}
- */
-export async function maybeAttachSkillsToOrchPresetExport({ context, payload, t = (s) => s } = {}) {
-    if (!payload || typeof payload !== 'object') return false;
-    removeEmbeddedSkillsSource(payload);
-    if (!context || !context.skills) return false;
-
-    const mode = String(payload.mode || '').trim();
-    const name = String(payload.name || payload.profile?.name || '').trim();
-    if (!mode || !name) return false;
-    const targetScope = { kind: 'orch-preset', mode, name };
-
-    // Resolve every skill active for this preset across all source scopes.
-    // Delegates profile-walking + resolver invocation to the orchestrator
-    // plugin (via the extension-api boundary — core never imports from a
-    // plugin). Returns Map<scopeKey, {scope, names[]}>. Empty = no active
-    // skills / orchestrator plugin unavailable.
-    const orchApi = context.getExtensionApi
-        ? context.getExtensionApi('orchestrator')
-        : null;
-    if (!orchApi || typeof orchApi.collectResolvedSkillsForOrchPreset !== 'function') {
-        // Orchestrator plugin not loaded — fall back to the prior
-        // scope-local behavior so the export still bundles any skill
-        // that happens to live in orch-preset scope. This keeps the
-        // hook viable in dev/test contexts where the plugin isn't
-        // wired.
-        const legacyList = await context.skills.list({ scope: targetScope });
-        if (!Array.isArray(legacyList) || legacyList.length === 0) return false;
-        const ok = await confirmIncludeOrchPresetSkills({
-            context, t, list: legacyList, targetScope,
-        });
-        if (!ok) return false;
-        try {
-            const attached = await packAndAttachSkillsForExport({
-                context, targetScope, attachTo: payload,
-            });
-            if (attached) {
-                toast(
-                    t('Bundled ${0} skill(s) with this preset.').replace('${0}', String(legacyList.length)),
-                    'success',
-                );
-                return true;
-            }
-        } catch (e) {
-            // eslint-disable-next-line no-console
-            console.error('[embed-export-hook] orchestrator preset skills pack failed:', e);
-            toast(t('Failed to bundle skills with preset: ${0}').replace('${0}', e?.message || String(e)), 'error');
-        }
-        return false;
-    }
-    const byScope = await orchApi.collectResolvedSkillsForOrchPreset(payload);
-    if (!byScope || byScope.size === 0) return false;
-
-    // Flatten for the confirm popup (dedup by name across scopes for
-    // display, but keep the per-scope grouping for the actual pack).
-    const flatNames = new Set();
-    for (const { names } of byScope.values()) {
-        for (const n of names) flatNames.add(n);
-    }
-    if (flatNames.size === 0) return false;
-
-    const displayList = [...flatNames].sort().map(n => ({ name: n }));
-    const ok = await confirmIncludeOrchPresetSkills({ context, t, list: displayList, targetScope });
-    if (!ok) return false;
-
-    // Pack each source-scope group separately (server needs the source
-    // scope to read the skill files), then merge the resulting items[]
-    // into a single embed payload. Since embed items carry only the skill
-    // name (not their source scope), the importer will materialize them
-    // all into the destination orch-preset scope — this is exactly the
-    // "export active skills as preset-scope" behavior users expect.
-    //
-    // Cross-scope collisions (same skill name in more than one source
-    // scope) resolve in resolver-precedence order:
-    //   character > orch-preset > oai-preset > global
-    // character is excluded from packing, so precedence here is
-    //   orch-preset > preset > global
-    // (specialized > generic — matches runtime scope-merge semantics).
-    try {
-        const packedScopes = [];
-        let failedScopeCount = 0;
-        for (const { scope, names } of byScope.values()) {
-            if (!Array.isArray(names) || names.length === 0) continue;
-            if (!['global', 'preset', 'orch-preset'].includes(scope.kind)) continue;
-            let sub;
-            try {
-                sub = await context.skills.packForEmbed({ scope, names, mode: 'auto' });
-            } catch (e) {
-                // Missing / concurrently-deleted skills in a single scope
-                // shouldn't block the whole export — log loudly and continue so
-                // the remaining scopes still travel.
-                failedScopeCount += 1;
-                // eslint-disable-next-line no-console
-                console.error('[embed-export-hook] pack scope failed:',
-                    `${scope.kind}/${scope.name || scope.mode || ''}`,
-                    e);
-                continue;
-            }
-            packedScopes.push({ scope, payload: sub });
-        }
-        const finalItems = mergePackedSkillItems(packedScopes);
-        if (finalItems.length === 0) {
-            toast(t('No skills could be bundled with this preset.'), 'error');
-            return false;
-        }
-        const embedPayload = { version: 1, items: finalItems };
-        attachEmbeddedSkillsSource(payload, embedPayload);
-        if (failedScopeCount > 0) {
-            toast(
-                t('Bundled ${0} skill(s) with this preset, but ${1} scope(s) failed to bundle.')
-                    .replace('${0}', String(finalItems.length))
-                    .replace('${1}', String(failedScopeCount)),
-                'warning',
-            );
-        } else {
-            toast(
-                t('Bundled ${0} skill(s) with this preset.').replace('${0}', String(finalItems.length)),
-                'success',
-            );
-        }
-        return true;
-    } catch (e) {
-        // eslint-disable-next-line no-console
-        console.error('[embed-export-hook] orchestrator preset skills pack failed:', e);
-        toast(t('Failed to bundle skills with preset: ${0}').replace('${0}', e?.message || String(e)), 'error');
-    }
-    return false;
-}
-
-// One confirm popup for every export path: preset, orchestrator preset and
-// character card. Callers supply the question, an optional hint and the
+// One confirm popup for every export path: preset and character card. Callers supply the question, an optional hint and the
 // scope label shown above the skill list.
 async function confirmIncludeSkillsForScope({ context, t, list, question, hint = '', scopeLabel }) {
     if (!context.callGenericPopup || !context.POPUP_TYPE) return false;
@@ -256,17 +101,6 @@ async function confirmIncludeSkillsForScope({ context, t, list, question, hint =
         cancelButton: t('Skip'),
     });
     return isAffirmative(result);
-}
-
-function confirmIncludeOrchPresetSkills({ context, t, list, targetScope }) {
-    return confirmIncludeSkillsForScope({
-        context,
-        t,
-        list,
-        question: t('Include all skills active for this orchestrator preset in the export?'),
-        hint: t('Bundled skills will install into this preset\u2019s scope on import.'),
-        scopeLabel: t('Orchestrator preset ${0}: ${1}').replace('${0}', targetScope.mode).replace('${1}', targetScope.name),
-    });
 }
 
 function confirmIncludeSkills({ context, t, list, targetScope }) {

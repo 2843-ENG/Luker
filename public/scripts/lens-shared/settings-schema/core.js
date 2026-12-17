@@ -2,12 +2,10 @@
 //
 // Settings schema core (public, apiVersion 1).
 //
-// One declaration, two renderers: an extension writes a single settings
-// declaration (`SettingsDef`) and either registers it with the Workbench
-// (`getContext().getExtensionApi('workbench').registerSettings(def)`) or, when
-// that fails, renders it natively with `renderNativeSettings()` from
-// `./native.js`. Both renderers share the validation, state snapshot and
-// visibility logic in this file, so they always behave the same way.
+// One declaration, one renderer: an extension writes a single settings
+// declaration (`SettingsDef`) and renders it natively with
+// `renderNativeSettings()` from `./native.js`. Validation, state snapshot and
+// visibility logic live in this file.
 //
 // Nothing here touches the DOM or any extension's storage. Data stays owned by
 // the extension: every read and write goes through the declared `store`.
@@ -47,7 +45,7 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
  * @typedef {object} SettingsStore
- * The extension-owned data adapter. The Workbench never reads or writes the
+ * The extension-owned data adapter. The renderer never reads or writes the
  * extension's storage directly.
  * @property {(path: string) => any} get Reads the current value at a dotted path.
  * @property {(path: string, value: any) => (void|Promise<void>)} set Writes a value (the extension persists it and runs its own side effects).
@@ -81,7 +79,7 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
  * @property {(value: any) => string} [formatDisplay] For `number` / `slider`: formats the numeric input display string (e.g. `1.00`).
  * @property {(state: SettingsState) => boolean} [visibleWhen]
  * @property {(state: SettingsState) => boolean} [disabledWhen]
- * @property {boolean} [simple] Also shown in the Workbench Simple edition.
+ * @property {boolean} [simple] Also shown in the simple settings edition.
  * @property {SettingsOption[] | ((state: SettingsState) => SettingsOption[])} [options] For `segment` / `select` (optional override for `preset-ref` / `connection-profile`).
  * @property {number} [min]
  * @property {number} [max]
@@ -95,7 +93,7 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
  * @property {Text} [inheritLabel] For `preset-ref` with `builtin`: the empty value inherits from another slot, labelled with this text.
  * @property {(value: any) => any} [parse] Normalizes the control value before `store.set`.
  * @property {(ctx: { store: SettingsStore, state: SettingsState }) => (void|Promise<void>)} [run] For `button`.
- * @property {(host: HTMLElement, ctx: { store: SettingsStore, state: () => SettingsState, renderer: 'native'|'workbench' }) => (void | (() => void) | { update?: (state: SettingsState) => void, destroy?: () => void })} [mount] For `custom`.
+ * @property {(host: HTMLElement, ctx: { store: SettingsStore, state: () => SettingsState, renderer: 'native' }) => (void | (() => void) | { update?: (state: SettingsState) => void, destroy?: () => void })} [mount] For `custom`.
  */
 
 /**
@@ -116,9 +114,7 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
  * @property {string} [id]
  * @property {Text} label
  * @property {string} [icon]
- * @property {string} [workspace] Workbench workspace id to open (Workbench renderer).
- * @property {object} [open] Extra `workbench.open()` options merged with `{ ws: workspace }`.
- * @property {(ctx: { renderer: 'native'|'workbench' }) => any} [run] Used by the native renderer (and by the Workbench when no workspace is given).
+ * @property {(ctx: { renderer: 'native' }) => any} [run] Used by the native renderer.
  */
 
 /**
@@ -127,7 +123,7 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
  * @property {Text} label
  * @property {Text} [status] Plain-language status shown while this tier is active.
  * @property {boolean} [hidden] Applied and detected, but never offered as a choice.
- * @property {string[]} [requires] Ids of other declarations this tier relies on (the Workbench refuses the tier while one of them is missing or unhealthy).
+ * @property {string[]} [requires] Ids of other declarations this tier relies on.
  * @property {(store: SettingsStore) => (void|Promise<void>)} apply
  */
 
@@ -143,8 +139,8 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
  * @typedef {object} QuickTiers
- * Plain-language presets for the Workbench Simple edition, declared by the
- * extension so the Workbench never needs its internal setting keys.
+ * Plain-language presets for the simple settings edition, declared by the
+ * extension so the renderer never needs its internal setting keys.
  * @property {Text} [label]
  * @property {QuickTier[]} tiers At least two.
  * @property {(store: SettingsStore) => string} detect Current tier id, or `''` when the settings match none.
@@ -157,10 +153,8 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
  *   Writes back fields of a capture; a field whose value is `undefined` is removed / reset.
  * @property {(store: SettingsStore) => { ok: boolean, missing: string[] }} [check] Self check: are the settings the tiers rely on present?
  * @property {(store: SettingsStore) => { id: string, text: Text, tone?: 'warn'|'bad', action?: { label: Text, run: () => any } }[]} [alerts]
- * @property {(store: SettingsStore) => boolean} [needsFunctionCalling] Whether the current settings rely on Chat Completion Function Calling (the Workbench turns it on after applying a tier and warns while it is off).
+ * @property {(store: SettingsStore) => boolean} [needsFunctionCalling] Whether the current settings rely on Chat Completion Function Calling (the renderer turns it on after applying a tier and warns while it is off).
  * @property {Text} [help] Plain-language explanation for the `?` popup.
- * @property {Text} [openLabel] Label of the button that opens the extension's Workbench workspace.
- * @property {QuickAction[]} [actions] Extra one-shot operations the Workbench Ask assistant may propose.
  */
 
 /**
@@ -183,14 +177,12 @@ const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
  * @property {string} [tone]
  * @property {number} [order]
  * @property {boolean} [advanced] Only offered in the Advanced edition's feature switches.
- * @property {string} [workspace] Id of the extension's Workbench workspace.
  * @property {SettingsStore} store
  * @property {{ key?: string, label: Text, get?: (store: SettingsStore) => boolean, set?: (store: SettingsStore, value: boolean) => (void|Promise<void>) }} [master]
  * @property {(state: SettingsState) => string} [status] One-line live status for the title row.
  * @property {SettingsGroup[]} groups
  * @property {SettingsLink[]} [links]
  * @property {QuickTiers} [quickTiers]
- * @property {Record<string, any>} [hooks] Optional Workbench integration hooks (see the Workbench API docs).
  */
 
 const isFn = (v) => typeof v === 'function';
@@ -824,7 +816,7 @@ export function subscribeContextCatalogEvents(listener, { onSettingsUpdated = nu
 
 /**
  * Binds text / number / textarea controls with save-failure draft retention and
- * same-value retry across both native and Workbench settings renderers.
+ * same-value retry in the native settings renderer.
  *
  * State transitions:
  * - `failedDraft`: `commitRaw` threw/returned false; unrelated `SETTINGS_UPDATED`

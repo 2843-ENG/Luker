@@ -16,7 +16,6 @@ import { createStudioSessionStore } from '../lens/studio-store.js';
 import { getSdWorkspace, initSdLens } from '../lens/index.js';
 import { openWorkspaceInPopup } from '../../../lens-shared/workspace-popup.js';
 import { attachImageActivityDock, getImageActivityStore } from '../activity.js';
-import { getWorkbenchApi } from '../../../lens-shared/workbench-api.js';
 import { saveSettingsChecked } from '../../../lens-shared/model/patch.js';
 
 let activeIllustrationErrorToast = null;
@@ -223,33 +222,21 @@ export async function initIllustration(bridge) {
         });
     }
 
-    const openWorkbenchStudio = () => {
-        const liveCtx = getContext() || context;
-        const workbench = getWorkbenchApi(liveCtx);
-        if (typeof workbench?.open === 'function') {
-            void workbench.open({
-                ws: 'sd',
-                subview: 'studio',
-                ...(workbench.getUiMode?.() === 'simple' ? { chrome: 'focused' } : {}),
-            });
-            return;
-        }
+    const openStudio = () => {
         const workspace = getSdWorkspace();
         if (workspace) openWorkspaceInPopup(workspace, { opts: { subview: 'studio' }, title: t`Image Generation` });
     };
 
-    const studioButton = $('#sd_open_workbench_studio');
-    studioButton.off('click.sdWorkbench').on('click.sdWorkbench', openWorkbenchStudio);
-    if (!getWorkbenchApi(context)) {
-        studioButton.find('span').text(translate('Image Studio', 'sd_illustration_open_studio'));
-        $('#sd_comfy_iterate_workflow').hide();
-    }
+    const studioButton = $('#sd_open_studio');
+    studioButton.off('click.sdStudio').on('click.sdStudio', openStudio);
+    studioButton.find('span').text(translate('Image Studio', 'sd_illustration_open_studio'));
+    $('#sd_comfy_iterate_workflow').hide();
 
     await initMenus({
         settings,
         onGenerateLast: () => { void pipeline.runForLastAssistantMessage(); },
         onGenerateMessage: messageId => { void pipeline.runForMessage({ messageId, source: 'manual' }); },
-        onOpenStudio: openWorkbenchStudio,
+        onOpenStudio: openStudio,
     });
 
     actions = initIllustrationActions({

@@ -2,7 +2,7 @@
 
 `context.iterationLibrary` 为 AI 驱动的迭代式编辑界面提供共享基础设施：LLM 工具调用 runner、消息与 diff 渲染、全屏对比浮层、用于审阅修改提案的 ProposalBus，以及与具体插件解耦的世界书、技能、预设和上下文检索工具集。
 
-如需将可迭代编辑的目标直接接入 Luker 统一的**工作台 → AI 迭代**标签页，请通过 [`getExtensionApi('workbench').registerIterateTarget`](/zh-CN/development/extension-api/workbench#注册-ai-迭代目标) 注册 `IterateTarget`。插件自行管理独立弹窗或全屏开发环境如 CardApp Studio 时，直接调用 `context.iterationLibrary`。
+如需将可迭代编辑的目标直接接入 Luker 统一的**工作台 → AI 迭代**标签页，请通过 `getExtensionApi('workbench').registerIterateTarget` 注册 `IterateTarget`。插件自行管理独立弹窗或全屏开发环境如 CardApp Studio 时，直接调用 `context.iterationLibrary`。
 
 ## 接入方式
 
@@ -363,5 +363,5 @@ Layer 1 模块 `/scripts/iteration-library/proposal-bus/targets/lorebook-entry.j
 
 ## 相关页面
 
-- [工作台 API](/zh-CN/development/extension-api/workbench) —— 向工作台注册 AI 迭代目标
+- 工作台 API —— 向工作台注册 AI 迭代目标
 - [Edits 库](/zh-CN/development/extension-api/edits-lib) —— 基于 op 的补丁引擎与冲突解决

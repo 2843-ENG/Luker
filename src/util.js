@@ -23,7 +23,6 @@ import { LOG_LEVELS, CHAT_COMPLETION_SOURCES, MEDIA_REQUEST_TYPE } from './const
 import { serverDirectory } from './server-directory.js';
 import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { isFirefox } from './express-common.js';
-import { checkForUpdates, detectNpmGlobalPrefix, resolveGitRemoteAndDefaultBranch } from './updater.js';
 import { compareSemver } from './semver.js';
 import { parseNpmDevVersion } from '../public/scripts/util/version-display.js';
 
@@ -170,10 +169,6 @@ export function getBasicAuthHeader(auth) {
     return `Basic ${encoded}`;
 }
 
-export function isUpdateCheckDisabled() {
-    return getConfigValue('disableUpdateCheck', false, 'boolean');
-}
-
 const SEMVER_TAG_RE = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 /**
@@ -253,7 +248,6 @@ export function resolveBuildMetadata(dir = serverDirectory) {
  * Also returns the agent string for the Horde API.
  * `pkgVersion` keeps the SillyTavern contract third-party code reads from /version: it is the
  * SillyTavern compatibility version, not the fork version. The fork version is `lukerVersion`.
- * Performs only local reads; use checkRemoteVersion() for the upstream tag comparison.
  * Does not read config.yaml, so it is safe to call before setConfigFilePath(), e.g. from webpack.config.js.
  * @param {{ baseDir?: string, env?: NodeJS.ProcessEnv, isDockerRuntime?: boolean }} [options]
  * @returns {Promise<{agent: string, compatAgent: string, stCompatVersion: string, pkgVersion: string, lukerVersion: string, packageName: string | null, gitRevision: string | null, gitBranch: string | null, commitDate: string | null, isDocker: boolean, isNpmPackage: boolean, isGitRepo: boolean, gitTag: string | null, defaultBranch: string | null, gitManageable: boolean, deploymentKind: 'docker' | 'git' | 'npm' | 'packaged'}>} Version info object
@@ -309,15 +303,7 @@ export async function getVersion({ baseDir = serverDirectory, env = process.env,
                     gitTag = null;
                 }
 
-                try {
-                    const resolvedGit = await resolveGitRemoteAndDefaultBranch(git, {
-                        currentBranch: gitBranch,
-                        repositoryField: pkgJson?.repository,
-                    });
-                    defaultBranch = resolvedGit.defaultBranch;
-                } catch {
-                    defaultBranch = 'release';
-                }
+                defaultBranch = 'release';
             }
         }
     } catch {
@@ -349,7 +335,7 @@ export async function getVersion({ baseDir = serverDirectory, env = process.env,
     const compatAgent = `Luker:${stCompatVersion}:Cohee#1207`;
     const isNpmPackage = !isDockerRuntime
         && !isGitRepo
-        && (Boolean(detectNpmGlobalPrefix(baseDir, packageName)) || globalThis.FORCE_GLOBAL_MODE === true);
+        && globalThis.FORCE_GLOBAL_MODE === true;
     const gitManageable = !isDockerRuntime && isGitRepo;
     const deploymentKind = isDockerRuntime
         ? 'docker'
@@ -376,51 +362,6 @@ export async function getVersion({ baseDir = serverDirectory, env = process.env,
         defaultBranch,
         gitManageable,
         deploymentKind,
-    };
-}
-
-/**
- * Checks the newest published release and determines if an update is available.
- * Returns immediately, without touching the network, when the check is disabled via
- * the disableUpdateCheck configuration key or its LUKER_ / SILLYTAVERN_ environment
- * override. A failed probe resolves to a failure marker instead of rejecting.
- * @param {{ includePrerelease?: boolean, ring?: 'release' | 'prerelease' | 'dev' }} [options]
- * @returns {Promise<{isLatest: boolean, updateCheckDisabled?: boolean, updateCheckFailed?: boolean, updateCheckError?: string, tagName?: string, htmlUrl?: string}>} Update info
- */
-export async function checkRemoteVersion({ includePrerelease = false, ring = undefined } = {}) {
-    if (isUpdateCheckDisabled()) {
-        return { isLatest: true, updateCheckDisabled: true };
-    }
-
-    const versionInfo = await getVersion();
-    const resolvedRing = ring ?? (includePrerelease ? 'prerelease' : 'release');
-    const result = await checkForUpdates({
-        ring: resolvedRing,
-        manual: false,
-        versionInfo,
-        updateCheckDisabled: false,
-    });
-
-    if (result.updateCheckDisabled) {
-        return { isLatest: true, updateCheckDisabled: true };
-    }
-
-    if (result.updateCheckFailed) {
-        return {
-            isLatest: true,
-            updateCheckFailed: true,
-            updateCheckError: result.updateCheckError,
-        };
-    }
-
-    if (!result.target?.tagName) {
-        return { isLatest: result.isLatest };
-    }
-
-    return {
-        isLatest: result.isLatest,
-        tagName: result.target.tagName,
-        ...(result.target.htmlUrl ? { htmlUrl: result.target.htmlUrl } : {}),
     };
 }
 

@@ -122,47 +122,8 @@ const zhCNSidebar = [
   {
   text: '独有功能',
   items: [
-  { text: '工作台', link: '/zh-CN/features/workbench' },
-  { text: '记忆图', link: '/zh-CN/features/memory-graph' },
-  {
-    text: '多Agent编排',
-    collapsed: false,
-    items: [
-      { text: '概览', link: '/zh-CN/features/orchestrator/' },
-      { text: 'Spec 模式', link: '/zh-CN/features/orchestrator/spec' },
-      { text: '单 Agent 模式', link: '/zh-CN/features/orchestrator/single' },
-      { text: 'Agenda 模式', link: '/zh-CN/features/orchestrator/agenda' },
-      { text: 'Loop 模式', link: '/zh-CN/features/orchestrator/loop' },
-      { text: '导演模式', link: '/zh-CN/features/orchestrator/director' },
-      { text: '预设', link: '/zh-CN/features/orchestrator/presets' },
-      { text: 'AI 迭代', link: '/zh-CN/features/orchestrator/iteration-studio' },
-      { text: 'Skills 集成', link: '/zh-CN/features/orchestrator/skills' },
-      { text: '笔记', link: '/zh-CN/features/orchestrator/notes' },
-      { text: '自定义工具', link: '/zh-CN/features/orchestrator/custom-tools' },
-    ],
-  },
-  {
-    text: '角色卡编辑助手',
-    collapsed: false,
-    items: [
-      { text: '概览', link: '/zh-CN/features/card-editor/' },
-      {
-        text: '从零写一个 CardApp',
-        collapsed: true,
-        items: [
-          { text: '概览', link: '/zh-CN/features/card-editor/walkthrough/' },
-          { text: '异世界生存日志', link: '/zh-CN/features/card-editor/walkthrough/isekai' },
-          { text: '维多利亚案宗', link: '/zh-CN/features/card-editor/walkthrough/victorian' },
-        ],
-      },
-      { text: '工作台卡片编辑', link: '/zh-CN/features/card-editor/popup' },
-      { text: 'CardApp Studio', link: '/zh-CN/features/card-editor/studio' },
-    ],
-  },
-  { text: '搜索插件', link: '/zh-CN/features/search-tools' },
   { text: '图像生成与 AI 插图', link: '/zh-CN/features/image-generation' },
   { text: '存储审查', link: '/zh-CN/features/storage-inspector' },
-  { text: '补全预设助手', link: '/zh-CN/features/preset-assistant' },
   { text: '逐楼层变量', link: '/zh-CN/features/variable-op-log' },
   { text: 'CardApp', link: '/zh-CN/features/cardapp' },
   { text: '状态系统', link: '/zh-CN/features/state-system' },
@@ -182,7 +143,6 @@ const zhCNSidebar = [
           { text: '概览', link: '/zh-CN/features/skills/' },
           { text: '创作', link: '/zh-CN/features/skills/authoring' },
           { text: '管理', link: '/zh-CN/features/skills/management' },
-          { text: '编排器集成', link: '/zh-CN/features/skills/orchestrator-integration' },
         ],
       },
       { text: '主题系统', link: '/zh-CN/features/themes' },
@@ -192,9 +152,7 @@ const zhCNSidebar = [
   {
   text: '实战指南',
   items: [
-  { text: '多Agent上手：预设、记忆图、网络搜索', link: '/zh-CN/recipes/agent-onboarding' },
   { text: '用 skills 调教 RP 输出', link: '/zh-CN/recipes/rp-skills-walkthrough' },
-  { text: '给一张角色卡做专属编排', link: '/zh-CN/recipes/card-customization-walkthrough' },
   ],
   },
   {
@@ -219,13 +177,10 @@ const zhCNSidebar = [
               { text: 'UI 与弹窗', link: '/zh-CN/development/extension-api/ui-and-popups' },
               { text: '插件集成', link: '/zh-CN/development/extension-api/plugin-integration' },
               { text: '底层端点', link: '/zh-CN/development/extension-api/low-level-endpoints' },
-              { text: '记忆图只读 API', link: '/zh-CN/development/extension-api/memory-graph' },
               { text: 'Edits 库', link: '/zh-CN/development/extension-api/edits-lib' },
-              { text: '工作台 API', link: '/zh-CN/development/extension-api/workbench' },
               { text: '预设包协议规范', link: '/zh-CN/development/extension-api/preset-pack-spec' },
               { text: '迭代工具库', link: '/zh-CN/development/extension-api/iteration-studio' },
               { text: '运行面板', link: '/zh-CN/development/extension-api/run-panel' },
-              { text: '编排器工具 API', link: '/zh-CN/development/extension-api/orchestrator-tools' },
               { text: '技能', link: '/zh-CN/development/extension-api/skills' },
               { text: '角色卡替换流程', link: '/zh-CN/development/extension-api/character-replace-flow' },
             ],
@@ -294,47 +249,8 @@ const zhTWSidebar = [
   {
     text: '獨有功能',
     items: [
-      { text: '工作台', link: '/zh-TW/features/workbench' },
-      { text: '記憶圖', link: '/zh-TW/features/memory-graph' },
-      {
-        text: '多Agent編排',
-        collapsed: false,
-        items: [
-          { text: '概覽', link: '/zh-TW/features/orchestrator/' },
-          { text: 'Spec 模式', link: '/zh-TW/features/orchestrator/spec' },
-          { text: '單 Agent 模式', link: '/zh-TW/features/orchestrator/single' },
-          { text: 'Agenda 模式', link: '/zh-TW/features/orchestrator/agenda' },
-          { text: 'Loop 模式', link: '/zh-TW/features/orchestrator/loop' },
-          { text: '導演模式', link: '/zh-TW/features/orchestrator/director' },
-          { text: '預設', link: '/zh-TW/features/orchestrator/presets' },
-          { text: 'AI 迭代', link: '/zh-TW/features/orchestrator/iteration-studio' },
-          { text: 'Skills 整合', link: '/zh-TW/features/orchestrator/skills' },
-          { text: '便箋', link: '/zh-TW/features/orchestrator/notes' },
-          { text: '自訂工具', link: '/zh-TW/features/orchestrator/custom-tools' },
-        ],
-      },
-      {
-        text: '角色卡編輯助手',
-        collapsed: false,
-        items: [
-          { text: '概覽', link: '/zh-TW/features/card-editor/' },
-          {
-            text: '從零寫一個 CardApp',
-            collapsed: true,
-            items: [
-              { text: '概覽', link: '/zh-TW/features/card-editor/walkthrough/' },
-              { text: '異世界生存日誌', link: '/zh-TW/features/card-editor/walkthrough/isekai' },
-              { text: '維多利亞案宗', link: '/zh-TW/features/card-editor/walkthrough/victorian' },
-            ],
-          },
-          { text: '工作台卡片編輯', link: '/zh-TW/features/card-editor/popup' },
-          { text: 'CardApp Studio', link: '/zh-TW/features/card-editor/studio' },
-        ],
-      },
-      { text: '搜尋外掛', link: '/zh-TW/features/search-tools' },
       { text: '圖像生成與 AI 插圖', link: '/zh-TW/features/image-generation' },
       { text: '儲存審查', link: '/zh-TW/features/storage-inspector' },
-      { text: '補全預設助手', link: '/zh-TW/features/preset-assistant' },
       { text: '逐樓層變數', link: '/zh-TW/features/variable-op-log' },
       { text: 'CardApp', link: '/zh-TW/features/cardapp' },
       { text: '狀態系統', link: '/zh-TW/features/state-system' },
@@ -354,7 +270,6 @@ const zhTWSidebar = [
           { text: '概覽', link: '/zh-TW/features/skills/' },
           { text: '創作', link: '/zh-TW/features/skills/authoring' },
           { text: '管理', link: '/zh-TW/features/skills/management' },
-          { text: '編排器整合', link: '/zh-TW/features/skills/orchestrator-integration' },
         ],
       },
       { text: '主題系統', link: '/zh-TW/features/themes' },
@@ -364,9 +279,7 @@ const zhTWSidebar = [
   {
     text: '實戰指南',
     items: [
-      { text: '多Agent上手：預設、記憶圖、網路搜尋', link: '/zh-TW/recipes/agent-onboarding' },
       { text: '用 skills 調教 RP 輸出', link: '/zh-TW/recipes/rp-skills-walkthrough' },
-      { text: '給一張角色卡做專屬編排', link: '/zh-TW/recipes/card-customization-walkthrough' },
     ],
   },
   {
@@ -391,13 +304,10 @@ const zhTWSidebar = [
                   { text: 'UI 與彈窗', link: '/zh-TW/development/extension-api/ui-and-popups' },
                   { text: '外掛整合', link: '/zh-TW/development/extension-api/plugin-integration' },
                   { text: '底層端點', link: '/zh-TW/development/extension-api/low-level-endpoints' },
-                  { text: '記憶圖唯讀 API', link: '/zh-TW/development/extension-api/memory-graph' },
                   { text: 'Edits 函式庫', link: '/zh-TW/development/extension-api/edits-lib' },
-                  { text: '工作台 API', link: '/zh-TW/development/extension-api/workbench' },
                   { text: '預設包協定規範', link: '/zh-TW/development/extension-api/preset-pack-spec' },
                   { text: '迭代工具函式庫', link: '/zh-TW/development/extension-api/iteration-studio' },
                   { text: '執行面板', link: '/zh-TW/development/extension-api/run-panel' },
-                  { text: '編排器工具 API', link: '/zh-TW/development/extension-api/orchestrator-tools' },
                   { text: '技能', link: '/zh-TW/development/extension-api/skills' },
                   { text: '角色卡取代流程', link: '/zh-TW/development/extension-api/character-replace-flow' },
                 ],
@@ -466,47 +376,8 @@ const enSidebar = [
   {
     text: 'Unique Features',
     items: [
-      { text: 'Workbench', link: '/features/workbench' },
-      { text: 'Memory Graph', link: '/features/memory-graph' },
-      {
-        text: 'Multi-Agent Orchestrator',
-        collapsed: false,
-        items: [
-          { text: 'Overview', link: '/features/orchestrator/' },
-          { text: 'Spec Mode', link: '/features/orchestrator/spec' },
-          { text: 'Single Agent Mode', link: '/features/orchestrator/single' },
-          { text: 'Agenda Mode', link: '/features/orchestrator/agenda' },
-          { text: 'Loop Mode', link: '/features/orchestrator/loop' },
-          { text: 'Director Mode', link: '/features/orchestrator/director' },
-          { text: 'Presets', link: '/features/orchestrator/presets' },
-          { text: 'AI Iteration', link: '/features/orchestrator/iteration-studio' },
-          { text: 'Skills', link: '/features/orchestrator/skills' },
-          { text: 'Notes', link: '/features/orchestrator/notes' },
-          { text: 'Custom Tools', link: '/features/orchestrator/custom-tools' },
-        ],
-      },
-      {
-        text: 'Card Editor Assistant',
-        collapsed: false,
-        items: [
-          { text: 'Overview', link: '/features/card-editor/' },
-          {
-            text: 'Build a CardApp from Scratch',
-            collapsed: true,
-            items: [
-              { text: 'Overview', link: '/features/card-editor/walkthrough/' },
-              { text: 'Isekai Survival Log', link: '/features/card-editor/walkthrough/isekai' },
-              { text: 'Victorian Case File', link: '/features/card-editor/walkthrough/victorian' },
-            ],
-          },
-          { text: 'Workbench Card Editing', link: '/features/card-editor/popup' },
-          { text: 'CardApp Studio', link: '/features/card-editor/studio' },
-        ],
-      },
-      { text: 'Search Tools', link: '/features/search-tools' },
       { text: 'Image Generation & AI Illustration', link: '/features/image-generation' },
       { text: 'Storage Inspector', link: '/features/storage-inspector' },
-      { text: 'Preset Assistant', link: '/features/preset-assistant' },
       { text: 'Per-Message Variables', link: '/features/variable-op-log' },
       { text: 'CardApp', link: '/features/cardapp' },
       { text: 'State System', link: '/features/state-system' },
@@ -526,7 +397,6 @@ const enSidebar = [
           { text: 'Overview', link: '/features/skills/' },
           { text: 'Authoring', link: '/features/skills/authoring' },
           { text: 'Management', link: '/features/skills/management' },
-          { text: 'Orchestrator integration', link: '/features/skills/orchestrator-integration' },
         ],
       },
       { text: 'Themes', link: '/features/themes' },
@@ -536,9 +406,7 @@ const enSidebar = [
   {
     text: 'Recipes',
     items: [
-      { text: 'Multi-agent setup: presets, memory graph, web search', link: '/recipes/agent-onboarding' },
       { text: 'Shaping RP output with skills', link: '/recipes/rp-skills-walkthrough' },
-      { text: 'Building a card-specific orchestration', link: '/recipes/card-customization-walkthrough' },
     ],
   },
   {
@@ -563,13 +431,10 @@ const enSidebar = [
                   { text: 'UI & Popups', link: '/development/extension-api/ui-and-popups' },
                   { text: 'Plugin Integration', link: '/development/extension-api/plugin-integration' },
                   { text: 'Low-Level Endpoints', link: '/development/extension-api/low-level-endpoints' },
-                  { text: 'Memory Graph Read-Only API', link: '/development/extension-api/memory-graph' },
                   { text: 'Edits Library', link: '/development/extension-api/edits-lib' },
-                  { text: 'Workbench API', link: '/development/extension-api/workbench' },
                   { text: 'Preset Pack Spec (v1)', link: '/development/extension-api/preset-pack-spec' },
                   { text: 'Iteration Library', link: '/development/extension-api/iteration-studio' },
                   { text: 'Run Panel', link: '/development/extension-api/run-panel' },
-                  { text: 'Orchestrator Tools', link: '/development/extension-api/orchestrator-tools' },
                   { text: 'Skills', link: '/development/extension-api/skills' },
                   { text: 'Character Card Replace Flow', link: '/development/extension-api/character-replace-flow' },
                 ],
@@ -637,7 +502,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: 'Guide', link: '/guide/what-is-luker' },
-          { text: 'Features', link: '/features/memory-graph' },
+          { text: 'Features', link: '/features/image-generation' },
           { text: 'Development', link: '/development/frontend-plugin' },
           { text: 'Changelog', link: '/changelog' },
         ],
@@ -662,7 +527,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: '指南', link: '/zh-CN/guide/what-is-luker' },
-          { text: '功能', link: '/zh-CN/features/memory-graph' },
+          { text: '功能', link: '/zh-CN/features/image-generation' },
           { text: '开发', link: '/zh-CN/development/frontend-plugin' },
           { text: '更新日志', link: '/zh-CN/changelog' },
         ],
@@ -687,7 +552,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: '指南', link: '/zh-TW/guide/what-is-luker' },
-          { text: '功能', link: '/zh-TW/features/memory-graph' },
+          { text: '功能', link: '/zh-TW/features/image-generation' },
           { text: '開發', link: '/zh-TW/development/frontend-plugin' },
           { text: '更新日誌', link: '/zh-TW/changelog' },
         ],

@@ -2,7 +2,7 @@
 
 `context.iterationLibrary` provides shared building blocks for AI-driven iterative editing surfaces: LLM tool-call runners, message and diff rendering, zoom overlays, ProposalBus for reviewing proposed changes, and plugin-agnostic lorebook, skill, preset and discovery tool helpers.
 
-To integrate an AI-editable target directly into Luker's unified **Workbench → AI iteration** tab, register an `IterateTarget` through [`getExtensionApi('workbench').registerIterateTarget`](/development/extension-api/workbench#registering-an-ai-iteration-target). Use `context.iterationLibrary` directly when you own a standalone popup or full-viewport editor such as CardApp Studio.
+To integrate an AI-editable target directly into Luker's unified **Workbench → AI iteration** tab, register an `IterateTarget` through `getExtensionApi('workbench').registerIterateTarget`. Use `context.iterationLibrary` directly when you own a standalone popup or full-viewport editor such as CardApp Studio.
 
 ## Access
 
@@ -363,5 +363,5 @@ The Layer 1 module `/scripts/iteration-library/proposal-bus/targets/lorebook-ent
 
 ## Related pages
 
-- [Workbench API](/development/extension-api/workbench) — register AI iteration targets inside Workbench
+- Workbench API — register AI iteration targets inside Workbench
 - [Edits Library](/development/extension-api/edits-lib) — op-typed patch engine and conflict resolution

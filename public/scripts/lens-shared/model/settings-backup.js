@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Extension-agnostic helpers for safe settings export, sanitization, and
-// in-place restoration. Shared by Workbench Preset Packs, Config Snapshot
+// in-place restoration. Shared by Preset Packs, Config Snapshot
 // Backups, and extension `hooks.backup` / `hooks.presetPack` implementations.
 
 // Guards V8 JS call stack against pathological nesting in untrusted JSON imports.

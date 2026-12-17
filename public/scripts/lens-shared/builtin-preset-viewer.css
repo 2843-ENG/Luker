@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
  * Read-only built-in preset viewer styles built on lens-shared tokens.
  * Loaded lazily alongside lens-shared/tokens.css so the viewer renders cleanly
- * inside both classic SillyTavern Popup modals and Lens/Workbench pages.
+ * inside both classic SillyTavern Popup modals and Lens pages.
  */
 
 .lw-surface.lw-bpv {

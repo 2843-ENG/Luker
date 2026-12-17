@@ -36,27 +36,24 @@ const AGENTS = {
     lorebook_reader: { name: 'Lorebook keeper', role: 'Picks the hard lorebook rules that must be followed this turn' },
     anti_data_guard: { name: 'Style guard', role: 'Blocks report-like, data-like and announcer-like writing' },
     planner: { name: 'Plot planner', role: 'Plans how the next beat moves forward and explains cause and effect' },
-    recall_relevance: { name: 'Memory filter', role: 'Picks the recalled memories that are really useful this turn' },
     critic: { name: 'Reviewer', role: 'Checks the previous output item by item and sends back what fails by name' },
     synthesizer: { name: 'Summarizer', role: 'Combines the approved results into writing guidance for the main model' },
     finalizer: { name: 'Summarizer', role: 'Combines everyone\'s results into writing guidance for the main model' },
     single_agent: { name: 'Single assistant', role: 'Handles scene understanding, planning and risk notes in one go' },
     agenda_planner: { name: 'Dispatcher', role: 'Maintains the to-do list, dispatches agents and decides when to wrap up' },
-    loop_agent: { name: 'Researcher', role: 'Checks the chat, lorebook and memory itself, then writes guidance when it has enough' },
+    loop_agent: { name: 'Researcher', role: 'Checks the chat and lorebook, then writes guidance when it has enough' },
     search_agent: { name: 'Search agent', role: 'Looks things up online before replying and writes what is useful into the lorebook' },
     main: { name: 'Lead writer', role: 'Coordinates everything, drafts the text, revises on feedback and finalizes' },
     intent_scout: { name: 'Intent scout', role: 'Finds what the user wants this turn and the writing requirements in the lorebook' },
     chat_scout: { name: 'Chat scout', role: 'Reads recent chat for unresolved emotional threads and setups to pay off' },
-    memory_scout: { name: 'Memory scout', role: 'Finds facts related to this scene in the memory graph' },
     lorebook_scout: { name: 'Lorebook scout', role: 'Looks up lorebook settings related to this scene' },
     notes_pickup_scout: { name: 'Notes scout', role: 'Checks whether any plot notes should be paid off this turn' },
     canon_scout: { name: 'Canon scout', role: 'Checks source material to avoid conflicts with the setting' },
     epistemic_scout: { name: 'Knowledge boundaries', role: 'Verifies what each character knows and should not know' },
     plot_brainstormer: { name: 'Plot brainstormer', role: 'Offers several structural sketches for the lead writer to choose from' },
     voice_critic: { name: 'Voice reviewer', role: 'Catches lifeless description and cold, data-like writing' },
-    continuity_critic: { name: 'Continuity reviewer', role: 'Finds hard conflicts with earlier text, memory and the lorebook' },
+    continuity_critic: { name: 'Continuity reviewer', role: 'Finds hard conflicts with earlier text and the lorebook' },
     notes_curator: { name: 'Notes curator', role: 'Updates plot notes (does nothing by default)' },
-    memory_curator: { name: 'Memory curator', role: 'Writes lasting facts into the memory graph' },
 };
 
 const TOOLS = {
@@ -95,16 +92,6 @@ const TOOLS = {
     luker_orch_request_rerun: 'Send back for redo',
     luker_orch_planner_step: 'Dispatch decision',
     luker_orch_submit_result: 'Submit result',
-};
-
-const MEMORY_VERBS = {
-    search: 'Search memory',
-    get: 'Read memory',
-    recall: 'Recall memory',
-    list: 'List memory',
-    write: 'Write memory',
-    edit: 'Edit memory',
-    upsert: 'Write memory',
 };
 
 const TOOL_GROUPS = {
@@ -166,11 +153,9 @@ export function agentRole(id) {
 export function toolName(name) {
     const key = String(name || '');
     if (TOOLS[key]) return i18n(TOOLS[key]);
-    if (key.startsWith('memory_')) return i18n(MEMORY_VERBS[key.slice(7)] || 'Memory graph tool');
     if (key.startsWith('search_')) return i18n(key === 'search_visit' ? 'Open web page' : 'Online search');
     const group = key.split('_')[0];
     if (TOOL_GROUPS[group] && group !== key) return i18nFormat('${0} tool', i18n(TOOL_GROUPS[group]));
-    if (key.startsWith('mg_')) return i18n('Memory graph tool');
     return humanizeId(key) || i18n('Tool');
 }
 

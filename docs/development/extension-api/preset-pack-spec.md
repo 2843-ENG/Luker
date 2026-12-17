@@ -85,4 +85,4 @@ All exports and imports pass through the shared sanitizer in `public/scripts/len
 ## Storage & Extension Hooks
 
 - Saved custom packs persist in server global state namespace `workbench_preset_packs` as an ID-keyed map (`{ version: 1, order, items, activePackIds }`) via `ctx.getGlobalState` and `ctx.updateGlobalState`, independent of `settings.json` and browser `localStorage`.
-- Extensions integrate with Preset Packs and Config Snapshot Backups by declaring `hooks.presetPack` and `hooks.backup` on `workbench.registerSettings(def)` and opening the scoped modal through `ctx.getExtensionApi('workbench')?.openPresetPackModal?.({ kind })`. See [Workbench API](/development/extension-api/workbench) for hook signatures.
+- Extensions integrate with Preset Packs and Config Snapshot Backups by declaring `hooks.presetPack` and `hooks.backup` on `workbench.registerSettings(def)` and opening the scoped modal through `ctx.getExtensionApi('workbench')?.openPresetPackModal?.({ kind })`. See Workbench API for hook signatures.

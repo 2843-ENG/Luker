@@ -8,7 +8,7 @@
 
 不必手敲全部內容。常見做法：
 
-- **讓 AI 起草**：在[編排 AI 迭代](/zh-TW/features/orchestrator/iteration-studio#用工作台編寫-skill)裡描述想要的效果，它會起草 `SKILL.md`、安裝好，並在你要求時掛到對應 Agent。
+- **讓 AI 起草**：在編排 AI 迭代裡描述想要的效果，它會起草 `SKILL.md`、安裝好，並在你要求時掛到對應 Agent。
 - **自己寫**：在 [Skill 管理面板](/zh-TW/features/skills/management) 新增，完全控制措辭與結構。
 
 ## 目錄配置
@@ -122,5 +122,5 @@ Skill 寫給 LLM 看，不寫給人類維運手冊的讀者看。
 
 - [Skills 概覽](/zh-TW/features/skills/) —— 什麼是 Skill、作用域與可見性
 - [Skill 管理](/zh-TW/features/skills/management) —— 安裝、匯入、匯出、遷移
-- [編排器整合](/zh-TW/features/skills/orchestrator-integration) —— 把 Skill 掛到指定 Agent
+- 編排器整合 —— 把 Skill 掛到指定 Agent
 - [Skill 擴充 API](/zh-TW/development/extension-api/skills) —— 開發者介面

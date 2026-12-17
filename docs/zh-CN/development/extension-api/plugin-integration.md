@@ -98,30 +98,6 @@ handle.unregister();
 
 `placement` 与 `pluginLanes` 选择消息目标，`markdownOnly` 与 `promptOnly` 选择短暂视图。两组互相独立，规则可以组合使用，每个已选择的选项仅增加自己对应的处理。运行时脚本在全部持久化规则之后执行。
 
-## 搜索工具 API
-
-搜索插件通过 `context.registerExtensionApi('search-tools', ...)` 发布跨插件服务，并通过 `Luker.searchTools` 暴露函数调用工具定义与执行入口：
-
-```js
-const searchApi = Luker.getContext().getExtensionApi('search-tools');
-if (searchApi) {
-  const caps = searchApi.getActiveProviderCapabilities();
-  const webResults = await searchApi.search({ query: '角色设定' });
-  if (caps.supportsImageSearch) {
-    const images = await searchApi.searchImages({ query: '角色设定图' });
-  }
-  const pageImages = await searchApi.extractPageImages({ url: 'https://example.com/wiki/Character' });
-}
-
-if (globalThis?.Luker?.searchTools) {
-  const toolNames = Luker.searchTools.toolNames;
-  const toolDefs = Luker.searchTools.getToolDefs();
-  const isSearchTool = Luker.searchTools.isToolName('luker_web_image_search');
-}
-```
-
-完整签名参见[搜索插件](/zh-CN/features/search-tools)与[图像生成 API](/zh-CN/development/extension-api/image-generation)。
-
 ## 扩展间通信
 
 ### registerExtensionApi
@@ -148,9 +124,8 @@ if (api) {
 
 ### 典型用途
 
-扩展间通信最常见的场景是解耦：一个扩展提供能力，另一个扩展消费能力，而不需要硬编码依赖。例如，CardApp Studio通过`registerExtensionApi`将自身的编辑器API暴露出来，其他扩展可以在Studio就绪后直接调用。
+扩展间通信最常见的场景是解耦：一个扩展提供能力，另一个扩展消费能力，而不需要硬编码依赖。例如，CardApp 通过 `registerExtensionApi` 将自身的运行时 API 暴露出来，其他扩展可以在 CardApp 就绪后直接调用。
 
-编排器扩展遵循同样的约定 —— 它发布 `'orchestrator'`，带 `registerOrchestrationTool` / `unregisterOrchestrationTool` / `listExtensionTools`（以及 SillyTavern 桥接相关的辅助函数），让任何其他扩展均能贡献工具，由编排 agent 调用。详见 [编排器工具 API](./orchestrator-tools.md)。
 
 ## 事件系统
 

@@ -1,10 +1,10 @@
 /**
  * Tool-call request driver — shared infrastructure used by the iteration-
- * studio shell (every adapter's LLM round-trip) and the orchestrator
+ * studio shell (every adapter's LLM round-trip) and other
  * runtime. Handles SSE / non-SSE transport selection, the RPM throttle
  * window, retry-on-empty-tool-call, and abort propagation.
  *
- * Originally lived in extensions/orchestrator/ as the orchestrator's
+ * Originally lived in the iteration tool runtime as the
  * one-call-per-node driver; later hoisted to lib/ so
  * the iteration-studio shell no longer imports from a plugin.
  *
@@ -30,9 +30,9 @@
 
 // RPM windows live in a module-private Map keyed by bucket name. Callers
 // that omit `rpmBucket` share the 'default' window: two iteration-studio
-// popups open at once (e.g. CardApp Studio + orchestrator's iteration
+// popups open at once (e.g. CardApp Studio + another iteration
 // popup) queue against the same window, matching the user-facing concept
-// of "I have one backend rate limit," not per-popup quota. Memory-graph's
+// of "I have one backend rate limit," not per-popup quota. Other extensions'
 // recall / extraction runtime passes its own bucket so it keeps the
 // independent window it had before it moved onto this runner.
 
@@ -52,7 +52,7 @@ import {
 
 export { validateToolCall };
 
-const MODULE_NAME = 'orchestrator';
+const MODULE_NAME = 'iter-tool-calling';
 
 const DEFAULT_RPM_BUCKET = 'default';
 const _rpmTimestamps = new Map();

@@ -3,7 +3,7 @@
 
 /**
  * Chat-index anchor primitives shared by plugins that bind a stored
- * result to the last user turn (orchestrator snapshots, search-tools
+ * result to the last user turn (snapshots, iteration
  * managed entries).
  *
  * An anchor identifies a user turn by its 0-based `chatIndex` in the

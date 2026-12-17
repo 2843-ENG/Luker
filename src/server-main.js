@@ -143,7 +143,6 @@ import {
     getConfigValue,
     ensureDirectory,
 } from './util.js';
-import { createSystemUpdateRouter, runStartupUpdateCheck } from './endpoints/system-update.js';
 import { installLogCapture } from './log-capture.js';
 import { getBufferForHandle as getInspectorBufferForHandle } from './request-inspector.js';
 import {
@@ -603,7 +602,6 @@ app.use(multerMonkeyPatch);
 // below this line by setupPrivateEndpoints.
 app.use(syncWriteGateMiddleware());
 
-app.use('/', createSystemUpdateRouter());
 
 setupPrivateEndpoints(app);
 
@@ -621,11 +619,6 @@ async function preSetupTasks() {
         const date = new Date(version.commitDate);
         const localDate = date.toLocaleString('en-US', { timeZoneName: 'short' });
         console.log(`Running '${version.gitBranch}' (${version.gitRevision}) - ${localDate}`);
-    }
-    if (version.gitManageable) {
-        runStartupUpdateCheck(version).catch((err) => {
-            console.warn('Startup update check failed:', err?.message || err);
-        });
     }
     console.log();
     if (!HAS_WASM) {

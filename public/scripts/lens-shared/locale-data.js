@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Locale data for lens-shared helpers (util.js, image-attachments.js,
-// preset-examples.js, builtin-preset-viewer.js, targets/card-world.js). Keys already
-// provided by public/locales/{zh-cn,zh-tw}.json or the Workbench extension's locale data are
+// preset-examples.js, builtin-preset-viewer.js). Keys already
+// provided by public/locales/{zh-cn,zh-tw}.json or an extension's locale data are
 // intentionally omitted to prevent duplicate conflicts.
 
 const ZH_CN = {
@@ -34,7 +34,6 @@ const ZH_CN = {
     'Runtime slot: active user persona description': '运行时占位：当前用户设定描述',
     'Runtime slot: character example dialogue': '运行时占位：角色示例对话',
     'Runtime placeholder slot': '运行时占位条目',
-    'Open as reference in Preset Workbench': '在预设工作台作为参考打开',
     'Copy to my presets (editable)': '复制到我的预设库（可编辑）',
     'Copy built-in preset': '复制内置预设',
     'Enter a name for your editable copy. Your active main preset will not change.': '为可编辑副本输入名称。当前主预设保持不变。',
@@ -58,7 +57,6 @@ const ZH_CN = {
     'Could not save "${0}", so nothing was changed': '保存「${0}」失败，没有做任何修改',
     'Explain': '说明',
     'Use default': '使用默认',
-    'Open in Workbench': '在工作台中打开',
 };
 
 const ZH_TW = {
@@ -90,7 +88,6 @@ const ZH_TW = {
     'Runtime slot: active user persona description': '執行期佔位：目前使用者設定描述',
     'Runtime slot: character example dialogue': '執行期佔位：角色範例對話',
     'Runtime placeholder slot': '執行期佔位條目',
-    'Open as reference in Preset Workbench': '在預設工作台作為參考開啟',
     'Copy to my presets (editable)': '複製到我的預設庫（可編輯）',
     'Copy built-in preset': '複製內建預設',
     'Enter a name for your editable copy. Your active main preset will not change.': '為可編輯副本輸入名稱。目前主預設保持不變。',
@@ -114,7 +111,6 @@ const ZH_TW = {
     'Could not save "${0}", so nothing was changed': '儲存「${0}」失敗，沒有做任何修改',
     'Explain': '說明',
     'Use default': '使用預設',
-    'Open in Workbench': '在工作台中開啟',
 };
 
 export function registerLensSharedLocaleData(addLocaleData) {

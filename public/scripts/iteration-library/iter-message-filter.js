@@ -3,7 +3,7 @@
 
 /**
  * Pure predicate for iter-studio persisted-message replay. Shared across
- * iter-studios (orchestrator, memory-graph schema, CEA, CPA) so their
+ * iter-studios (orchestrator, CEA, CPA) so their
  * `buildTaskMessages` implementations apply the same rebuild-time filter
  * without importing each other.
  *

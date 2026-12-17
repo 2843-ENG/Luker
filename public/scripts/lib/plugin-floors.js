@@ -2,7 +2,7 @@
  * plugin-floors.js — chat floor accessor for plugin-driven LLM requests.
  *
  * Role in the regex lane-semantics refactor:
- *   Plugins (orchestrator agents, memory-graph, iter-studio, ...) need
+ *   Plugins (iter-studio, card-app, ...) need
  *   the chat history as prompt messages. Before this module each
  *   consumer hand-rolled its own walk over `chat`, so regex cooking,
  *   depth computation and system-floor handling drifted between entry
@@ -86,7 +86,7 @@ function normalizeRoleList(roles) {
 /**
  * Cook one chat message's text through the plugin regex lane with a
  * real chat depth. Single-text primitive shared by {@link readPluginFloors}
- * and by consumers doing their own internal frame walk (memory-graph)
+ * and by consumers doing their own internal frame walk
  * who already know each frame's depth.
  *
  * Placement follows the message's authorship: `is_user` → USER_INPUT,

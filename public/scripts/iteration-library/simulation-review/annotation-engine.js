@@ -223,7 +223,7 @@ export function createAnnotationEngine({
                 // Skip text inside the inline × control and the inline
                 // comment input so neither the literal "×" glyph nor
                 // the user's typed feedback leaks into the chain that
-                // ships to the workbench LLM. (The input's value is
+                // ships to the iteration LLM. (The input's value is
                 // surfaced via the structured <annotations> block in
                 // feedback-builder, not via inline chain segments.)
                 let p = node.parentElement;

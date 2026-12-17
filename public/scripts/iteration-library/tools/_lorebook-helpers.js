@@ -7,7 +7,7 @@
  * search used by `lorebook-reads.js` and `lorebook-writes.js`.
  *
  * Originated in `character-editor-assistant/main.js`. Lifted here so any
- * iter popup (orchestrator, memory-graph schema, CEA editor, CPA — present
+ * iter popup (orchestrator, CEA editor, CPA — present
  * or future) can run lorebook tools without `getExtensionApi('character-
  * editor-assistant')` and without re-implementing the parse/match logic.
  */

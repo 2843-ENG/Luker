@@ -71,14 +71,14 @@ You can import character cards in the following ways:
 When exporting, you can choose PNG or JSON format. PNG format embeds the character data into the portrait image, making it convenient to share.
 
 ::: info
-Exported character cards include all core field data. If the character card has bound Luker extension data (such as bound presets, orchestration configs), that data is exported as well.
+Exported character cards include all core field data. If the character card has bound Luker extension data (such as bound presets, CardApp enablement), that data is exported as well.
 :::
 
 ### Replacing a Character Card
 
-Use **Replace / Update** in the character management menu to swap a card for a newer version while keeping chats, assets, and group memberships. Card content comes from the new file, but local bindings — bound chat completion presets, dedicated personas, orchestration config, Memory Graph configuration, and CardApp enablement — are kept from the replaced card. When the new card ships its own version of a binding, Luker asks which one to keep.
+Use **Replace / Update** in the character management menu to swap a card for a newer version while keeping chats, assets, and group memberships. Card content comes from the new file, but local bindings — bound chat completion presets, dedicated personas, and CardApp enablement — are kept from the replaced card. When the new card ships its own version of a binding, Luker asks which one to keep.
 
-After the card is replaced, if a world-book decision is available, a dialog asks what to do: choose **Import new book** to save the new card's embedded world book as a standalone file and bind it, or **Keep old book** to re-bind the previously bound book. If the Character Editor Assistant is enabled, a third choice — **Merge in editor** — opens an AI-assisted diff between the previous and the new book.
+After the card is replaced, if a world-book decision is available, a dialog asks what to do: choose **Import new book** to save the new card's embedded world book as a standalone file and bind it, or **Keep old book** to re-bind the previously bound book.
 
 ## Luker's Character Card Extensions
 
@@ -91,16 +91,6 @@ Character cards can bind one or more dedicated **chat completion presets** and o
 This solves a common problem: card creators no longer need to ask users to manually import specific presets, nor do they need to put user personas in world info. Card-bound presets are runtime-only — they don't appear in your global preset list and don't overwrite same-named local presets.
 
 See [Preset System](/basics/presets) and [Card-Bound Presets and Personas](/improvements/card-bound-presets) for details.
-
-### Orchestration Config
-
-Character cards can carry dedicated multi-agent orchestration configurations. The orchestrator runs multiple AI agents for plot analysis and planning before response generation, producing orchestration guidance that's injected into the creative AI's context.
-
-Card creators can design custom orchestration workflows for specific characters and export them along with the character card. Users can use these orchestration configs immediately after importing the card.
-
-### Memory Graph Configuration Override
-
-Character cards can override the default Memory Graph configuration: its node types and field definitions. Card creators use this to customize how memories are stored and recalled for a specific character.
 
 ## Next Steps
 

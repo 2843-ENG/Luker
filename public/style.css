@@ -5738,19 +5738,13 @@ body:not(.caption) .mes_img_caption {
     max-width: 100%;
 }
 
-#UI-language-block > span,
-#luker_update_controls > label,
-#luker_check_update_button {
+#UI-language-block > span {
     white-space: nowrap;
 }
 
 #ui_language_select {
     width: 8em;
     min-width: 0;
-}
-
-#luker_update_controls {
-    max-width: 100%;
 }
 
 #extensions_settings .inline-drawer-toggle.inline-drawer-header:hover,

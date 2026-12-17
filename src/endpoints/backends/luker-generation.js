@@ -9,6 +9,7 @@ import { appendMessages } from '../../chats/service.js';
 import { resolveAvatarDirectoryName } from '../../chats/transforms.js';
 import { getConfigValue } from '../../util.js';
 import { redactText } from '../../util/redact.js';
+import { EVENT_NAMES, serverEvents } from '../../server-events.js';
 import { stripJsonlExt } from '../../storage/name-validation.js';
 import { dispatchLog as console, withDispatchLogging } from '../../luker-dispatch/logging.js';
 import {
@@ -601,6 +602,7 @@ export function notifyJobTextProgress(job) {
 function buildGenerationJobRequestMeta(request, persistTarget) {
     return {
         api: String(request.body?.chat_completion_source || request.body?.api_type || request.body?.api || 'unknown'),
+        type: String(request.body?.type || request.body?.luker_generation?.type || ''),
         char_name: String(persistTarget?.char_name || request.body?.char_name || 'Assistant'),
         model: String(request.body?.model || ''),
         directories: {
@@ -609,6 +611,41 @@ function buildGenerationJobRequestMeta(request, persistTarget) {
             backups: String(request.user?.directories?.backups || ''),
         },
     };
+}
+
+/**
+ * Notify server-side listeners (e.g. notification plugins) about a generation
+ * job lifecycle transition. Listener failures must never break generation.
+ * @param {string} eventName
+ * @param {object} job
+ */
+function emitGenerationServerEvent(eventName, job) {
+    if (!job || typeof job !== 'object') {
+        return;
+    }
+    const persistTarget = job.persistTarget && typeof job.persistTarget === 'object' ? job.persistTarget : null;
+    const isGroup = persistTarget?.kind === 'group';
+    const rawChatName = isGroup ? String(persistTarget?.id || '') : String(persistTarget?.file_name || '');
+    const payload = {
+        jobId: String(job.id || ''),
+        handle: String(job.handle || ''),
+        endpoint: String(job.endpoint || ''),
+        attempt: Number(job.attempt || 1),
+        type: String(job.requestMeta?.type || ''),
+        characterName: String(job.requestMeta?.char_name || persistTarget?.char_name || ''),
+        chatKey: String(job.chatKey || ''),
+        chatName: rawChatName.replace(/\.jsonl$/i, ''),
+        isGroup,
+        hasPersistTarget: Boolean(persistTarget),
+        transient: Boolean(job.transientSessionId),
+        status: String(job.status || ''),
+        error: String(job.error || ''),
+    };
+    try {
+        serverEvents.emit(eventName, payload);
+    } catch (error) {
+        console.warn('[LukerGeneration] server event listener threw:', error);
+    }
 }
 
 export function getPersistChatKey(persistTarget) {
@@ -759,6 +796,7 @@ export function createGenerationJob(request, options) {
         notifyJobStatus(job);
     }
     pruneGenerationJobs();
+    emitGenerationServerEvent(EVENT_NAMES.GENERATION_STARTED, job);
     return job;
 }
 
@@ -898,6 +936,9 @@ export function failGenerationJob(job, errorMessage = 'Unknown error occurred') 
         job.abortController = null;
         return;
     }
+    const wasAborted = Boolean(job.cancelledByUser)
+        || Boolean(job.abortController?.signal?.aborted)
+        || /^aborted\b/i.test(String(errorMessage || ''));
     clearGenerationJobPersistenceTimer(job);
     job.persistenceInFlight = false;
     job.status = 'failed';
@@ -906,6 +947,9 @@ export function failGenerationJob(job, errorMessage = 'Unknown error occurred') 
     job.finishedAt = Date.now();
     job.abortController = null;
     notifyJobStatus(job);
+    if (!wasAborted) {
+        emitGenerationServerEvent(EVENT_NAMES.GENERATION_FAILED, job);
+    }
 }
 
 async function persistGeneratedReply(job, text, generationId = '', modelName = '') {
@@ -1070,6 +1114,7 @@ export async function completeGenerationJobFromText(request, job, text, modelNam
         job.persistenceTimer.unref?.();
     }
     notifyJobStatus(job);
+    emitGenerationServerEvent(EVENT_NAMES.GENERATION_SUCCEEDED, job);
     return false;
 }
 

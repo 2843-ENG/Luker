@@ -154,10 +154,33 @@ export interface ServerPluginStartedEvent {
 }
 
 /**
+ * Payload emitted with generation lifecycle events
+ * (`GENERATION_STARTED` / `GENERATION_SUCCEEDED` / `GENERATION_FAILED`).
+ */
+export interface ServerPluginGenerationEvent {
+    jobId: string;
+    handle: string;
+    endpoint: string;
+    attempt: number;
+    type: string;
+    characterName: string;
+    chatKey: string;
+    chatName: string;
+    isGroup: boolean;
+    hasPersistTarget: boolean;
+    transient: boolean;
+    status: string;
+    error: string;
+}
+
+/**
  * Known server event names to listener argument tuples.
  */
 export interface ServerPluginEventMap {
     'server-started': [ServerPluginStartedEvent];
+    'generation-started': [ServerPluginGenerationEvent];
+    'generation-succeeded': [ServerPluginGenerationEvent];
+    'generation-failed': [ServerPluginGenerationEvent];
 }
 
 /**
@@ -165,6 +188,9 @@ export interface ServerPluginEventMap {
  */
 export interface ServerPluginEventNames {
     readonly SERVER_STARTED: 'server-started';
+    readonly GENERATION_STARTED: 'generation-started';
+    readonly GENERATION_SUCCEEDED: 'generation-succeeded';
+    readonly GENERATION_FAILED: 'generation-failed';
 }
 
 /**

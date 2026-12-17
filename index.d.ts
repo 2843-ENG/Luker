@@ -15,10 +15,33 @@ export interface ServerStartedEvent {
 }
 
 /**
+ * Event payload for generation lifecycle events
+ * (`GENERATION_STARTED` / `GENERATION_SUCCEEDED` / `GENERATION_FAILED`).
+ */
+export interface GenerationServerEvent {
+    jobId: string;
+    handle: string;
+    endpoint: string;
+    attempt: number;
+    type: string;
+    characterName: string;
+    chatKey: string;
+    chatName: string;
+    isGroup: boolean;
+    hasPersistTarget: boolean;
+    transient: boolean;
+    status: string;
+    error: string;
+}
+
+/**
  * Map of all server events to their payload types.
  */
 export interface ServerEventMap {
     [EVENT_NAMES.SERVER_STARTED]: [ServerStartedEvent];
+    [EVENT_NAMES.GENERATION_STARTED]: [GenerationServerEvent];
+    [EVENT_NAMES.GENERATION_SUCCEEDED]: [GenerationServerEvent];
+    [EVENT_NAMES.GENERATION_FAILED]: [GenerationServerEvent];
 }
 
 declare global {

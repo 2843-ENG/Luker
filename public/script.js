@@ -9389,6 +9389,20 @@ async function generateInternalAfterCommands({ type, automatic_trigger, force_na
         }
     }
 
+    // Tag non-OpenAI text backends with the generation type so server-side
+    // plugins can distinguish main chat replies from quiet/extension calls.
+    // The backend dispatchers strip `luker_generation` before going upstream.
+    if (generate_data && typeof generate_data === 'object'
+        && (main_api === 'textgenerationwebui' || main_api === 'kobold' || main_api === 'novel')) {
+        generate_data = {
+            ...generate_data,
+            luker_generation: {
+                ...(generate_data.luker_generation || {}),
+                type: String(type || ''),
+            },
+        };
+    }
+
     await eventSource.emit(event_types.GENERATE_AFTER_DATA, generate_data, dryRun);
 
     if (dryRun || isStaleEpoch()) {
@@ -10775,7 +10789,13 @@ export async function sendGenerationRequest(type, data, options = {}, signal = a
     const expectedGenerationId = String(lukerGenerationOptions?.job_id || '');
     const requestTimeoutMs = requestApi === 'textgenerationwebui' ? getRequestTimeoutMs() : 0;
     let requestData = lukerGenerationOptions
-        ? { ...data, luker_generation: lukerGenerationOptions }
+        ? {
+            ...data,
+            luker_generation: {
+                ...(data?.luker_generation && typeof data.luker_generation === 'object' ? data.luker_generation : {}),
+                ...lukerGenerationOptions,
+            },
+        }
         : data;
     if (requestTimeoutMs > 0) {
         requestData = {
@@ -10865,7 +10885,15 @@ export async function sendStreamingRequest(type, data, options = {}) {
             : null;
         if (lukerGenerationOptions) {
             trackedGenerationId = String(lukerGenerationOptions.job_id || '');
-            data = { ...data, luker_generation: lukerGenerationOptions };
+            data = {
+                ...data,
+                luker_generation: {
+                    ...(data?.luker_generation && typeof data.luker_generation === 'object' ? data.luker_generation : {}),
+                    ...lukerGenerationOptions,
+                },
+            };
+        } else if (data?.luker_generation && typeof data.luker_generation === 'object') {
+            data = { ...data, luker_generation: { ...data.luker_generation } };
         }
     }
     const generationEpoch = lukerMetaTracker.getEpoch();

@@ -122,6 +122,30 @@
     cursor: default;
 }
 
+.ri-replay-btn {
+    padding: 1px 6px;
+    font-size: 0.78em;
+    line-height: 1.4;
+    vertical-align: middle;
+    margin-left: 6px;
+}
+
+.ri-replay-btn.active {
+    color: #4caf50;
+    border-color: color-mix(in srgb, #4caf50 55%, transparent);
+    background: color-mix(in srgb, #4caf50 16%, transparent);
+}
+
+.ri-replay-btn:hover {
+    border-color: #4caf50;
+    background: color-mix(in srgb, #4caf50 18%, transparent);
+}
+
+.ri-replay-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* ---- Detail View ---- */
 
 .ri-detail {

@@ -18,6 +18,7 @@ import {
     completeInspectionFromStream,
     failInspectionParseError,
     findEntry,
+    refreshInspectorEntrySummary,
     updateInspectionPlainTextState,
 } from '../request-inspector.js';
 import {
@@ -40,6 +41,11 @@ import {
 } from './plain-text-tool-calling.js';
 import { createRequestProxyAgent } from '../request-proxy.js';
 import {
+    REPLAY_CAPTURE_MAX_BYTES,
+    saveReplayableRecord,
+    takeReplayForRequest,
+} from '../request-replay.js';
+import {
     assertTransientMediaRead,
     getRequestTransientSession,
     registerTransientCleanup,
@@ -53,6 +59,44 @@ const TEXT_GENERATION_ENDPOINTS = new Set([
     'kobold',
     'novelai',
 ]);
+
+const REPLAY_EMIT_CHUNK_SIZE = 64 * 1024;
+
+function copyEmittedChunkBytes(data) {
+    if (typeof data === 'string') return Buffer.from(data, 'utf8');
+    if (Buffer.isBuffer(data)) return Buffer.from(data);
+    if (data instanceof Uint8Array) return Buffer.from(data);
+    if (data instanceof ArrayBuffer) return Buffer.from(new Uint8Array(data));
+    return null;
+}
+
+/**
+ * Tap every raw provider emission so a successful text-generation exchange can
+ * be persisted to the disk replay cache. Records the raw `head` frame and the
+ * original upstream chunk bytes before any runner-side re-framing.
+ */
+function captureReplayEvent(capture, rawEvent) {
+    if (!capture || capture.overflow) return;
+    if (rawEvent?.kind === 'head' && !capture.head) {
+        capture.head = {
+            status: Number(rawEvent.data?.status ?? 200),
+            headers: { ...(rawEvent.data?.headers || {}) },
+        };
+        return;
+    }
+    if (rawEvent?.kind === 'chunk' && rawEvent.data != null) {
+        const bytes = copyEmittedChunkBytes(rawEvent.data);
+        if (!bytes || bytes.length === 0) return;
+        if (capture.totalBytes + bytes.length > REPLAY_CAPTURE_MAX_BYTES) {
+            capture.overflow = true;
+            capture.chunks = [];
+            capture.totalBytes = 0;
+            return;
+        }
+        capture.chunks.push(bytes);
+        capture.totalBytes += bytes.length;
+    }
+}
 
 function normalizeDispatchHeadEvent(event, { endpoint, isStream }) {
     if (event?.kind !== 'head' || !TEXT_GENERATION_ENDPOINTS.has(endpoint)) {
@@ -278,6 +322,9 @@ export async function runLukerDispatch(request, response, { endpoint, select, po
         // envelope object would silently yield '' delta for every frame
         // (JSON.parse('[object Object]') throws → caught → empty).
         const inspectionEvents = [];
+        const replayCapture = TEXT_GENERATION_ENDPOINTS.has(String(endpoint || ''))
+            ? { head: null, chunks: [], totalBytes: 0, overflow: false }
+            : null;
         const inspectionDecoder = new StringDecoder('utf8');
         let inspectionDecoderFlushed = false;
         const sseFramer = createSseFramer();
@@ -354,6 +401,7 @@ export async function runLukerDispatch(request, response, { endpoint, select, po
             },
             onEmit: (rawEvent) => {
                 if (isSupersededAttempt()) return;
+                captureReplayEvent(replayCapture, rawEvent);
                 const event = normalizeDispatchHeadEvent(rawEvent, { endpoint, isStream: effectiveIsStream });
                 if (event?.kind === 'end') {
                     // Defer appending the terminal `end` envelope until the
@@ -513,7 +561,32 @@ export async function runLukerDispatch(request, response, { endpoint, select, po
             } catch (e) { console.warn('[Runner] inspection.abort threw:', e); }
         };
         try {
-            await dispatchFn(ctx);
+            // Next-replay short-circuit: when a globally armed record matches
+            // this request's model, emit its cached upstream response and
+            // never touch the provider (dispatchFn is not called). The plan is
+            // consumed atomically inside takeReplayForRequest.
+            const replayPlan = TEXT_GENERATION_ENDPOINTS.has(String(endpoint || ''))
+                ? takeReplayForRequest({
+                    model: request.body?.model,
+                    wantStream: Boolean(request.body?.stream || request.body?.streaming),
+                    chatCompletionSource: request.body?.chat_completion_source || request.body?.api_type,
+                })
+                : null;
+            if (replayPlan) {
+                request.__lukerReplayUsed = true;
+                if (replayPlan.sourceOverride) {
+                    request.body = { ...(request.body || {}), chat_completion_source: replayPlan.sourceOverride };
+                }
+                ctx.inspection.start();
+                ctx.setStreamMode(replayPlan.stream);
+                ctx.emit.head({ status: replayPlan.status, headers: replayPlan.headers });
+                for (let offset = 0; offset < replayPlan.body.length; offset += REPLAY_EMIT_CHUNK_SIZE) {
+                    ctx.emit.chunk(new Uint8Array(replayPlan.body.subarray(offset, offset + REPLAY_EMIT_CHUNK_SIZE)));
+                }
+                ctx.emit.end();
+            } else {
+                await dispatchFn(ctx);
+            }
             if (isSupersededAttempt()) {
                 finalizeSupersededInspection();
                 return;
@@ -822,6 +895,38 @@ export async function runLukerDispatch(request, response, { endpoint, select, po
                     }
                 } catch (err) {
                     console.error('[Runner] Failed to update generation job state:', err);
+                }
+                // Cache the raw upstream exchange for the next-replay feature
+                // only after the request is confirmed successful end-to-end.
+                // Replayed requests are not re-cached.
+                if (replayCapture && !replayCapture.overflow && !request.__lukerReplayUsed
+                    && isSuccessStatus && !abortedNow && !protocolParseError && !plainTextFailed) {
+                    try {
+                        const entryForReplay = findEntry(request);
+                        if (entryForReplay && (entryForReplay.type || 'chat') === 'chat' && entryForReplay.status === 'success') {
+                            const savedMeta = saveReplayableRecord({
+                                id: entryForReplay.id,
+                                handle: entryForReplay.handle,
+                                source: entryForReplay.source,
+                                model: entryForReplay.model || request.body?.model || '',
+                                endpoint,
+                                stream: Boolean(entryForReplay.stream),
+                                httpStatus: entryForReplay.httpStatus ?? 200,
+                                head: replayCapture.head,
+                                chunks: replayCapture.chunks,
+                                entry: entryForReplay,
+                            });
+                            if (savedMeta) {
+                                // The inspector's earlier upsert fired during
+                                // inspection completion, before the replay
+                                // record existed; refresh it so open lists
+                                // show the "Next Replay" action immediately.
+                                refreshInspectorEntrySummary(entryForReplay.handle, entryForReplay.id);
+                            }
+                        }
+                    } catch (replayErr) {
+                        console.warn('[Runner] Failed to cache replay record:', replayErr);
+                    }
                 }
                 // Emit dedicated out-of-band WS `meta` frame for BOTH streaming
                 // and non-streaming requests so upstream response.body stays

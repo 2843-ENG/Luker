@@ -279,6 +279,15 @@ export function createRequestInspector({ callGenericPopup, POPUP_TYPE, getReques
         return next;
     }
 
+    function applyNextReplayTargetToCache(targetId) {
+        const activeId = targetId ? String(targetId) : null;
+        cachedList = cachedList.map(item => {
+            const shouldBeActive = Boolean(activeId && item.id === activeId);
+            if (Boolean(item.isNextReplay) === shouldBeActive) return item;
+            return { ...item, isNextReplay: shouldBeActive };
+        });
+    }
+
     function renderTableBodyInPlace(content, items) {
         const listBody = content.find('.ri-list-body');
         if (!listBody.length) {
@@ -346,6 +355,10 @@ export function createRequestInspector({ callGenericPopup, POPUP_TYPE, getReques
         for (const item of filtered) {
             const type = item.type || 'chat';
             const modelShort = (item.model || '').replace(/^(.*\/)?/, '').slice(0, 28);
+            const replayBtnLabel = item.isNextReplay ? t`Cancel Next Replay` : t`Next Replay`;
+            const replayBtn = item.replayable
+                ? ` <button class="ri-replay-btn menu_button${item.isNextReplay ? ' active' : ''}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(replayBtnLabel)}">${escapeHtml(replayBtnLabel)}</button>`
+                : '';
             html += `
      <tr class="ri-row" data-id="${escapeHtml(item.id)}">
      <td class="ri-mono">${formatTimestamp(item.timestamp)}</td>
@@ -354,7 +367,7 @@ export function createRequestInspector({ callGenericPopup, POPUP_TYPE, getReques
      <td title="${escapeHtml(item.model)}">${escapeHtml(modelShort)}</td>
      <td class="ri-info-cell">${buildInfoCell(item)}</td>
      <td class="ri-mono">${formatDuration(item.durationMs)}</td>
-     <td>${statusIcon(item.status)}${item.abortKind ? ` <button class="ri-abort-btn menu_button" data-id="${escapeHtml(item.id)}" data-job-id="${escapeHtml(item.generationJobId || '')}" data-abort-kind="${escapeHtml(item.abortKind)}" title="${escapeHtml(t`Abort Request`)}">${escapeHtml(t`Abort`)}</button>` : ''}</td>
+     <td>${statusIcon(item.status)}${item.abortKind ? ` <button class="ri-abort-btn menu_button" data-id="${escapeHtml(item.id)}" data-job-id="${escapeHtml(item.generationJobId || '')}" data-abort-kind="${escapeHtml(item.abortKind)}" title="${escapeHtml(t`Abort Request`)}">${escapeHtml(t`Abort`)}</button>` : ''}${replayBtn}</td>
      </tr>`;
         }
 
@@ -1433,6 +1446,15 @@ export function createRequestInspector({ callGenericPopup, POPUP_TYPE, getReques
                 });
                 eventSource.addEventListener('upsert', (event) => onSsePayload('upsert', event));
                 eventSource.addEventListener('remove', (event) => onSsePayload('remove', event));
+                eventSource.addEventListener('replay', (event) => {
+                    if (closed) return;
+                    let data;
+                    try { data = JSON.parse(event?.data || ''); } catch { return; }
+                    applyNextReplayTargetToCache(data?.id || null);
+                    if (!cachedDetail && !initialLoadPending) {
+                        renderTableBodyInPlace(content, cachedList);
+                    }
+                });
             } catch (err) {
                 console.error(`[${MODULE_NAME}] Failed to open live update stream:`, err);
                 eventSource = null;
@@ -1513,6 +1535,39 @@ export function createRequestInspector({ callGenericPopup, POPUP_TYPE, getReques
                 $region.find('.ri-pt-parsed-view').attr('hidden', 'hidden');
                 $region.find('.ri-pt-raw-view').removeAttr('hidden');
                 $btn.attr('data-mode', 'raw').text(t`Show Parsed Calls`);
+            }
+        });
+
+        content.on('click', '.ri-replay-btn', async function (event) {
+            event.stopPropagation();
+            const $btn = $(this);
+            const id = String($btn.attr('data-id') || '');
+            if (!id) return;
+            const wasActive = $btn.hasClass('active');
+            $btn.prop('disabled', true);
+            try {
+                const res = wasActive
+                    ? await fetch('/api/request-inspector/replay-target', {
+                        method: 'DELETE',
+                        headers: getRequestHeaders(),
+                    })
+                    : await fetch(`/api/request-inspector/${encodeURIComponent(id)}/replay`, {
+                        method: 'POST',
+                        headers: getRequestHeaders(),
+                    });
+                if (!res.ok) throw new Error(await readAbortError(res));
+                applyNextReplayTargetToCache(wasActive ? null : id);
+                if (!closed && !cachedDetail) {
+                    renderTableBodyInPlace(content, cachedList);
+                }
+                globalThis.toastr?.success?.(
+                    wasActive ? t`Next replay cancelled.` : t`Next replay set.`,
+                    t`Request Inspector`,
+                );
+            } catch (err) {
+                console.error(`[${MODULE_NAME}] Failed to update next replay:`, err);
+                globalThis.toastr?.error?.(t`Failed to set next replay.`, t`Request Inspector`);
+                $btn.prop('disabled', false);
             }
         });
 

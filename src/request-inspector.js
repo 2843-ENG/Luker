@@ -18,6 +18,13 @@ import {
 } from '../public/scripts/lib/protocol-parser/index.js';
 import { getRequestTransientSession } from './transient-sessions.js';
 import { attribute as attributeInspectorEntry } from '../public/scripts/lib/request-attribution.js';
+import {
+    clearNextReplayTarget,
+    getNextReplayTargetId,
+    isReplayRecordId,
+    onReplayTargetChange,
+    setNextReplayTarget,
+} from './request-replay.js';
 
 const RING_BUFFER_SIZE = 200;
 // Completed records are diagnostic snapshots, not durable data — 2h covers
@@ -117,6 +124,21 @@ function emitEntryUpsert(entry) {
     const clients = sseClients.get(entry.handle);
     if (!clients || clients.size === 0) return;
     emitInspectorEvent(entry.handle, 'upsert', buildSummary(entry));
+}
+
+/**
+ * Push a fresh summary for one entry after its replay-cache metadata changed
+ * (e.g. raw response saved to disk after inspection completed).
+ * @param {string} handle
+ * @param {string} id
+ */
+export function refreshInspectorEntrySummary(handle, id) {
+    const h = String(handle || '');
+    if (!h || !id) return;
+    const buf = buffers.get(h);
+    if (!buf) return;
+    const entry = buf.find(e => e.id === id);
+    if (entry) emitEntryUpsert(entry);
 }
 
 function emitEntryRemove(handle, id) {
@@ -1637,6 +1659,8 @@ function buildSummary(e) {
         generationJobId: e.generationJobId || '',
         abortKind: getAbortKind(e),
         attribution: e.attribution || attributeInspectorEntry(e),
+        replayable: isReplayRecordId(e.id),
+        isNextReplay: getNextReplayTargetId() === e.id,
     };
     if (e.type === 'image') {
         base.prompt = (e.prompt || '').slice(0, 80);
@@ -1681,6 +1705,42 @@ function buildSummary(e) {
     }
     return base;
 }
+
+// Broadcast next-replay target changes (armed / replaced / consumed /
+// cancelled) so every open Request Inspector list re-renders its row state.
+onReplayTargetChange((id) => {
+    for (const handle of [...sseClients.keys()]) {
+        emitInspectorEvent(handle, 'replay', { id: id || null });
+    }
+});
+
+router.get('/replay-target', (req, res) => {
+    const handle = String(req?.user?.profile?.handle || '');
+    if (!handle) return res.status(401).send({ error: 'Unauthorized' });
+    return res.json({ id: getNextReplayTargetId() });
+});
+
+router.delete('/replay-target', (req, res) => {
+    const handle = String(req?.user?.profile?.handle || '');
+    if (!handle) return res.status(401).send({ error: 'Unauthorized' });
+    clearNextReplayTarget();
+    return res.json({ ok: true, id: null });
+});
+
+router.post('/:id/replay', (req, res) => {
+    const handle = String(req?.user?.profile?.handle || '');
+    if (!handle) return res.status(401).send({ error: 'Unauthorized' });
+
+    const buf = buffers.get(handle) || [];
+    const entry = buf.find(e => e.id === req.params.id);
+    if (!entry) return res.status(404).send({ error: 'Not found' });
+    if (!isReplayRecordId(entry.id)) {
+        return res.status(409).json({ ok: false, error: 'not_replayable' });
+    }
+    const result = setNextReplayTarget(entry.id);
+    if (!result.ok) return res.status(404).send({ error: 'Not found' });
+    return res.json({ ok: true, id: result.id });
+});
 
 router.get('/list', (req, res) => {
     const handle = String(req?.user?.profile?.handle || '');
